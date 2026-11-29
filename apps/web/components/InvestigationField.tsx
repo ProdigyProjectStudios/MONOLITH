@@ -11,8 +11,6 @@ export default function InvestigationField<T extends string>({
   stages,
   phases,
   receipts,
-  reached,
-  transferring,
   selected,
   select,
   paused,
@@ -20,8 +18,6 @@ export default function InvestigationField<T extends string>({
   stages: readonly (Stage & { id: T })[];
   phases: string[];
   receipts: Map<string, number>;
-  reached: Set<string>;
-  transferring: string | null;
   selected: T;
   select: (id: T) => void;
   paused: boolean;
@@ -62,13 +58,7 @@ export default function InvestigationField<T extends string>({
             formIndex: i,
             color: s.color,
           })),
-          stages.slice(1).map((s, i) => ({
-            source: stages[i].id,
-            target: s.id,
-            id: s.id,
-            count: 1,
-            pressure: false,
-          })),
+          [],
         );
         setEngine(fx);
       })
@@ -120,8 +110,8 @@ export default function InvestigationField<T extends string>({
       hovered: null,
       emphasis: new Set([selected]),
     });
-    engine?.setStageActivity(receipts, reached, transferring);
-  }, [engine, selected, receipts, reached, transferring]);
+    engine?.setStageReceipts(receipts);
+  }, [engine, selected, receipts]);
   return (
     <div
       className={css.field}
@@ -163,29 +153,6 @@ export default function InvestigationField<T extends string>({
           style={{ transform: `scale(${zoom})` }}
         >
           <canvas ref={canvas} className={css.membranes} aria-hidden="true" />
-          <svg
-            className={css.paths}
-            aria-hidden="true"
-            viewBox="0 0 1000 1000"
-            preserveAspectRatio="none"
-          >
-            {stages.slice(1).map((s, i) => {
-              const a = stagePosition(i, narrow),
-                b = stagePosition(i + 1, narrow);
-              const x = a.x * 1000,
-                y = a.y * 1000,
-                dx = (b.x - a.x) * 1000,
-                dy = (b.y - a.y) * 1000;
-              return (
-                <path
-                  key={s.id}
-                  data-reached={reached.has(s.id)}
-                  d={`M${x},${y} q${dx * 0.48 + dy * 0.13},${dy * 0.5 - dx * 0.13} ${dx},${dy}`}
-                  vectorEffect="non-scaling-stroke"
-                />
-              );
-            })}
-          </svg>
           {stages.map((s, i) => {
             const p = stagePosition(i, narrow),
               count = receipts.get(s.id) || 0;

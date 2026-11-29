@@ -87,11 +87,11 @@ async function assertStageGeometry(page) {
             b.bottom <= frame.bottom + 1,
         };
       }),
-      edges: el.querySelectorAll("path[data-reached]").length,
+      connectorOverlays: el.querySelectorAll("svg[viewBox='0 0 1000 1000']").length,
     };
   });
   assert.equal(geometry.nodes.length, 6);
-  assert.equal(geometry.edges, 5);
+  assert.equal(geometry.connectorOverlays, 0);
   assert.ok(
     geometry.nodes.every((n) => n.visible === "visible" && n.inside),
     JSON.stringify(geometry),

@@ -102,31 +102,11 @@
   position: relative;
   isolation: isolate;
 }
-.membranes,
-.paths {
+.membranes {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
-}
-.paths {
-  pointer-events: none;
-  z-index: -1;
-}
-.paths path {
-  stroke: #a5d0bf;
-  fill: none;
-  stroke-opacity: 0.43;
-  stroke-width: 1;
-  stroke-dasharray: 3 6;
-}
-.field[data-renderer="webgl"] .paths path[data-reached="true"] {
-  visibility: hidden;
-}
-.field[data-renderer="static"] .paths path[data-reached="true"] {
-  stroke: #b4e9cf;
-  stroke-dasharray: none;
-  stroke-width: 2;
 }
 .stage {
   position: absolute;
@@ -334,13 +314,13 @@
   cursor: grabbing;
 }
 .stageCaption i {font:normal .65rem var(--mono);color:var(--role);margin-right:5px}
-.fieldBar .legend {gap:12px;margin-left:auto}
-.legend span {display:flex;align-items:center;gap:5px}
-.legend span::before {content:"";width:15px;border-top:1px dashed #8faf9e}
-.legend span+span::before {border-top:2px solid #a8dec2}
-.fieldBar .tools {margin-left:3px}
-@media(max-width:680px){.fieldBar .legend {order:4}.fieldBar>span {flex-basis:auto}.fieldBar .tools {margin-left:auto}.legend span {font-size:.65rem}}
-
+.handoffs {
+  padding: 12px clamp(15px, 2vw, 30px);
+  border-top: 1px solid var(--border);
+}
+.handoffs summary { color: #cae7d9; cursor: pointer; }
+.handoffs ol { padding-left: 1.4rem; color: var(--muted); }
+.handoffs li + li { margin-top: .4rem; }
 @media(max-width:680px){ .zoom {position:relative;inset:auto;justify-content:flex-end;padding:3px 10px 6px} }
 @media (max-width:680px) {
   .tools button {min-width:44px;min-height:44px}
