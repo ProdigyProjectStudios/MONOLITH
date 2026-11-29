@@ -35,6 +35,11 @@ async function restrictToExport(context, diagnostics) {
 }
 
 async function nav(page, title, mobile) {
+  const headerLink = page.locator("header nav").getByTitle(title, { exact: true });
+  if (await headerLink.isVisible()) {
+    await headerLink.click();
+    return;
+  }
   const dock = page.getByRole("navigation", {name:"Primary sections"});
   const toggle = dock.getByRole("button",{name:"Show primary sections"});
   if (mobile) {

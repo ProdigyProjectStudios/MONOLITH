@@ -514,15 +514,42 @@ h3 {
   }
 }
 
-/* Overview chrome: lit, glassy header to match the field below. */
+[data-atmosphere="overview"] {
+  background:
+    radial-gradient(ellipse at 78% 13%, #183c3b77, transparent 40%),
+    radial-gradient(ellipse at 12% 46%, #1e423f48, transparent 49%),
+    linear-gradient(155deg, #091716, #071417 52%, #0b1e21);
+}
+@media (min-width: 1060px) {
+  [data-atmosphere="overview"] canvas:first-child {
+    left: 29%;
+    width: 75%;
+    top: 4%;
+    height: 24%;
+  }
+  [data-atmosphere="overview"] canvas:last-child {
+    bottom: -7%;
+    height: 29%;
+  }
+}
+/* Overview leads with the headline and the operational field beneath it. */
 .shell[data-workspace="Overview"] .screenhead h1 {
-  font-weight: 420;
-  letter-spacing: -0.05em;
-  background: linear-gradient(100deg, #ffffff 0%, #effff8 40%, #aef5dc 100%);
+  font-weight: 510;
+  letter-spacing: -.055em;
+  background: linear-gradient(106deg, #fff7e7 8%, #f1f5df 68%, #b5e5c6);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-  filter: drop-shadow(0 0 22px #5fe3bd2e);
+}
+@media (min-width: 1060px) {
+  .shell[data-workspace="Overview"] .content { padding-top: 22px; }
+  .shell[data-workspace="Overview"] .screenhead {
+    padding-inline: clamp(10px, 1.75vw, 28px);
+    margin-bottom: 21px;
+    min-height: 100px;
+  }
+  .shell[data-workspace="Overview"] .screenhead h1 { font-size: clamp(40px, 3.18vw, 54px); }
+  .shell[data-workspace="Overview"] .screenhead p { color: #c6d7d3; }
 }
 .shell[data-workspace="Overview"] .screenhead .btn:not(.primary),
 .shell[data-workspace="Overview"] .screenhead .select-wrap {

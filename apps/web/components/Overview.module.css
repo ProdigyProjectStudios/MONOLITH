@@ -610,63 +610,23 @@
   color: #b4e6d3;
 }
 .trace {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  min-height: 34px;
-  padding: 0 14px;
-  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  margin-left: 0;
+  border-radius: 7px;
   color: #a9c1ba;
-  font-size: 12px;
-  font-weight: 520;
-  text-align: left;
+  border: 1px solid #355148;
 }
 .trace:hover {
   color: #d6fff0;
   background: #0f1f1d;
 }
-.trace > svg:last-child {
-  margin-left: auto;
-}
 .empty {
   padding: 24px 20px;
   color: var(--ov-subtle);
-}
-
-/* On wider screens the feed runs as a horizontal band under the field:
-   lead finding, the other findings, then the handoff and trace links. */
-@media (min-width: 901px) {
-  .brief {
-    display: grid;
-    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, 0.85fr);
-    grid-template-areas:
-      "head head head"
-      "focus findings foot";
-    column-gap: 14px;
-    padding: 0 14px 14px;
-  }
-  .briefHeader {
-    grid-area: head;
-    padding-inline: 6px;
-  }
-  .focus {
-    grid-area: focus;
-    margin: 0;
-  }
-  .findings {
-    grid-area: findings;
-    margin: 0;
-    align-content: start;
-  }
-  .briefFoot {
-    grid-area: foot;
-    margin: 0;
-    padding: 0;
-    align-content: start;
-  }
-  .empty {
-    grid-column: focus / findings;
-  }
 }
 
 /* Metric cards */
@@ -806,6 +766,140 @@
   box-shadow: 0 0 8px #6fe8c466;
 }
 
+/* The supporting panels sit below the original full-width field.
+   These surfaces also appear in Studio, so keep their lighting local. */
+.overview {
+  gap: 14px;
+}
+.overview :is(.brief, .metric, .registerOverview) {
+  --glint: #9df8de;
+  background:
+    radial-gradient(ellipse 24% 28px at 34% -8px, #acffe836, transparent 88%),
+    radial-gradient(ellipse 20% 18px at 76% 104%, #86efd02e, transparent),
+    radial-gradient(ellipse at 4% 0%, #41736c45, transparent 40%),
+    radial-gradient(ellipse at 96% 105%, #31585232, transparent 44%),
+    linear-gradient(135deg, #102222ee, #0a191cf0 68%, #101f20e8);
+  box-shadow: inset 0 1px 1px #e7fff111, 0 10px 27px -15px #000a;
+}
+.overview :is(.brief, .metric, .registerOverview)::before {
+  background: linear-gradient(125deg, #92d5baab, #38615e 27%, #415d51 60%, #679c946b);
+}
+.overview :is(.brief, .metric, .registerOverview)::after {
+  left: 0;
+  right: 0;
+  height: 100%;
+  border-radius: inherit;
+  opacity: .95;
+  background:
+    radial-gradient(ellipse 3% 2px at 34% 0%, #e9fffb, transparent),
+    radial-gradient(ellipse 19% 4px at 34% 0%, color-mix(in srgb, var(--glint) 75%, transparent), transparent),
+    radial-gradient(ellipse 27% 17px at 34% -7px, color-mix(in srgb, var(--glint) 25%, transparent), transparent),
+    radial-gradient(ellipse 14% 3px at 76% 100%, color-mix(in srgb, var(--glint) 56%, transparent), transparent);
+  box-shadow: none;
+}
+.overview .metric {
+  --glint: var(--metric-color);
+  border-radius: 12px;
+}
+.overview .investigate {
+  border-radius: 7px;
+}
+.overview .focus {
+  --tone: #edbb79;
+  --tone-soft: #efbd6c28;
+  background:
+    radial-gradient(ellipse at 95% 56%, var(--tone-soft), transparent 68%) padding-box,
+    linear-gradient(145deg, #34362c, #1a2422 65%, #27302a) padding-box,
+    linear-gradient(115deg, color-mix(in srgb, var(--tone) 88%, white), #82765c 60%, var(--tone)) border-box;
+  box-shadow: inset 0 0 22px #f0be7010, 0 0 22px -12px color-mix(in srgb, var(--tone) 72%, transparent);
+}
+.overview .focus:not([data-tone="copper"]) {
+  --tone: var(--ov-mint);
+  --tone-soft: #8ff0cf24;
+  background:
+    radial-gradient(ellipse at 95% 56%, var(--tone-soft), transparent 68%) padding-box,
+    linear-gradient(145deg, #253933, #142522 72%) padding-box,
+    linear-gradient(115deg, var(--tone), #587366 60%, var(--tone)) border-box;
+}
+.overview .focus[data-tone="ice"] { --tone: #9bcfe5; --tone-soft: #9bcfe525; }
+.overview .focus[data-tone="violet"] { --tone: #c7b4f2; --tone-soft: #c7b4f225; }
+.overview .investigate {
+  background: linear-gradient(170deg, #43675666, #18342bbf);
+  border-color: #6f9c8d;
+}
+.overview .registerOverview :global(.panel-head) {
+  padding: 10px 20px 8px;
+}
+.overview .registerOverview :global(.table-scroll) {
+  background: #07171973;
+  border-color: #3a5d596b;
+}
+.overview .registerOverview table th {
+  background: #122729c9;
+  color: #b6cac4;
+}
+.overview .registerOverview table td {
+  border-color: #34514d;
+}
+.overview .registerOverview :global(.select-wrap) {
+  height: auto;
+  min-height: 30px;
+  border-radius: 8px;
+  border-color: #3a5954;
+}
+.overview .registerOverview :global(.select-wrap select) {
+  background-color: transparent;
+  border: none;
+  min-height: 26px;
+  padding: 2px 19px 2px 4px;
+}
+.overview .registerOverview :global(.score i b) {
+  background: linear-gradient(90deg, #68ccaa, #a9efcf);
+}
+@media (min-width: 681px) {
+  .overview .registerOverview table td { padding-block: 3px; }
+  .overview .registerOverview :global(.table-title) { line-height: 1.16; }
+  .overview .registerOverview :global(.table-scroll) { margin-bottom: 5px; }
+  .overview .registerOverview :global(.rec-glyph) { width: 31px; height: 31px; }
+  .overview .registerOverview :global(.score i) { width: clamp(48px, 6vw, 94px); }
+}
+@media (min-width: 1060px) {
+  .overview {
+    grid-template-columns: minmax(0, 71fr) minmax(310px, 28fr);
+    grid-template-areas: "field field" "metrics metrics" "register brief";
+    column-gap: 16px;
+  }
+  .overview .registerRow, .overview .brief { align-self: start; }
+  .overview .briefHeader { min-height: 50px; padding: 11px 16px 8px; gap: 9px; }
+  .overview .briefHeader h2 { font-size: clamp(20px, 1.5vw, 24px); }
+  .overview .focus { margin: 0 13px; padding: 10px 16px 11px; border-radius: 10px; }
+  .overview .focusTitle { margin-top: 4px; font-size: clamp(20px, 1.56vw, 25px); }
+  .overview .investigate {
+    color: #f0fff5;
+    background: linear-gradient(155deg, #486252a6, #193c31c9);
+    box-shadow: inset 0 1px #c7ffda29, 0 0 12px #7ee4b71f;
+  }
+  .overview .focusValue { margin: 8px 0; gap: 5px 12px; }
+  .overview .focusValue strong { font-size: clamp(33px, 2.3vw, 42px); }
+  .overview .focusValue > span { flex: 1; min-width: 120px; }
+  .overview .investigate { min-height: 30px; }
+  .overview .findings { gap: 0; margin: 3px 15px 0; }
+  .overview .finding {
+    background: transparent;
+    border: none;
+    border-bottom: 1px solid #37514b;
+    border-radius: 0;
+  }
+  .overview .finding:last-child { border-bottom: none; }
+  .overview .findingMain { padding: 7px 2px; gap: 9px; }
+  .overview .findingOpen { border-left: none; width: 30px; }
+  .overview .briefFoot { padding: 5px 13px 12px; }
+  .overview .handoff { padding: 6px 12px; }
+  .overview .metrics { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .overview .metric { min-height: 94px; padding: 10px 16px; }
+  .overview .metricIcon { width: 36px; height: 36px; border-radius: 9px; }
+  .overview .metric :global(.spark) { width: clamp(48px, 6.2vw, 98px); }
+}
 /* Page atmosphere (mounted by the shell while Overview is open) */
 .backdrop {
   position: fixed;
@@ -842,15 +936,15 @@
   height: 34%;
 }
 
+@media (max-width: 1180px) {
+  .hint { display: none; }
+}
 @media (max-width: 1180px) and (min-width: 901px) {
   .overview {
     gap: 14px;
   }
   .metrics {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .hint {
-    display: none;
   }
 }
 @media (max-width: 900px) {
@@ -864,9 +958,6 @@
   }
   .metrics {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .hint {
-    display: none;
   }
 }
 @media (max-width: 590px) {

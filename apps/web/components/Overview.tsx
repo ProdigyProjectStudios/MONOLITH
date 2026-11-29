@@ -482,6 +482,14 @@ export function Overview({
               {feed.length} findings
             </span>
           )}
+          <button
+            className={styles.trace}
+            onClick={() => navigate("Agent activity")}
+            aria-label="View analysis trace"
+            title="View analysis trace"
+          >
+            <Activity size={15} aria-hidden="true" />
+          </button>
         </header>
         {primary && first ? (
           <>
@@ -581,10 +589,6 @@ export function Overview({
               </span>
             </button>
           )}
-          <button className={styles.trace} onClick={() => navigate("Agent activity")}>
-            <Activity size={14} />
-            View analysis trace <ChevronRight size={14} />
-          </button>
         </div>
       </section>
 
