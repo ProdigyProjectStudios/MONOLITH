@@ -1198,30 +1198,17 @@ function StudioRun({
   const phase = stagePhase(stage.id, visible, effectiveStatus);
   const activity = useMemo(() => {
     const receipts = new Map<string, number>();
-    const finished = new Set<string>(),
-      reached = new Set<string>();
-    for (const e of visible) {
-      if (e.kind === "tool_result" && e.stage)
-        receipts.set(e.stage, (receipts.get(e.stage) ?? 0) + 1);
-      if (e.kind === "stage_completed" && e.stage) finished.add(e.stage);
-      if (e.kind === "stage_started") {
-        const i = stages.findIndex((s) => s.id === e.stage);
-        if (i > 0 && finished.has(stages[i - 1].id)) reached.add(stages[i].id);
+    const handoffs = [];
+    for (const event of visible) {
+      if (event.kind === "tool_result" && event.stage) {
+        receipts.set(event.stage, (receipts.get(event.stage) ?? 0) + 1);
       }
-      if (e.kind === "handoff") {
-        const i = stages.findIndex(
-          (s) => s.id === (e.payload.to ?? e.payload.target),
-        );
-        if (i > 0 && stages[i - 1].id === (e.payload.from ?? e.stage))
-          reached.add(stages[i].id);
-      }
+      if (event.kind !== "handoff") continue;
+      const from = stages.find(s => s.id === (event.payload.from ?? event.stage));
+      const to = stages.find(s => s.id === (event.payload.to ?? event.payload.target));
+      if (from && to) handoffs.push({ seq: event.seq, from: from.title, to: to.title });
     }
-    const last = visible.at(-1);
-    const transferring =
-      last?.kind === "handoff"
-        ? String(last.payload.to ?? last.payload.target)
-        : null;
-    return { receipts, reached, transferring };
+    return { receipts, handoffs };
   }, [visible]);
   const decisionRef = useRef<HTMLDivElement>(null);
   const logRef = useRef<HTMLDivElement>(null);
@@ -1299,10 +1286,6 @@ function StudioRun({
             <h3>Specialist handoffs</h3>
           </div>
           <span>{mode}</span>
-          <div className={bench.legend} aria-label="Handoff key">
-            <span>Planned</span>
-            <span>Recorded</span>
-          </div>
           <div className={bench.tools}>
             <span>
               <b>
@@ -1327,16 +1310,20 @@ function StudioRun({
             stagePhase(st.id, visible, effectiveStatus),
           )}
           receipts={activity.receipts}
-          reached={activity.reached}
-          transferring={
-            playing || (activeRun && position === end)
-              ? activity.transferring
-              : null
-          }
           paused={motionPaused}
           selected={stage.id}
           select={setSelected}
         />
+        {activity.handoffs.length > 0 && (
+          <details className={bench.handoffs}>
+            <summary>{activity.handoffs.length} recorded {activity.handoffs.length === 1 ? "handoff" : "handoffs"}</summary>
+            <ol aria-label="Recorded specialist handoffs">
+              {activity.handoffs.map(handoff => (
+                <li key={handoff.seq}>{handoff.from} to {handoff.to}</li>
+              ))}
+            </ol>
+          </details>
+        )}
         <div
           className={bench.selection}
           style={{ "--role": stage.color } as CSSProperties}

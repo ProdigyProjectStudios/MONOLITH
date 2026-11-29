@@ -74,7 +74,7 @@ try {
       .waitFor();
     assert(await inspector.evaluate((el) => document.activeElement === el));
     assert.equal(await processButton.getAttribute("aria-pressed"), "true");
-    assert.equal(await field.locator('[data-reached="true"]').count(), 0);
+    assert.equal(await work.getByText(/recorded handoffs?$/).count(), 0);
     await work.getByRole("button", { name: "Pause studio motion" }).click();
     await work.getByRole("button", { name: "Resume studio motion" }).waitFor();
     await field.getByRole("button", { name: "Zoom in" }).click();
@@ -166,7 +166,11 @@ try {
     await inspector
       .getByRole("heading", { name: "Discovery", exact: true })
       .waitFor();
-    assert.equal(await field.locator('[data-reached="true"]').count(), 5);
+    await work.getByText("5 recorded handoffs", { exact: true }).click();
+    const handoffs = work.getByRole("list", { name: "Recorded specialist handoffs" });
+    await handoffs.getByRole("listitem").last().waitFor();
+    assert.equal(await handoffs.getByRole("listitem").count(), 5);
+    assert.equal(await handoffs.getByRole("listitem").last().innerText(), "Simulation to Verification");
     await inspector.getByRole("button", { name: /^Evidence/ }).click();
     assert((await inspector.locator(".evidence").count()) > 0);
     await page.getByRole("button", { name: "Follow event selection" }).click();

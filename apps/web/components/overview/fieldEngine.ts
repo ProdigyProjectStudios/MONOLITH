@@ -689,14 +689,8 @@ export class FieldEngine {
     return linkBest || best;
   }
 
-  // Planned handoffs are drawn as a dashed overlay. Only edges reached by
-  // the replay cursor receive strands; only a current transfer emits pulses.
-  setStageActivity(receipts: Map<string, number>, reached: Set<string>, transferring: string | null) {
+  setStageReceipts(receipts: Map<string, number>) {
     for (const form of this.forms) form.uniforms.uContour.value = 5 + Math.min(6, receipts.get(form.name) ?? 0);
-    for (const route of this.routes) {
-      route.strands.visible = reached.has(route.link.id);
-      route.pulses.visible = route.strands.visible && route.link.id === transferring;
-    }
     if (!this.running) this.renderStill();
   }
 
