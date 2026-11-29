@@ -26,6 +26,19 @@ try {
     await page.goto(origin + "#overview");
     const sparks = page.locator(".spark-sweep");
     await sparks.first().waitFor({ state: "attached" });
+    const map = page.getByRole("region", { name: "Operational field", exact: true });
+    const feed = page.getByRole("region", { name: "Intelligence feed", exact: true });
+    const [mapBox, feedBox] = await Promise.all([map.boundingBox(), feed.boundingBox()]);
+    assert(mapBox && feedBox);
+    if (width >= 1060) {
+      const register = await page.getByRole("region", { name: "Opportunity register", exact: true }).boundingBox();
+      assert(register && Math.abs(register.y - feedBox.y) < 2, "The register sits beside the feed");
+      assert(mapBox.width >= register.width + feedBox.width, "The field retains the full available width");
+      assert(feedBox.y >= mapBox.y + mapBox.height, "Supporting panels sit below the original field");
+      await page.locator("header nav").getByTitle("Business map", { exact: true }).waitFor();
+    } else {
+      assert(feedBox.y >= mapBox.y + mapBox.height - 1, "Compact layouts stack the feed below the field");
+    }
     assert.equal(await sparks.count(), 4);
     assert(
       await sparks.evaluateAll((paths) =>

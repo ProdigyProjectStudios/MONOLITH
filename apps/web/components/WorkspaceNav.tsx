@@ -97,6 +97,22 @@ export function TopBar({
   const oppActive = page === "Opportunities" || page === "Technical blueprint";
   const top = recs.slice(0, 3);
 
+  function navLink(link: (typeof barLinks)[number], overviewPrimary = false) {
+    const title = overviewPrimary && link.page !== "Intelligence studio" ? link.page : link.label;
+    return (
+      <button
+        key={link.page}
+        className={overviewPrimary ? styles.link + " " + styles.overviewPrimary : styles.link}
+        data-active={page === link.page || undefined}
+        aria-current={page === link.page ? "page" : undefined}
+        title={link.page}
+        onClick={() => go(link.page)}
+      >
+        {link.page !== "Overview" && <link.icon size={15} strokeWidth={1.6} />}
+        {title}
+      </button>
+    );
+  }
   return (
     <header className={styles.topbar}>
       <button className={styles.brand} aria-label={`MONOLITH overview, ${org}`} onClick={() => go("Overview")}>
@@ -105,6 +121,7 @@ export function TopBar({
       </button>
       <span className={styles.divider} aria-hidden="true" />
       <nav className={styles.links} aria-label="More workspaces" data-workspace-nav="">
+        {page === "Overview" && dockSections.filter(l => l.page !== "Intelligence studio").map(l => navLink(l, true))}
         <div className={styles.menuWrap} ref={oppsRef}>
           <button
             className={styles.link}
@@ -123,12 +140,13 @@ export function TopBar({
               <MotionPanel kind="menu" className={styles.mega} id={oppsId}>
                 <div className={styles.megaIntro}>
                   <svg viewBox="0 0 160 60" aria-hidden="true">
-                    {Array.from({ length: 7 }, (_, i) => (
-                      <path
-                        key={i}
-                        d={`M0 ${44 - i * 2} C 40 ${10 + i * 5}, 90 ${58 - i * 6}, 160 ${18 + i * 3}`}
-                      />
-                    ))}
+                    {page === "Overview"
+                      ? Array.from({ length: 20 }, (_, i) => (
+                          <path key={i} d={`M-6 ${48 + i * .16} C22 43 36 ${8 + i * .8} 65 ${15 + i * 1.45} S112 ${59 - i * 1.9} 165 ${11 + i * .55}`} />
+                        ))
+                      : Array.from({ length: 7 }, (_, i) => (
+                          <path key={i} d={`M0 ${44 - i * 2} C 40 ${10 + i * 5}, 90 ${58 - i * 6}, 160 ${18 + i * 3}`} />
+                        ))}
                   </svg>
                   <strong>Opportunities</strong>
                   <p>Identify, quantify and prioritise improvement opportunities.</p>
@@ -177,19 +195,8 @@ export function TopBar({
             )}
           </AnimatePresence>
         </div>
-        {barLinks.map((l) => (
-          <button
-            key={l.page}
-            className={styles.link}
-            data-active={page === l.page || undefined}
-            aria-current={page === l.page ? "page" : undefined}
-            title={l.page}
-            onClick={() => go(l.page)}
-          >
-            <l.icon size={15} strokeWidth={1.6} />
-            {l.label}
-          </button>
-        ))}
+        {page === "Overview" && dockSections.filter(l => l.page === "Intelligence studio").map(l => navLink(l, true))}
+        {barLinks.map(l => navLink(l))}
       </nav>
       <div className={styles.right}>
         {datasetLabel && (
