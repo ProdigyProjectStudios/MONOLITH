@@ -168,6 +168,7 @@ try {
       .waitFor();
     await work.getByText("5 recorded handoffs", { exact: true }).click();
     const handoffs = work.getByRole("list", { name: "Recorded specialist handoffs" });
+    await handoffs.getByRole("listitem").last().waitFor();
     assert.equal(await handoffs.getByRole("listitem").count(), 5);
     assert.equal(await handoffs.getByRole("listitem").last().innerText(), "Simulation to Verification");
     await inspector.getByRole("button", { name: /^Evidence/ }).click();
