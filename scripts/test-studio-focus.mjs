@@ -47,13 +47,33 @@ try {
       const before = await offset();
       await page.waitForTimeout(350);
       assert.notEqual(await offset(), before);
-      await page.getByRole("button", { name: "Field options" }).click();
-      await page.getByRole("menuitem", { name: "Pause motion" }).click();
+      await page.getByRole("button", { name: "Pause motion" }).click();
       assert.equal(
         await sparks.first().evaluate((p) => p.getAnimations().length),
         0,
       );
     }
+    const overviewField = page.getByRole("region", { name: "Operational field", exact: true });
+    const feed = page.getByRole("region", { name: "Intelligence feed" });
+    const feedBox = await feed.boundingBox();
+    const fieldBox = await overviewField.boundingBox();
+    assert(feedBox.y + feedBox.height <= fieldBox.y + 1);
+    assert(fieldBox.height < 540);
+    await overviewField.getByRole("button", { name: "Resume motion" }).click();
+    await overviewField.getByRole("button", { name: "Pause motion" }).waitFor();
+    const crm = overviewField.getByRole("button", { name: /^CRM, .*Show evidence$/ });
+    await crm.click();
+    const evidence = overviewField.getByRole("complementary", { name: "Selected evidence" });
+    await evidence.getByRole("heading", { name: "CRM" }).waitFor();
+    await evidence.getByRole("button", { name: "Clear selection" }).click();
+    await evidence.waitFor({ state: "hidden" });
+    const route = overviewField.getByRole("button", { name: /^Handoff CRM to Support,/ });
+    await route.focus();
+    await route.press("Enter");
+    await evidence.getByText("Median wait", { exact: true }).waitFor();
+    await evidence.getByRole("button", { name: "Clear selection" }).click();
+    await overviewField.getByRole("button", { name: "Open business map", exact: true }).click();
+    await page.waitForURL("**/#business-map");
     await page.goto(origin + "#intelligence-studio");
     const field = page.getByRole("group", { name: "Specialist field" });
     await field.locator("canvas").first().waitFor({ state: "attached" });
