@@ -1,3 +1,5 @@
+.register { composes: lit-card from global; }
+.panel { composes: lit-card from global; }
 .work,
 .register {
   --wa-base: #10171a;

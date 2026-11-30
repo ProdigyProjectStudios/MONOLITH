@@ -22,6 +22,7 @@ import styles from "./Overview.module.css";
 import work from "./WorkAreas.module.css";
 import { type EventRow, type Page, type Rec, type Report, type Source } from "../lib/types";
 import { number, RecGlyph, Spark, Tag } from "./UI";
+import { ambientPlayback } from "./overview/ambientPlayback";
 import { paintAtmosphere } from "./overview/atmosphere";
 import { paintFocusStream } from "./overview/focusStream";
 import { buildFieldEvidence, linkId, systemsForEvidence } from "./overview/fieldEvidence";
@@ -192,15 +193,7 @@ function FocusStream() {
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const started = performance.now();
-    let raf = 0;
-    const frame = (now: number) => {
-      paintFocusStream(el, reduced ? 0 : (now - started) / 1000);
-      if (!reduced) raf = requestAnimationFrame(frame);
-    };
-    frame(started);
-    return () => cancelAnimationFrame(raf);
+    return ambientPlayback(el, (time) => paintFocusStream(el, time)).dispose;
   }, []);
   return <canvas ref={ref} className={styles.focusFilament} aria-hidden="true" />;
 }
@@ -210,36 +203,23 @@ function FocusStream() {
 export function OverviewBackdrop({ variant = "overview", paused = false }: { variant?: "overview" | "map" | "process" | "studio" | "opportunities" | "blueprint" | "monitor" | "agents" | "sources"; paused?: boolean }) {
   const top = useRef<HTMLCanvasElement>(null);
   const bottom = useRef<HTMLCanvasElement>(null);
+  const host = useRef<HTMLDivElement>(null);
+  const playback = useRef<ReturnType<typeof ambientPlayback> | null>(null);
   useEffect(() => {
-    const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
-    let raf = 0;
-    let elapsed = 0;
-    let last = performance.now();
-    const frame = (now: number) => {
-      elapsed += Math.min(0.06, Math.max(0, now - last) / 1000);
-      last = now;
-      if (top.current) paintAtmosphere(top.current, "top", elapsed);
-      if (bottom.current) paintAtmosphere(bottom.current, "bottom", elapsed);
-      if (!paused && !preference.matches && !document.hidden) raf = requestAnimationFrame(frame);
-    };
-    const sync = () => {
-      cancelAnimationFrame(raf);
-      last = performance.now();
-      if (!document.hidden) frame(last);
-    };
-    sync();
-    preference.addEventListener("change", sync);
-    document.addEventListener("visibilitychange", sync);
-    window.addEventListener("resize", sync);
+    if (!host.current) return;
+    const controller = ambientPlayback(host.current, (time) => {
+      if (top.current) paintAtmosphere(top.current, "top", time);
+      if (bottom.current) paintAtmosphere(bottom.current, "bottom", time);
+    });
+    playback.current = controller;
     return () => {
-      cancelAnimationFrame(raf);
-      preference.removeEventListener("change", sync);
-      document.removeEventListener("visibilitychange", sync);
-      window.removeEventListener("resize", sync);
+      controller.dispose();
+      playback.current = null;
     };
-  }, [paused]);
+  }, []);
+  useEffect(() => playback.current?.pause(paused), [paused]);
   return (
-    <div className={styles.backdrop} data-atmosphere={variant} aria-hidden="true">
+    <div ref={host} className={styles.backdrop} data-atmosphere={variant} aria-hidden="true">
       <canvas ref={top} className={styles.aurora} />
       <canvas ref={bottom} className={styles.auroraLow} />
     </div>
@@ -311,21 +291,16 @@ export function Overview({
     undefined,
   );
 
-  // The feed has one featured finding; choosing another moves it into focus
-  // and lights the systems its evidence was recorded in.
   const [featuredId, setFeaturedId] = useState<string>();
-  const [chosen, setChosen] = useState(false);
-  const primary = feed.find((rec) => rec.id === featuredId) || feed[0];
-  const first = primary && describeSignal(primary);
-  const others = feed.filter((rec) => rec !== primary);
+  const primary = feed.find((rec) => rec.id === featuredId);
 
   const evidence = useMemo(
     () => buildFieldEvidence(r, events, sources),
     [r, events, sources],
   );
   const emphasis = useMemo(
-    () => (chosen && primary ? systemsForEvidence(primary.evidence, events) : new Set<string>()),
-    [chosen, primary, events],
+    () => (primary ? systemsForEvidence(primary.evidence, events) : new Set<string>()),
+    [primary, events],
   );
   const links = useMemo(
     () => r.links.map((link) => ({ ...link, id: linkId(link.source, link.target) })),
@@ -358,78 +333,38 @@ export function Overview({
             </span>
           )}
         </header>
-        {primary && first ? (
-          <>
-            <div className={styles.focus} data-tone={first.tone} key={primary.id}>
-              <FocusStream />
-              <div className={styles.kind}>
-                <span />
-                {first.label}
-              </div>
-              <button
-                className={styles.focusTitle}
-                onClick={() => open(primary)}
-                aria-label={`${first.label.toUpperCase()} ${first.title} ${first.measure}`}
-              >
-                {first.title}
-                <ArrowUpRight size={15} aria-hidden="true" />
-              </button>
-              <div className={styles.focusValue}>
-                <strong>
-                  {number(primary.id === "refund" ? primary.hours : primary.cases)}
-                  {primary.id === "refund" && <small>h</small>}
-                </strong>
-                <span>
-                  {primary.id === "refund"
-                    ? `median interval across ${number(primary.cases)} refund cases`
-                    : "matched cases"}
-                </span>
-              </div>
-              {primary.id === "refund" ? (
-                <button className={styles.investigate} onClick={openStudio}>
-                  Open investigation <ArrowRight size={14} />
-                </button>
-              ) : (
-                <button className={styles.investigate} onClick={() => open(primary)}>
-                  Inspect evidence <ArrowRight size={14} />
-                </button>
-              )}
-            </div>
-            {others.length > 0 && (
-              <div className={styles.findings}>
-                {others.map((rec) => {
-                  const sig = describeSignal(rec);
-                  return (
-                    <div className={styles.finding} data-tone={sig.tone} key={rec.id}>
-                      <button
-                        className={styles.findingMain}
-                        onClick={() => {
-                          setFeaturedId(rec.id);
-                          setChosen(true);
-                        }}
-                        aria-label={`Focus ${sig.label} finding: ${sig.title}, ${sig.measure}`}
-                      >
-                        <span className={styles.findingGlyph}>
-                          <RecGlyph r={rec} />
-                        </span>
-                        <span>
-                          <strong>{sig.title}</strong>
-                          <small>{sig.measure}</small>
-                        </span>
-                      </button>
-                      <button
-                        className={styles.findingOpen}
-                        onClick={() => open(rec)}
-                        aria-label={`Inspect ${sig.title}`}
-                      >
-                        <ChevronRight size={14} aria-hidden="true" />
-                      </button>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </>
+        {feed.length ? (
+          <div className={styles.signalGrid}>
+            {feed.map((rec) => {
+              const signal = describeSignal(rec);
+              const refund = rec.id === "refund";
+              const focused = rec === primary;
+              return (
+                <article key={rec.id} className={styles.signalCard} data-tone={signal.tone} data-focused={focused || undefined}>
+                  {refund && <FocusStream />}
+                  <header>
+                    <span className={styles.kind}><span />{signal.label}</span>
+                    <button className={styles.focusToggle} aria-pressed={focused}
+                      aria-label={`Focus ${signal.label.toLowerCase()} in operational field`} aria-describedby={`finding-title-${rec.id}`}
+                      onClick={() => setFeaturedId(focused ? undefined : rec.id)}>
+                      <Focus size={13} aria-hidden="true" /> {focused ? "In focus" : "Focus in field"}
+                    </button>
+                  </header>
+                  <h3 id={`finding-title-${rec.id}`}>{signal.title}</h3>
+                  <div className={styles.reading}>
+                    <strong>{number(refund ? rec.hours : rec.cases)}{refund && <small>h</small>}</strong>
+                    <span>{refund ? `median across ${number(rec.cases)} refund cases` : rec.id === "entry" ? "cases with manual re-entry" : rec.id === "review" ? "cases with human review" : "matched cases"}</span>
+                  </div>
+                  <footer>
+                    <button onClick={() => open(rec)} aria-label={`Inspect ${signal.title}`}>
+                      Inspect evidence <ChevronRight size={13} aria-hidden="true" />
+                    </button>
+                    {refund && <button onClick={openStudio}>Open investigation <ArrowRight size={13} aria-hidden="true" /></button>}
+                  </footer>
+                </article>
+              );
+            })}
+          </div>
         ) : (
           <div className={styles.empty}>
             <Focus size={22} />
@@ -527,9 +462,8 @@ export function Overview({
             )}
           </div>
           <span className={styles.hint}>Select a system or route to see its evidence</span>
-          {chosen && (
+          {primary && (
             <button className={styles.tool} onClick={() => {
-              setChosen(false);
               setFeaturedId(undefined);
               setResetKey((key) => key + 1);
             }}>

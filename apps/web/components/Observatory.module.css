@@ -72,6 +72,7 @@
   min-width: 0;
 }
 .hero {
+  composes: lit-card from global;
   padding: clamp(20px, 2.5vw, 33px);
   display: flex;
   align-items: flex-end;
@@ -212,6 +213,7 @@
   margin-top: 2px;
 }
 .panel {
+  composes: lit-card from global;
   overflow: hidden;
 }
 .panel > header {

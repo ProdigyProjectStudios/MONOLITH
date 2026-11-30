@@ -378,6 +378,6 @@ footer {
   }
 }
 @keyframes study-arrive {
-  from { opacity: .62; translate: 0 12px; }
-  to { opacity: 1; translate: 0 0; }
+  from { opacity: .91; }
+  to { opacity: 1; }
 }

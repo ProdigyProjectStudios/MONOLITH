@@ -1,5 +1,6 @@
 .lab,
 .dossier {
+  composes: lit-card from global;
   --muted: #afc0c6;
   --rule: #35464e;
   --surface: #131c21;

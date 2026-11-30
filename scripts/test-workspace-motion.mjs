@@ -101,6 +101,23 @@ try {
             ),
           label,
         );
+        assert.equal(await page.evaluate(() =>
+          window.motionLog.filter((entry) => entry.name === "workspace-scroll-reveal" && entry.y === 0).length
+        ), 0, label + " cards should stay still on first paint");
+        if (label === "Overview") {
+          const cards = shell.getByRole("region", { name: "Intelligence feed" }).getByRole("article");
+          assert.equal(await cards.count(), 3);
+          if (width > 900) {
+            const bounds = await cards.evaluateAll(items => items.map(el => el.getBoundingClientRect().toJSON()));
+            assert(bounds.every(r => Math.abs(r.top - bounds[0].top) < 1 && Math.abs(r.width - bounds[0].width) < 1));
+          }
+          const focus = cards.nth(1).getByRole("button", { name: /Focus repeated work/ });
+          await focus.click();
+          assert.equal(await focus.getAttribute("aria-pressed"), "true");
+          assert.equal(await cards.nth(1).getByRole("heading").innerText(), "Duplicate data entry");
+          await focus.click();
+          await page.evaluate(() => window.scrollTo({top: 0, behavior: "instant"}));
+        }
         const distance = await page.evaluate(
           () => document.documentElement.scrollHeight - innerHeight,
         );

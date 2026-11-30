@@ -636,3 +636,26 @@ h3 {
     display: none;
   }
 }
+
+/* Consistent raking light across workspace surfaces. An inset outline changes
+   intensity on interaction without moving the card or its canvas hit targets. */
+html { scrollbar-gutter: stable; }
+.page-content :is(.lit-card, .panel) {
+  --edge-light: var(--tone, var(--metric-color, #98dbbd));
+  outline: 1px solid color-mix(in srgb, var(--edge-light) 18%, transparent);
+  outline-offset: -1px;
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--edge-light) 32%, transparent),
+    inset 1px 0 0 color-mix(in srgb, var(--edge-light) 11%, transparent),
+    0 5px 16px -12px #010a08;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .page-content :is(.lit-card, .panel) { transition: outline-color 240ms ease-out; }
+}
+@media (hover: hover) and (pointer: fine) {
+  .page-content :is(.lit-card, .panel):hover {
+    outline-color: color-mix(in srgb, var(--edge-light) 51%, transparent);
+  }
+}
+.page-content :is(.lit-card, .panel):focus-within {
+  outline-color: color-mix(in srgb, var(--edge-light) 61%, transparent);
+}
