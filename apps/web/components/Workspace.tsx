@@ -23,7 +23,7 @@ import { Detail } from "./Detail";
 import HandoffAtlas from "./HandoffAtlas";
 import { Overview, OverviewBackdrop } from "./Overview";
 import { menu } from "./UI";
-import { Dock, TopBar } from "./WorkspaceNav";
+import { TopBar } from "./WorkspaceNav";
 import { useInvestigation } from "../lib/useInvestigation";
 import Continuous from "./Continuous";
 import { CheckpointTimeline } from "./ContinuousTimeline";
@@ -194,13 +194,12 @@ export default function Workspace() {
     const previous = document.activeElement as HTMLElement | null;
     const dialog = document.querySelector<HTMLElement>(search ? ".overlay:not([inert]) .command" : ".overlay:not([inert]) .drawer");
     if (!dialog) return;
-    const main = document.querySelector("main"), dock = document.querySelector<HTMLElement>("nav[aria-label='Primary sections']");
+    const main = document.querySelector("main");
     const controls = () => Array.from(dialog.querySelectorAll<HTMLElement>(
       'button:not(:disabled),input:not(:disabled),select:not(:disabled),textarea:not(:disabled),a[href],summary,[tabindex="0"]',
     )).filter(el => el.checkVisibility({ visibilityProperty: true }));
     controls()[0]?.focus();
     if (main) main.inert = true;
-    if (dock) dock.inert = true;
     const trap = (event: KeyboardEvent) => {
       if (event.key !== "Tab") return;
       const list = controls();
@@ -217,7 +216,6 @@ export default function Workspace() {
       document.removeEventListener("keydown", trap);
       document.body.style.overflow = priorOverflow;
       if (main) main.inert = false;
-      if (dock) dock.inert = false;
       if (previous?.isConnected && previous.checkVisibility()) previous.focus({preventScroll:true});
     };
   }, [search, drawer]);
@@ -671,7 +669,6 @@ export default function Workspace() {
           )}
         </div>
       </main>
-      <Dock page={page} navigate={navigate} />
       <AnimatePresence>
         {page === "Intelligence studio" &&
           tourRun?.result &&
