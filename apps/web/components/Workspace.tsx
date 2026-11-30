@@ -93,6 +93,7 @@ function initialPage(): Page {
 export default function Workspace() {
   const [s, setS] = useState<State | null>(null),
     [page, setPage] = useState<Page>("Overview"),
+    [routeReady, setRouteReady] = useState(false),
     [err, setErr] = useState(""),
     [busy, setBusy] = useState(""),
     [notice, setNotice] = useState(""),
@@ -160,6 +161,7 @@ export default function Workspace() {
       if (next !== "Intelligence studio") url.searchParams.delete("studio");
       if (url.href !== location.href) history.replaceState(history.state, "", url);
       setPage(next);
+      setRouteReady(true);
       setDrawer(null);
     };
     fn();
@@ -301,11 +303,10 @@ export default function Workspace() {
         : "Imported data";
   return (
     <div className="shell" data-workspace={page} data-field-skin={atmosphere} data-background-paused={backdropPaused}>
-      {atmosphere && <OverviewBackdrop variant={atmosphere} paused={backdropPaused} />}
-      {page === "Overview" && <OverviewBackdrop />}
-      {page === "Intelligence studio" && <OverviewBackdrop variant="studio" />}
-      {page === "Process explorer" && <OverviewBackdrop variant="process" paused={processPaused} />}
-      {page === "Business map" && <OverviewBackdrop variant="map" paused={mapPaused} />}
+      <OverviewBackdrop
+        variant={atmosphere ?? (page === "Intelligence studio" ? "studio" : page === "Business map" ? "map" : page === "Process explorer" ? "process" : "overview")}
+        paused={atmosphere ? backdropPaused : page === "Business map" ? mapPaused : page === "Process explorer" && processPaused}
+      />
       <a className="skip-link" href="#workspace-heading" onClick={event => {
         event.preventDefault(); document.getElementById("workspace-heading")?.focus();
       }}>Skip to workspace</a>
@@ -320,7 +321,7 @@ export default function Workspace() {
           openSearch={openSearch}
         />
         <div className="content">
-          <div key={"heading-"+page} className="screenhead">
+          <div className="screenhead" data-route-ready={routeReady || undefined} style={routeReady ? undefined : { visibility: "hidden" }}>
             <div>
               <div className="crumb-row">
                 <nav className="crumb" aria-label="Breadcrumb">
@@ -340,7 +341,7 @@ export default function Workspace() {
                 </div>}
               </div>
               <div className="heading-row">
-                <h1 id="workspace-heading" tabIndex={-1}>{copy[page][0]}</h1>
+                <h1 key={page} id="workspace-heading" tabIndex={-1}>{copy[page][0]}</h1>
                 {page === "Business map" && s && (
                   <div
                     className="map-view-switch"

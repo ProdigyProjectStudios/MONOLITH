@@ -74,13 +74,20 @@ export function WorkspaceStage({ children }: { children: ReactNode }) {
       if (!host || preference.matches) return;
       const visited = new WeakSet<Element>();
       const animations = new Set<Animation>();
+      const offscreen = new WeakSet<Element>();
       const observer = new IntersectionObserver(
         (entries) => {
+          // Only reveal panels previously observed outside the viewport. Content
+          // already painted on navigation or inserted in view stays stationary.
+          for (const entry of entries) {
+            if (!entry.isIntersecting) offscreen.add(entry.target);
+          }
           const entering = entries.filter((e) => e.isIntersecting);
           for (const { target } of entering) observer.unobserve(target);
-          entering.forEach(({ target }, i) => {
+          entering.forEach(({ target }) => {
             // A container and its child can enter together. Move only the outer panel.
             if (
+              !offscreen.has(target) ||
               entering.some(
                 (e) => e.target !== target && e.target.contains(target),
               ) ||
@@ -89,15 +96,13 @@ export function WorkspaceStage({ children }: { children: ReactNode }) {
               return;
             const animation = target.animate(
               [
-                { opacity: 0.62, translate: "0 13px" },
-                { opacity: 1, translate: "0 0" },
+                { opacity: 0.88 },
+                { opacity: 1 },
               ],
               {
                 id: "workspace-scroll-reveal",
-                duration: 370,
-                delay: Math.min(i, 3) * 32,
+                duration: 300,
                 easing: "cubic-bezier(.18,.72,.22,1)",
-                fill: "backwards",
               },
             );
             animations.add(animation);

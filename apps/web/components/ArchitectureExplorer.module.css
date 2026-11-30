@@ -111,6 +111,7 @@
   padding: 6px 8px;
 }
 .diagram {
+  composes: lit-card from global;
   padding: clamp(15px, 2vw, 26px);
   background:
     radial-gradient(#43584b70 0.65px, transparent 0.8px) 0 0/15px 15px,

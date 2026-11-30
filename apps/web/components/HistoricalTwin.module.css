@@ -1,4 +1,5 @@
 .root {
+  composes: lit-card from global;
   min-width: 0;
   background: #0a1113;
   color: #e0efea;
