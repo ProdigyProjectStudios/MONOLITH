@@ -55,8 +55,9 @@ try {
     }
     const overviewField = page.getByRole("region", { name: "Operational field", exact: true });
     const feed = page.getByRole("region", { name: "Intelligence feed" });
-    const stream = feed.getByRole("article").filter({has: page.getByRole("heading", {name: "Refund approval delays"})}).locator("canvas");
-    await stream.scrollIntoViewIfNeeded();
+    const refundCard = feed.getByRole("article").filter({has: page.getByRole("heading", {name: "Refund approval delays"})});
+    await refundCard.scrollIntoViewIfNeeded();
+    const stream = refundCard.locator("canvas");
     await page.waitForFunction(canvas => canvas.width > 1 && canvas.height > 1 &&
       canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height).data.some((value, i) => i % 4 === 3 && value > 0),
       await stream.elementHandle());
