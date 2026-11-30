@@ -1,4 +1,3 @@
-import { AnimatePresence, MotionPanel } from "./WorkspaceMotion";
 import {
   Activity,
   ArrowUpRight,
@@ -7,8 +6,6 @@ import {
   ChevronRight,
   Clock3,
   Crosshair,
-  Ellipsis,
-  Expand,
   Focus,
   GitFork,
   LayoutGrid,
@@ -344,134 +341,12 @@ export function Overview({
 
   const [webgl, setWebgl] = useState(true);
   const [playing, setPlaying] = useState(true);
-  const [menu, setMenu] = useState(false);
   const [resetKey, setResetKey] = useState(0);
   useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) setPlaying(false);
   }, []);
-  useEffect(() => {
-    if (!menu) return;
-    const close = (e: KeyboardEvent) => e.key === "Escape" && setMenu(false);
-    window.addEventListener("keydown", close);
-    return () => window.removeEventListener("keydown", close);
-  }, [menu]);
-
   return (
     <div className={styles.overview}>
-      <section className={styles.field} aria-labelledby="operational-field-title">
-        <header className={styles.fieldHeader}>
-          <div className={styles.fieldTitle}>
-            <span className={styles.fieldIcon} aria-hidden="true">
-              <Orbit size={19} strokeWidth={1.5} />
-            </span>
-            <div>
-              <h2 id="operational-field-title">Operational field</h2>
-              <p>
-                {number(r.systems.length)} systems <span aria-hidden="true">/</span>{" "}
-                {number(r.links.length)} directed links
-              </p>
-            </div>
-          </div>
-          <div className={styles.fieldTools}>
-            <button
-              className={styles.tool}
-              onClick={() => navigate("Business map")}
-              aria-label="Expand business map"
-              title="Expand business map"
-            >
-              <Expand size={15} aria-hidden="true" />
-            </button>
-            <div className={styles.menuWrap}>
-              <button
-                className={styles.tool}
-                aria-label="Field options"
-                aria-haspopup="menu"
-                aria-expanded={menu}
-                onClick={() => setMenu((v) => !v)}
-              >
-                <Ellipsis size={16} aria-hidden="true" />
-              </button>
-              {menu && (
-                  <button className="menu-dismiss" aria-label="Close field options" onClick={() => setMenu(false)} />
-                    )}
-                    <AnimatePresence>
-                      {menu && (
-                        <MotionPanel kind="menu" className={styles.menu} role="menu">
-                          <button
-                            role="menuitem"
-                            onClick={() => {
-                              setPlaying((v) => !v);
-                              setMenu(false);
-                            }}
-                          >
-                            {playing ? <Pause size={14} /> : <Play size={14} />}
-                            {playing ? "Pause motion" : "Resume motion"}
-                          </button>
-                          <button
-                            role="menuitem"
-                            onClick={() => {
-                              setResetKey((k) => k + 1);
-                              setChosen(false);
-                              setFeaturedId(undefined);
-                              setMenu(false);
-                            }}
-                          >
-                            <RotateCcw size={14} /> Clear selection
-                          </button>
-                          <button role="menuitem" onClick={() => navigate("Business map")}>
-                            <ArrowUpRight size={14} /> Open business map
-                          </button>
-                        </MotionPanel>
-                      )}
-                    </AnimatePresence>
-            </div>
-          </div>
-        </header>
-        <div className={styles.surface}>
-          {webgl ? (
-            <OperationalField
-              evidence={evidence}
-              systems={r.systems}
-              links={links}
-              emphasis={emphasis}
-              playing={playing}
-              resetKey={resetKey}
-              onOpenSystem={selectSystem}
-              onUnavailable={() => setWebgl(false)}
-            />
-          ) : (
-            <Topology
-              systems={legacySystems}
-              links={links}
-              onSelect={selectSystem}
-              onSelectLink={(id) => {
-                const route = links.find((link) => link.id === id);
-                if (route) selectSystem(route.target);
-              }}
-            />
-          )}
-        </div>
-        <footer className={styles.fieldFoot}>
-          <div className={styles.legend} role="group" aria-label="Field legend">
-            <span>
-              <i className={styles.nodeKey} /> System volume
-            </span>
-            <span>
-              <i className={styles.flowKey} /> Handoffs
-            </span>
-            {evidence.pressure.size > 0 && (
-              <span>
-                <i className={styles.pressureKey} /> Bottleneck
-              </span>
-            )}
-          </div>
-          <span className={styles.hint}>Select a system or route to see its evidence</span>
-          <button className={styles.mapLink} onClick={() => navigate("Business map")}>
-            Explore map <ArrowUpRight size={14} />
-          </button>
-        </footer>
-      </section>
-
       <section className={styles.brief} aria-labelledby="intelligence-feed-title">
         <header className={styles.briefHeader}>
           <AudioLines size={18} strokeWidth={1.6} aria-hidden="true" />
@@ -586,6 +461,82 @@ export function Overview({
             View analysis trace <ChevronRight size={14} />
           </button>
         </div>
+      </section>
+
+      <section className={styles.field} aria-labelledby="operational-field-title">
+        <header className={styles.fieldHeader}>
+          <div className={styles.fieldTitle}>
+            <span className={styles.fieldIcon} aria-hidden="true">
+              <Orbit size={19} strokeWidth={1.5} />
+            </span>
+            <div>
+              <h2 id="operational-field-title">Operational field</h2>
+              <p>
+                {number(r.systems.length)} systems <span aria-hidden="true">/</span>{" "}
+                {number(r.links.length)} directed links
+              </p>
+            </div>
+          </div>
+          <div className={styles.fieldTools} role="group" aria-label="Field controls">
+            <button className={styles.tool} onClick={() => setPlaying((value) => !value)}>
+              {playing ? <Pause size={15} aria-hidden="true" /> : <Play size={15} aria-hidden="true" />}
+              {playing ? "Pause motion" : "Resume motion"}
+            </button>
+            <button className={styles.mapLink} onClick={() => navigate("Business map")}>
+              Open business map <ArrowRight size={15} aria-hidden="true" />
+            </button>
+          </div>
+        </header>
+        <div className={styles.surface}>
+          {webgl ? (
+            <OperationalField
+              evidence={evidence}
+              systems={r.systems}
+              links={links}
+              emphasis={emphasis}
+              playing={playing}
+              resetKey={resetKey}
+              onOpenSystem={selectSystem}
+              onUnavailable={() => setWebgl(false)}
+            />
+          ) : (
+            <Topology
+              paused={!playing}
+              systems={legacySystems}
+              links={links}
+              onSelect={selectSystem}
+              onSelectLink={(id) => {
+                const route = links.find((link) => link.id === id);
+                if (route) selectSystem(route.target);
+              }}
+            />
+          )}
+        </div>
+        <footer className={styles.fieldFoot}>
+          <div className={styles.legend} role="group" aria-label="Field legend">
+            <span>
+              <i className={styles.nodeKey} /> System volume
+            </span>
+            <span>
+              <i className={styles.flowKey} /> Handoffs
+            </span>
+            {evidence.pressure.size > 0 && (
+              <span>
+                <i className={styles.pressureKey} /> Bottleneck
+              </span>
+            )}
+          </div>
+          <span className={styles.hint}>Select a system or route to see its evidence</span>
+          {chosen && (
+            <button className={styles.tool} onClick={() => {
+              setChosen(false);
+              setFeaturedId(undefined);
+              setResetKey((key) => key + 1);
+            }}>
+              <RotateCcw size={14} aria-hidden="true" /> Clear finding focus
+            </button>
+          )}
+        </footer>
       </section>
 
       <section className={styles.metrics} aria-label="Operational metrics" data-playing={playing}>
