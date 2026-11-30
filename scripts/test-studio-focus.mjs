@@ -55,6 +55,21 @@ try {
     }
     const overviewField = page.getByRole("region", { name: "Operational field", exact: true });
     const feed = page.getByRole("region", { name: "Intelligence feed" });
+    const stream = feed.getByRole("article").filter({has: page.getByRole("heading", {name: "Refund approval delays"})}).locator("canvas");
+    await stream.scrollIntoViewIfNeeded();
+    await page.waitForFunction(canvas => canvas.width > 1 && canvas.height > 1 &&
+      canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height).data.some((value, i) => i % 4 === 3 && value > 0),
+      await stream.elementHandle());
+    const initialFrame = await stream.evaluate(canvas => canvas.toDataURL());
+    if (motion === "reduce") {
+      await page.waitForTimeout(200);
+      assert.equal(await stream.evaluate(canvas => canvas.toDataURL()), initialFrame);
+      assert.equal(await stream.evaluate(canvas => canvas.getAnimations().length), 0);
+    } else {
+      await page.waitForFunction(({canvas, initialFrame}) => canvas.toDataURL() !== initialFrame,
+        {canvas: await stream.elementHandle(), initialFrame});
+      assert(await stream.evaluate(canvas => canvas.getAnimations().length > 0));
+    }
     const feedBox = await feed.boundingBox();
     const fieldBox = await overviewField.boundingBox();
     assert(feedBox.y + feedBox.height <= fieldBox.y + 1);

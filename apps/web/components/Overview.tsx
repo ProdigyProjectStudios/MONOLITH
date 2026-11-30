@@ -193,7 +193,8 @@ function FocusStream() {
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    return ambientPlayback(el, (time) => paintFocusStream(el, time)).dispose;
+    // The featured stream follows the display refresh rate.
+    return ambientPlayback(el, (time) => paintFocusStream(el, time), 0).dispose;
   }, []);
   return <canvas ref={ref} className={styles.focusFilament} aria-hidden="true" />;
 }

@@ -1,13 +1,12 @@
 // Decorative canvases share a small frame budget. Preserve elapsed time across
 // pauses, and draw a still frame for resize and motion-preference changes.
-export function ambientPlayback(host: HTMLElement, draw: (seconds: number) => void) {
+export function ambientPlayback(host: HTMLElement, draw: (seconds: number) => void, interval = 1000 / 30) {
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   let frame = 0;
   let elapsed = 0;
   let last = 0;
   let paused = false;
   let visible = false;
-  const interval = 1000 / 30;
 
   function tick(now: number) {
     if (now - last >= interval - 0.5) {

@@ -325,7 +325,14 @@
   overflow: hidden;
   background: radial-gradient(ellipse at 0 0, color-mix(in srgb, var(--tone) 9%, transparent), transparent 68%), #0d1b19;
 }
-.signalCard[data-tone="copper"] { --tone: #edbc8c; }
+.signalCard[data-tone="copper"] {
+  --tone: #f4b07c;
+  border-color: transparent;
+  background:
+    radial-gradient(ellipse at 100% 0%, #f4b07c30, transparent 62%) padding-box,
+    linear-gradient(160deg, #142321, #0b1716 70%) padding-box,
+    linear-gradient(135deg, #f6c499, #2b3a35 40%, #775944) border-box;
+}
 .signalCard[data-tone="ice"] { --tone: #9ed7e7; }
 .signalCard[data-tone="violet"] { --tone: #c4b6e4; }
 .signalCard[data-focused] { border-color: var(--tone); }
@@ -359,7 +366,33 @@
 .signalCard footer { border-top: 1px solid #b7e4cf1c; flex-wrap: wrap; padding: 2px 0; }
 .signalCard footer button:last-child { color: #c4eddb; }
 .signalCard button:hover, .signalCard button:focus-visible { color: white; background: #bdeccd10; }
-.focusFilament { position: absolute; z-index: -1; right: 0; bottom: 14%; width: 43%; height: 75%; opacity: .48; pointer-events: none; mask-image: linear-gradient(90deg, transparent, black); }
+.focusFilament {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 68%;
+  height: 88%;
+  pointer-events: none;
+  fill: var(--tone);
+  opacity: 0.85;
+  filter: drop-shadow(0 0 3px var(--tone));
+  mask-image: linear-gradient(90deg, transparent, black 35%);
+  animation: shimmer 14s ease-in-out infinite alternate;
+}
+@keyframes shimmer {
+  from {
+    opacity: 0.6;
+    transform: translateY(2px);
+  }
+  to {
+    opacity: 0.95;
+    transform: translateY(-2px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .focusFilament { animation: none; }
+}
+.signalCard > :is(header, h3, .reading, footer) { position: relative; }
 .briefFoot {
   display: flex;
   justify-content: space-between;
