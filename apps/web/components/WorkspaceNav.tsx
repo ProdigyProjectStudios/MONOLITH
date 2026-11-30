@@ -4,7 +4,9 @@ import {
   Activity,
   BrainCircuit,
   ChevronDown,
-  ChevronUp,
+  Check,
+  ChevronRight,
+  Pin,
   Database,
   FlaskConical,
   GitFork,
@@ -22,8 +24,8 @@ import type { Page, Rec } from "../lib/types";
 import { Mark, number, RecGlyph } from "./UI";
 import styles from "./WorkspaceNav.module.css";
 
-/** The four primary sections live in the bottom dock. */
-export const dockSections: { page: Page; label: string; icon: LucideIcon }[] = [
+/** Primary workspace destinations in the header switcher. */
+const dockSections: { page: Page; label: string; icon: LucideIcon }[] = [
   { page: "Overview", label: "Overview", icon: LayoutDashboard },
   { page: "Business map", label: "Map", icon: Orbit },
   { page: "Process explorer", label: "Explorer", icon: GitFork },
@@ -104,6 +106,7 @@ export function TopBar({
         <b>MONOLITH</b>
       </button>
       <span className={styles.divider} aria-hidden="true" />
+      <WorkspaceSwitcher page={page} navigate={go} />
       <nav className={styles.links} aria-label="More workspaces" data-workspace-nav="">
         <div className={styles.menuWrap} ref={oppsRef}>
           <button
@@ -253,62 +256,68 @@ export function TopBar({
   );
 }
 
-/**
- * Bottom dock for the four primary sections. It rests as a slim handle and
- * slides up on hover or keyboard focus; the handle toggles it for touch.
- */
-export function Dock({ page, navigate }: { page: Page; navigate: (p: Page) => void }) {
-  const [open, setOpen] = useState(false);
+function WorkspaceSwitcher({ page, navigate }: { page: Page; navigate: (p: Page) => void }) {
+  const [mode, setMode] = useState<"closed" | "preview" | "pinned">("closed");
   const ref = useRef<HTMLElement>(null);
+  const leaveTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const tray = useRef<HTMLDivElement>(null);
   const id = useId();
-  useDismiss(open, () => setOpen(false), ref);
-  const current = dockSections.find((s) => s.page === page);
+  const open = mode !== "closed";
+  const current = dockSections.find((item) => item.page === page);
+  const label = current?.label ?? "Sections";
+  const Icon = current?.icon ?? LayoutDashboard;
+  const cancelLeave = () => clearTimeout(leaveTimer.current);
+  useEffect(() => () => clearTimeout(leaveTimer.current), []);
+  useDismiss(open, () => setMode("closed"), ref);
+
   return (
-    <nav
-      ref={ref}
-      className={styles.dock}
-      data-open={open || undefined}
-      aria-label="Primary sections"
-      data-workspace-nav=""
-      onPointerEnter={(e) => e.pointerType === "mouse" && setOpen(true)}
-      onPointerLeave={(e) => e.pointerType === "mouse" && setOpen(false)}
-      onFocus={(e) => {
-        // Keyboard focus reveals the dock; pointer focus is handled by the
-        // hover and handle-toggle paths so a tap does not open-then-close.
-        if ((e.target as HTMLElement).matches(":focus-visible")) setOpen(true);
+    <nav ref={ref} className={styles.dock} aria-label="Primary sections" data-workspace-nav=""
+      data-mode={mode}
+      onPointerEnter={(event) => {
+        if (event.pointerType !== "mouse") return;
+        cancelLeave();
+        setMode((previous) => previous === "pinned" ? previous : "preview");
       }}
-      onBlur={(e) => {
-        if (!e.currentTarget.contains(e.relatedTarget as Node)) setOpen(false);
+      onPointerLeave={(event) => {
+        if (event.pointerType !== "mouse") return;
+        cancelLeave();
+        leaveTimer.current = setTimeout(() => {
+          if (!tray.current?.contains(document.activeElement))
+            setMode((previous) => previous === "preview" ? "closed" : previous);
+        }, 200);
       }}
-    >
-      <button
-        className={styles.handle}
-        aria-expanded={open}
-        aria-controls={id}
-        aria-label={open ? "Hide primary sections" : "Show primary sections"}
-        onClick={() => setOpen((v) => !v)}
-      >
-        <span className={styles.grip} aria-hidden="true" />
-        <span className={styles.handleText}>{current ? current.label : "Sections"}</span>
-        {open ? <ChevronDown size={13} aria-hidden="true" /> : <ChevronUp size={13} aria-hidden="true" />}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget as Node) && !event.currentTarget.matches(":hover"))
+          setMode((previous) => previous === "preview" ? "closed" : previous);
+      }}>
+      <button className={styles.handle} aria-controls={id} aria-expanded={open}
+        aria-label={label + " · " + (mode === "pinned" ? "Hide primary sections" : open ? "Pin primary sections open" : "Show primary sections")}
+        onClick={() => {
+          cancelLeave();
+          setMode((previous) => previous === "pinned" ? "closed" : "pinned");
+        }}
+        onKeyDown={(event) => {
+          if (event.key !== "ArrowDown") return;
+          event.preventDefault();
+          setMode("pinned");
+          requestAnimationFrame(() => tray.current?.querySelector<HTMLButtonElement>("button")?.focus());
+        }}>
+        <Icon size={15} aria-hidden="true" />
+        <span>{label}</span>
+        {mode === "pinned" ? <Pin size={12} aria-hidden="true" /> : <ChevronDown size={13} className={styles.chev} aria-hidden="true" />}
       </button>
-      <div className={styles.dockItems} id={id}>
-        {dockSections.map((s) => (
-          <button
-            key={s.page}
-            className={styles.dockItem}
-            aria-current={page === s.page ? "page" : undefined}
-            title={s.page}
-            onClick={() => {
-              navigate(s.page);
-              setOpen(false);
-              (document.activeElement as HTMLElement | null)?.blur();
-            }}
-          >
-            <s.icon size={19} strokeWidth={1.5} />
-            <span>{s.label}</span>
-          </button>
-        ))}
+      <div ref={tray} id={id} className={styles.dockTray} inert={!open}>
+        <div className={styles.dockItems}>
+          {dockSections.map((item) => (
+            <button key={item.page} className={styles.dockItem} title={item.page}
+              aria-current={page === item.page ? "page" : undefined}
+              onClick={() => { setMode("pinned"); navigate(item.page); }}>
+              <span className={styles.destinationIcon}><item.icon size={17} strokeWidth={1.6} aria-hidden="true" /></span>
+              <span>{item.page}</span>
+              {item.page === page ? <Check size={14} aria-hidden="true" /> : <ChevronRight size={14} aria-hidden="true" />}
+            </button>
+          ))}
+        </div>
       </div>
     </nav>
   );

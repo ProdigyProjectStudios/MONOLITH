@@ -477,7 +477,7 @@ h3 {
   }
 }
 
-/* Sidebar-free shell: slim top bar + bottom dock (see WorkspaceNav). */
+/* Sidebar-free shell: sticky workspace header (see WorkspaceNav). */
 .shell main {
   position: relative;
   z-index: 1;
@@ -485,7 +485,7 @@ h3 {
   min-height: 100vh;
 }
 .shell .content {
-  padding-bottom: 72px;
+  padding-bottom: 32px;
 }
 .crumb-row {
   display: flex;

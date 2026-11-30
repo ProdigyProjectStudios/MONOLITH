@@ -36,7 +36,7 @@ async function restrictToExport(context, diagnostics) {
 
 async function nav(page, title, mobile) {
   const dock = page.getByRole("navigation", {name:"Primary sections"});
-  const toggle = dock.getByRole("button",{name:"Show primary sections"});
+  const toggle = dock.getByRole("button",{name:/Show primary sections/});
   if (mobile) {
     if (await toggle.isVisible()) await toggle.tap();
   } else {
