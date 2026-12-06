@@ -23,6 +23,7 @@ try {
     await page.getByRole("region", {name:"Intelligence feed"}).waitFor();
     assert.equal(await state(), "closed");
     assert.equal(await map.count(), 0);
+    const closedTrigger = await handle.boundingBox();
     if (touch) {
       await handle.tap();
     } else {
@@ -40,6 +41,7 @@ try {
     const bounds = await tray.boundingBox();
     assert(bounds.x >= 0 && bounds.x + bounds.width <= width);
     const trigger = await handle.boundingBox();
+    assert.deepEqual(trigger, closedTrigger, "expanding the shell must keep its trigger stationary");
     assert(Math.abs(trigger.x + trigger.width / 2 - await page.evaluate(() => document.body.clientWidth / 2)) < 2);
     assert(trigger.y + trigger.height >= 820 && bounds.y + bounds.height <= trigger.y + 1);
     const buttons = await tray.getByRole("button").evaluateAll(items => items.map(item => item.getBoundingClientRect().top));
@@ -56,6 +58,11 @@ try {
     await handle.focus();
     await handle.press("ArrowUp");
     assert(await dock.evaluate(el => el.contains(document.activeElement) && !document.activeElement.hasAttribute("aria-expanded")));
+    assert(await map.evaluate(el => el === document.activeElement));
+    await page.keyboard.press("ArrowRight");
+    assert(await dock.getByTitle("Process explorer").evaluate(el => el === document.activeElement));
+    await page.keyboard.press("ArrowLeft");
+    assert(await map.evaluate(el => el === document.activeElement));
     await page.keyboard.press("Escape");
     assert.equal(await state(), "closed");
     assert(await handle.evaluate(el => el === document.activeElement));

@@ -261,8 +261,9 @@ export function WorkspaceSwitcher({ page, navigate }: { page: Page; navigate: (p
   const tray = useRef<HTMLDivElement>(null);
   const id = useId();
   const open = mode !== "closed";
-  const current = dockSections.find((item) => item.page === page);
-  const label = current?.label ?? "Sections";
+  const selectedIndex = dockSections.findIndex((item) => item.page === page);
+  const label = dockSections[selectedIndex]?.label ?? "Workspaces";
+  const handleLabel = mode === "closed" ? label : mode === "pinned" ? "Close drawer" : "Pin drawer";
   const cancelLeave = () => clearTimeout(leaveTimer.current);
   useEffect(() => () => clearTimeout(leaveTimer.current), []);
   useDismiss(open, () => setMode("closed"), ref);
@@ -288,7 +289,7 @@ export function WorkspaceSwitcher({ page, navigate }: { page: Page; navigate: (p
           setMode((previous) => previous === "preview" ? "closed" : previous);
       }}>
       <button className={styles.handle} aria-controls={id} aria-expanded={open}
-        aria-label={label + " · " + (mode === "pinned" ? "Hide primary sections" : open ? "Pin primary sections open" : "Show primary sections")}
+        aria-label={handleLabel + " · " + (mode === "pinned" ? "Hide primary sections" : open ? "Pin primary sections open" : "Show primary sections")}
         onClick={() => {
           cancelLeave();
           setMode((previous) => previous === "pinned" ? "closed" : "pinned");
@@ -297,19 +298,37 @@ export function WorkspaceSwitcher({ page, navigate }: { page: Page; navigate: (p
           if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
           event.preventDefault();
           setMode("pinned");
-          requestAnimationFrame(() => tray.current?.querySelector<HTMLButtonElement>("button")?.focus());
+          requestAnimationFrame(() => {
+            const buttons = tray.current?.querySelectorAll<HTMLButtonElement>("button");
+            buttons?.[Math.max(0, selectedIndex)]?.focus();
+          });
         }}>
-        <span className={styles.grip} aria-hidden="true" />
-        <span>{label}</span>
-        {mode === "pinned" ? <Pin size={12} aria-hidden="true" /> : <ChevronUp size={13} className={styles.chev} aria-hidden="true" />}
+        <span className={styles.grip} aria-hidden="true">
+          {dockSections.map((item) => <i key={item.page} data-current={item.page === page || undefined} />)}
+        </span>
+        <span>{handleLabel}</span>
+        <span className={styles.handleGlyph} aria-hidden="true">
+          {mode === "preview" ? <Pin size={12} /> : <ChevronUp size={14} />}
+        </span>
       </button>
-      <div ref={tray} id={id} className={styles.dockTray} inert={!open}>
+      <div ref={tray} id={id} className={styles.dockTray} inert={!open}
+        onKeyDown={(event) => {
+          const direction = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
+          if (!direction) return;
+          const buttons = Array.from(event.currentTarget.querySelectorAll("button"));
+          const index = buttons.indexOf(document.activeElement as HTMLButtonElement);
+          if (index < 0) return;
+          event.preventDefault();
+          buttons[(index + direction + buttons.length) % buttons.length].focus();
+        }}>
         <div className={styles.dockItems}>
+          <div className={styles.selectionPlate} aria-hidden="true" data-active={selectedIndex >= 0 || undefined}
+            style={{transform: `translateX(${Math.max(0, selectedIndex) * 100}%)`}} />
           {dockSections.map((item) => (
             <button key={item.page} className={styles.dockItem} title={item.page} aria-label={item.page}
               aria-current={page === item.page ? "page" : undefined}
               onClick={() => { setMode("pinned"); navigate(item.page); }}>
-              <span className={styles.destinationIcon}><item.icon size={17} strokeWidth={1.6} aria-hidden="true" /></span>
+              <span className={styles.destinationIcon}><item.icon size={20} strokeWidth={1.65} aria-hidden="true" /></span>
               <span>{item.label}</span>
             </button>
           ))}
