@@ -485,7 +485,7 @@ h3 {
   min-height: 100vh;
 }
 .shell .content {
-  padding-bottom: 32px;
+  padding-bottom: calc(72px + env(safe-area-inset-bottom));
 }
 .crumb-row {
   display: flex;

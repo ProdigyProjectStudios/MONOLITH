@@ -23,7 +23,7 @@ import { Detail } from "./Detail";
 import HandoffAtlas from "./HandoffAtlas";
 import { Overview, OverviewBackdrop } from "./Overview";
 import { menu } from "./UI";
-import { TopBar } from "./WorkspaceNav";
+import { TopBar, WorkspaceSwitcher } from "./WorkspaceNav";
 import { useInvestigation } from "../lib/useInvestigation";
 import Continuous from "./Continuous";
 import { CheckpointTimeline } from "./ContinuousTimeline";
@@ -318,6 +318,7 @@ export default function Workspace() {
           org={org}
           openSearch={openSearch}
         />
+        <WorkspaceSwitcher page={page} navigate={navigate} />
         <div className="content">
           <div className="screenhead" data-route-ready={routeReady || undefined} style={routeReady ? undefined : { visibility: "hidden" }}>
             <div>

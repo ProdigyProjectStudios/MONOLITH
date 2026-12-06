@@ -4,8 +4,7 @@ import {
   Activity,
   BrainCircuit,
   ChevronDown,
-  Check,
-  ChevronRight,
+  ChevronUp,
   Pin,
   Database,
   FlaskConical,
@@ -24,7 +23,7 @@ import type { Page, Rec } from "../lib/types";
 import { Mark, number, RecGlyph } from "./UI";
 import styles from "./WorkspaceNav.module.css";
 
-/** Primary workspace destinations in the header switcher. */
+/** Primary workspace destinations in the bottom drawer. */
 const dockSections: { page: Page; label: string; icon: LucideIcon }[] = [
   { page: "Overview", label: "Overview", icon: LayoutDashboard },
   { page: "Business map", label: "Map", icon: Orbit },
@@ -106,7 +105,6 @@ export function TopBar({
         <b>MONOLITH</b>
       </button>
       <span className={styles.divider} aria-hidden="true" />
-      <WorkspaceSwitcher page={page} navigate={go} />
       <nav className={styles.links} aria-label="More workspaces" data-workspace-nav="">
         <div className={styles.menuWrap} ref={oppsRef}>
           <button
@@ -256,7 +254,7 @@ export function TopBar({
   );
 }
 
-function WorkspaceSwitcher({ page, navigate }: { page: Page; navigate: (p: Page) => void }) {
+export function WorkspaceSwitcher({ page, navigate }: { page: Page; navigate: (p: Page) => void }) {
   const [mode, setMode] = useState<"closed" | "preview" | "pinned">("closed");
   const ref = useRef<HTMLElement>(null);
   const leaveTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -265,7 +263,6 @@ function WorkspaceSwitcher({ page, navigate }: { page: Page; navigate: (p: Page)
   const open = mode !== "closed";
   const current = dockSections.find((item) => item.page === page);
   const label = current?.label ?? "Sections";
-  const Icon = current?.icon ?? LayoutDashboard;
   const cancelLeave = () => clearTimeout(leaveTimer.current);
   useEffect(() => () => clearTimeout(leaveTimer.current), []);
   useDismiss(open, () => setMode("closed"), ref);
@@ -297,24 +294,23 @@ function WorkspaceSwitcher({ page, navigate }: { page: Page; navigate: (p: Page)
           setMode((previous) => previous === "pinned" ? "closed" : "pinned");
         }}
         onKeyDown={(event) => {
-          if (event.key !== "ArrowDown") return;
+          if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
           event.preventDefault();
           setMode("pinned");
           requestAnimationFrame(() => tray.current?.querySelector<HTMLButtonElement>("button")?.focus());
         }}>
-        <Icon size={15} aria-hidden="true" />
+        <span className={styles.grip} aria-hidden="true" />
         <span>{label}</span>
-        {mode === "pinned" ? <Pin size={12} aria-hidden="true" /> : <ChevronDown size={13} className={styles.chev} aria-hidden="true" />}
+        {mode === "pinned" ? <Pin size={12} aria-hidden="true" /> : <ChevronUp size={13} className={styles.chev} aria-hidden="true" />}
       </button>
       <div ref={tray} id={id} className={styles.dockTray} inert={!open}>
         <div className={styles.dockItems}>
           {dockSections.map((item) => (
-            <button key={item.page} className={styles.dockItem} title={item.page}
+            <button key={item.page} className={styles.dockItem} title={item.page} aria-label={item.page}
               aria-current={page === item.page ? "page" : undefined}
               onClick={() => { setMode("pinned"); navigate(item.page); }}>
               <span className={styles.destinationIcon}><item.icon size={17} strokeWidth={1.6} aria-hidden="true" /></span>
-              <span>{item.page}</span>
-              {item.page === page ? <Check size={14} aria-hidden="true" /> : <ChevronRight size={14} aria-hidden="true" />}
+              <span>{item.label}</span>
             </button>
           ))}
         </div>

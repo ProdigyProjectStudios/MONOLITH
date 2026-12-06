@@ -39,7 +39,12 @@ try {
     const tray = dock.locator("[id]");
     const bounds = await tray.boundingBox();
     assert(bounds.x >= 0 && bounds.x + bounds.width <= width);
-    assert((await handle.boundingBox()).x < width / 2);
+    const trigger = await handle.boundingBox();
+    assert(Math.abs(trigger.x + trigger.width / 2 - await page.evaluate(() => document.documentElement.clientWidth / 2)) < 2);
+    assert(trigger.y + trigger.height >= 820 && bounds.y + bounds.height <= trigger.y + 1);
+    const buttons = await tray.getByRole("button").evaluateAll(items => items.map(item => item.getBoundingClientRect().top));
+    assert.equal(buttons.length, 4);
+    assert(buttons.every(y => Math.abs(y - buttons[0]) < 1));
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     if (process.env.MONOLITH_QA_OUTPUT)
       await page.screenshot({path:path.join(process.env.MONOLITH_QA_OUTPUT,"switcher-" + width + ".png")});
@@ -49,7 +54,7 @@ try {
     await handle.click();
     assert.equal(await state(), "closed");
     await handle.focus();
-    await handle.press("ArrowDown");
+    await handle.press("ArrowUp");
     assert(await dock.evaluate(el => el.contains(document.activeElement) && !document.activeElement.hasAttribute("aria-expanded")));
     await page.keyboard.press("Escape");
     assert.equal(await state(), "closed");
