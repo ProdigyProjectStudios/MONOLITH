@@ -1,3 +1,5 @@
+import { fieldLabelPosition } from "./fieldLabelPosition";
+import { stagePosition } from "./stagePosition";
 import * as THREE from "three";
 import {
   backdropFragment,
@@ -12,7 +14,7 @@ import {
   strandVertex,
 } from "./shaders";
 
-export type FieldSystem = { name: string; count: number; pressure: boolean };
+export type FieldSystem = { name: string; count: number; pressure: boolean; formIndex?: number; tintIndex?: number; color?: string };
 export type FieldLink = {
   id: string;
   source: string;
@@ -181,7 +183,7 @@ export class FieldEngine {
   private orbits: THREE.LineLoop[] = [];
   onAnchors?: (anchors: FieldAnchors) => void;
 
-  constructor(canvas: HTMLCanvasElement) {
+  constructor(canvas: HTMLCanvasElement, private readonly composition: "overview" | "route" | "investigation" = "overview") {
     this.renderer = new THREE.WebGLRenderer({
       canvas,
       antialias: true,
@@ -202,6 +204,7 @@ export class FieldEngine {
         depthWrite: false,
       }),
     );
+    this.backdrop.visible = composition === "overview";
     this.backdrop.frustumCulled = false;
     this.backdrop.renderOrder = -10;
     const ring: number[] = [];
@@ -222,6 +225,7 @@ export class FieldEngine {
       );
       orbit.renderOrder = -5;
       orbit.frustumCulled = false;
+      orbit.visible = composition === "overview";
       this.orbits.push(orbit);
       this.scene.add(orbit);
     }
@@ -242,18 +246,19 @@ export class FieldEngine {
     return (this.sheet ??= buildSheet());
   }
 
-  setData(systems: FieldSystem[], links: FieldLink[]) {
+  setData(systems: FieldSystem[], links: FieldLink[], scale?: { events: number; handoffs: number }) {
     this.clearData();
-    const max = Math.max(1, ...systems.map((s) => s.count));
+    const max = Math.max(1, scale?.events ?? 0, ...systems.map((s) => s.count));
     let tint = 0;
     systems.forEach((sys, i) => {
-      const cfg = FORMS[i % FORMS.length];
-      const base = sys.pressure ? PRESSURE : PALETTE[tint++ % PALETTE.length];
+      const formIndex = sys.formIndex ?? i;
+      const cfg = FORMS[formIndex % FORMS.length];
+      const base = sys.pressure ? PRESSURE : sys.color ? new THREE.Color(sys.color).toArray() : PALETTE[(sys.tintIndex ?? tint++) % PALETTE.length];
       const color = new THREE.Vector3(...base);
       const uniforms: Record<string, THREE.IUniform> = {
         uTime: this.shared.uTime,
         uPixel: this.shared.uPixel,
-        uSeed: { value: i * 0.137 + 0.21 },
+        uSeed: { value: formIndex * 0.137 + 0.21 },
         uAmp: { value: cfg.amp },
         uPuff: { value: cfg.puff },
         uThick: { value: cfg.thick },
@@ -313,7 +318,7 @@ export class FieldEngine {
       });
     });
 
-    const maxLink = Math.max(1, ...links.map((l) => l.count));
+    const maxLink = Math.max(1, scale?.handoffs ?? 0, ...links.map((l) => l.count));
     for (const link of links) {
       const from = this.forms.find((f) => f.name === link.source);
       const to = this.forms.find((f) => f.name === link.target);
@@ -508,12 +513,21 @@ export class FieldEngine {
     this.forms.forEach((f, i) => {
       const angle = Math.PI - (i * Math.PI * 2) / n;
       const jitter = n === 4 ? [[-0.02, 0.06], [-0.08, 0.0], [0.02, 0.06], [0.06, -0.02]][i] : [0, 0];
-      const scale = unit * f.size;
+      const scale = unit * f.size * (this.composition === "route" ? 1.32 : 1);
       f.group.position.set(
         Math.cos(angle) * rx + jitter[0] * this.worldW,
         Math.sin(angle) * ry + jitter[1] * this.worldH,
         0,
       );
+      if (this.composition === "route") {
+        // A directed pair reads left to right; the destination rises slightly.
+        f.group.position.set((i === 0 ? -0.265 : 0.265) * this.worldW,
+          (i === 0 ? -0.07 : 0.07) * this.worldH, 0);
+      }
+      if (this.composition === "investigation") {
+        const at = stagePosition(i, this.width < 580);
+        f.group.position.set((at.x - .5) * this.worldW, (.5 - at.y) * this.worldH, 0);
+      }
       f.group.scale.setScalar(scale);
       const e = extent(f.cfg);
       f.halo.scale.set(e.rx * 2.6, e.ry * 2.8 + 0.4, 1);
@@ -573,21 +587,71 @@ export class FieldEngine {
   private emitAnchors() {
     if (!this.onAnchors) return;
     const pxPerUnit = this.width / this.worldW;
+    const systems = this.forms.map((f) => {
+      const c = this.toScreen(f.group.position);
+      const e = extent(f.cfg);
+      return {
+        name: f.name,
+        x: c.x,
+        y: c.y,
+        rx: f.group.scale.x * e.rx * pxPerUnit,
+        ry: f.group.scale.x * e.ry * pxPerUnit,
+      };
+    });
+    const labels = systems.map((a, i) => {
+      const { left, top } = fieldLabelPosition(a, this.width, this.height);
+      const width = Math.max(
+        96,
+        a.name.length * 9 + 18,
+        this.forms[i].pressure ? 166 : 0,
+      );
+      return { left, top, right: left + width, bottom: top + 42 };
+    });
+    // Opposing and intersecting routes can project to the same touch target.
+    // Slide their markers along the actual curves, keeping the midpoint when clear.
+    const links: FieldAnchors["links"] = [];
+    for (const route of this.routes) {
+      let best = this.toScreen(this.bezierAt(route, 0.5));
+      let bestClearance = -1;
+      for (const t of [0.5, 0.42, 0.58, 0.34, 0.66, 0.26, 0.74, 0.18, 0.82]) {
+        const point = this.toScreen(this.bezierAt(route, t));
+        const labelClearance = labels.reduce(
+          (nearest, rect) =>
+            Math.min(
+              nearest,
+              Math.max(
+                rect.left - point.x,
+                point.x - rect.right,
+                rect.top - point.y,
+                point.y - rect.bottom,
+              ) + 16,
+            ),
+          Infinity,
+        );
+        const clearance = links.reduce(
+          (nearest, prior) =>
+            Math.min(
+              nearest,
+              Math.max(
+                Math.abs(point.x - prior.x),
+                Math.abs(point.y - prior.y),
+              ),
+            ),
+          labelClearance,
+        );
+        if (clearance > bestClearance) {
+          best = point;
+          bestClearance = clearance;
+        }
+        if (clearance >= 32) break;
+      }
+      links.push({ id: route.link.id, ...best });
+    }
     this.onAnchors({
       width: this.width,
       height: this.height,
-      systems: this.forms.map((f) => {
-        const c = this.toScreen(f.group.position);
-        const e = extent(f.cfg);
-        return {
-          name: f.name,
-          x: c.x,
-          y: c.y,
-          rx: f.group.scale.x * e.rx * pxPerUnit,
-          ry: f.group.scale.x * e.ry * pxPerUnit,
-        };
-      }),
-      links: this.routes.map((r) => ({ id: r.link.id, ...this.toScreen(this.bezierAt(r, 0.5)) })),
+      systems,
+      links,
     });
   }
 
@@ -625,6 +689,11 @@ export class FieldEngine {
     return linkBest || best;
   }
 
+  setStageReceipts(receipts: Map<string, number>) {
+    for (const form of this.forms) form.uniforms.uContour.value = 5 + Math.min(6, receipts.get(form.name) ?? 0);
+    if (!this.running) this.renderStill();
+  }
+
   setFocus(focus: FieldFocus) {
     this.focus = focus;
     this.applyFocus();
@@ -651,6 +720,16 @@ export class FieldEngine {
       if (hovered?.kind === "link" && hovered.id === r.link.id) t += 0.9;
       r.target = t;
     }
+  }
+
+  renderStill() {
+    for (const f of this.forms) {
+      f.intensity = f.target;
+      f.uniforms.uIntensity.value = f.target;
+      f.halo.material.opacity = 0.05 + 0.09 * f.target;
+    }
+    for (const r of this.routes) r.uniforms.uIntensity.value = r.intensity = r.target;
+    this.render();
   }
 
   setPlaying(playing: boolean) {

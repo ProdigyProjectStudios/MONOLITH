@@ -1,9 +1,9 @@
 "use client";
+import { AnimatePresence, MotionPanel } from "./WorkspaceMotion";
 import {
   Activity,
   BrainCircuit,
   ChevronDown,
-  ChevronUp,
   Database,
   FlaskConical,
   GitFork,
@@ -11,6 +11,7 @@ import {
   Layers3,
   Menu,
   Orbit,
+  Pin,
   Radio,
   ScanLine,
   Search,
@@ -21,8 +22,8 @@ import type { Page, Rec } from "../lib/types";
 import { Mark, number, RecGlyph } from "./UI";
 import styles from "./WorkspaceNav.module.css";
 
-/** The four primary sections live in the bottom dock. */
-export const dockSections: { page: Page; label: string; icon: LucideIcon }[] = [
+/** Primary workspace destinations in the bottom drawer. */
+const dockSections: { page: Page; label: string; icon: LucideIcon }[] = [
   { page: "Overview", label: "Overview", icon: LayoutDashboard },
   { page: "Business map", label: "Map", icon: Orbit },
   { page: "Process explorer", label: "Explorer", icon: GitFork },
@@ -40,11 +41,11 @@ const opportunityLinks: { page: Page; label: string; note: string; icon: LucideI
 ];
 
 /** Closes a popup on outside pointer, Escape, or when focus leaves it. */
-function useDismiss(open: boolean, close: () => void, ref: React.RefObject<HTMLElement | null>) {
+function useDismiss(open: boolean, close: () => void, ref: React.RefObject<HTMLElement | null>, dismissOutside = true) {
   useEffect(() => {
     if (!open) return;
     const outside = (e: PointerEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) close();
+      if (dismissOutside && ref.current && !ref.current.contains(e.target as Node)) close();
     };
     const key = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
@@ -58,7 +59,7 @@ function useDismiss(open: boolean, close: () => void, ref: React.RefObject<HTMLE
       document.removeEventListener("pointerdown", outside);
       document.removeEventListener("keydown", key);
     };
-  }, [open, close, ref]);
+  }, [open, close, ref, dismissOutside]);
 }
 
 export function TopBar({
@@ -117,59 +118,64 @@ export function TopBar({
             Opportunities
             <ChevronDown size={13} className={styles.chev} />
           </button>
-          {opps && (
-            <div className={styles.mega} id={oppsId}>
-              <div className={styles.megaIntro}>
-                <svg viewBox="0 0 160 60" aria-hidden="true">
-                  {Array.from({ length: 7 }, (_, i) => (
-                    <path key={i} d={`M0 ${44 - i * 2} C 40 ${10 + i * 5}, 90 ${58 - i * 6}, 160 ${18 + i * 3}`} />
+          <AnimatePresence>
+            {opps && (
+              <MotionPanel kind="menu" className={styles.mega} id={oppsId}>
+                <div className={styles.megaIntro}>
+                  <svg viewBox="0 0 160 60" aria-hidden="true">
+                    {Array.from({ length: 7 }, (_, i) => (
+                      <path
+                        key={i}
+                        d={`M0 ${44 - i * 2} C 40 ${10 + i * 5}, 90 ${58 - i * 6}, 160 ${18 + i * 3}`}
+                      />
+                    ))}
+                  </svg>
+                  <strong>Opportunities</strong>
+                  <p>Identify, quantify and prioritise improvement opportunities.</p>
+                  <span>{number(recs.length)} in this analysis window</span>
+                </div>
+                <ul className={styles.megaList}>
+                  {opportunityLinks.map((l) => (
+                    <li key={l.page}>
+                      <button
+                        className={styles.megaItem}
+                        aria-current={page === l.page ? "page" : undefined}
+                        onClick={() => go(l.page)}
+                      >
+                        <l.icon size={15} strokeWidth={1.6} />
+                        <span>
+                          <b>{l.label}</b>
+                          <small>{l.note}</small>
+                        </span>
+                      </button>
+                    </li>
                   ))}
-                </svg>
-                <strong>Opportunities</strong>
-                <p>Identify, quantify and prioritise improvement opportunities.</p>
-                <span>{number(recs.length)} in this analysis window</span>
-              </div>
-              <ul className={styles.megaList}>
-                {opportunityLinks.map((l) => (
-                  <li key={l.page}>
-                    <button
-                      className={styles.megaItem}
-                      aria-current={page === l.page ? "page" : undefined}
-                      onClick={() => go(l.page)}
-                    >
-                      <l.icon size={15} strokeWidth={1.6} />
-                      <span>
-                        <b>{l.label}</b>
-                        <small>{l.note}</small>
-                      </span>
-                    </button>
-                  </li>
-                ))}
-                {top.length > 0 && <li className={styles.megaLabel}>Top findings</li>}
-                {top.map((r) => (
-                  <li key={r.id}>
-                    <button
-                      className={styles.megaItem}
-                      onClick={() => {
-                        setOpps(false);
-                        openRec(r);
-                      }}
-                    >
-                      <span className={styles.megaGlyph}>
-                        <RecGlyph r={r} />
-                      </span>
-                      <span>
-                        <b>{r.title}</b>
-                        <small>
-                          {r.kind} · {r.score}/100
-                        </small>
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
+                  {top.length > 0 && <li className={styles.megaLabel}>Top findings</li>}
+                  {top.map((r) => (
+                    <li key={r.id}>
+                      <button
+                        className={styles.megaItem}
+                        onClick={() => {
+                          setOpps(false);
+                          openRec(r);
+                        }}
+                      >
+                        <span className={styles.megaGlyph}>
+                          <RecGlyph r={r} />
+                        </span>
+                        <span>
+                          <b>{r.title}</b>
+                          <small>
+                            {r.kind} · {r.score}/100
+                          </small>
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </MotionPanel>
+            )}
+          </AnimatePresence>
         </div>
         {barLinks.map((l) => (
           <button
@@ -213,78 +219,121 @@ export function TopBar({
           >
             <Menu size={18} />
           </button>
-          {more && (
-            <div className={styles.moreMenu} id={moreId} data-workspace-nav="">
-              {[...opportunityLinks.map(({ page: p, label, icon }) => ({ page: p, label, icon })), ...barLinks].map((l) => (
-                <button key={l.page} aria-current={page === l.page ? "page" : undefined} onClick={() => go(l.page)}>
-                  <l.icon size={15} strokeWidth={1.6} />
-                  {l.page}
-                </button>
-              ))}
-            </div>
-          )}
+          <AnimatePresence>
+            {more && (
+              <MotionPanel
+                kind="menu"
+                className={styles.moreMenu}
+                id={moreId}
+                data-workspace-nav=""
+              >
+                {[
+                  ...opportunityLinks.map(({ page: p, label, icon }) => ({
+                    page: p,
+                    label,
+                    icon,
+                  })),
+                  ...barLinks,
+                ].map((l) => (
+                  <button
+                    key={l.page}
+                    aria-current={page === l.page ? "page" : undefined}
+                    onClick={() => go(l.page)}
+                  >
+                    <l.icon size={15} strokeWidth={1.6} />
+                    {l.page}
+                  </button>
+                ))}
+              </MotionPanel>
+            )}
+          </AnimatePresence>
         </div>
       </div>
     </header>
   );
 }
 
-/**
- * Bottom dock for the four primary sections. It rests as a slim handle and
- * slides up on hover or keyboard focus; the handle toggles it for touch.
- */
-export function Dock({ page, navigate }: { page: Page; navigate: (p: Page) => void }) {
-  const [open, setOpen] = useState(false);
+export function WorkspaceSwitcher({ page, navigate }: { page: Page; navigate: (p: Page) => void }) {
+  const [mode, setMode] = useState<"closed" | "preview" | "pinned">("closed");
   const ref = useRef<HTMLElement>(null);
+  const leaveTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const tray = useRef<HTMLDivElement>(null);
   const id = useId();
-  useDismiss(open, () => setOpen(false), ref);
-  const current = dockSections.find((s) => s.page === page);
+  const open = mode !== "closed";
+  const selectedIndex = dockSections.findIndex((item) => item.page === page);
+  const label = dockSections[selectedIndex]?.label ?? "Sections";
+  const handleLabel = open ? "Pin navigation" : label + " · Show primary sections";
+  const cancelLeave = () => clearTimeout(leaveTimer.current);
+  useEffect(() => () => {
+    clearTimeout(leaveTimer.current);
+  }, []);
+  useDismiss(open, () => setMode("closed"), ref, mode !== "pinned");
+
   return (
-    <nav
-      ref={ref}
-      className={styles.dock}
-      data-open={open || undefined}
-      aria-label="Primary sections"
-      data-workspace-nav=""
-      onPointerEnter={(e) => e.pointerType === "mouse" && setOpen(true)}
-      onPointerLeave={(e) => e.pointerType === "mouse" && setOpen(false)}
-      onFocus={(e) => {
-        // Keyboard focus reveals the dock; pointer focus is handled by the
-        // hover and handle-toggle paths so a tap does not open-then-close.
-        if ((e.target as HTMLElement).matches(":focus-visible")) setOpen(true);
+    <nav ref={ref} className={styles.dock} aria-label="Primary sections" data-workspace-nav=""
+      data-mode={mode}
+      onPointerEnter={(event) => {
+        if (event.pointerType !== "mouse") return;
+        cancelLeave();
+        setMode((previous) => previous === "closed" ? "preview" : previous);
       }}
-      onBlur={(e) => {
-        if (!e.currentTarget.contains(e.relatedTarget as Node)) setOpen(false);
+      onPointerLeave={(event) => {
+        if (event.pointerType !== "mouse") return;
+        cancelLeave();
+        leaveTimer.current = setTimeout(() => {
+          if (!tray.current?.querySelector(":focus-visible"))
+            setMode((previous) => previous === "preview" ? "closed" : previous);
+        }, 200);
       }}
-    >
-      <button
-        className={styles.handle}
-        aria-expanded={open}
-        aria-controls={id}
-        aria-label={open ? "Hide primary sections" : "Show primary sections"}
-        onClick={() => setOpen((v) => !v)}
-      >
-        <span className={styles.grip} aria-hidden="true" />
-        <span className={styles.handleText}>{current ? current.label : "Sections"}</span>
-        {open ? <ChevronDown size={13} aria-hidden="true" /> : <ChevronUp size={13} aria-hidden="true" />}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget as Node) && !event.currentTarget.matches(":hover"))
+          setMode((previous) => previous === "preview" ? "closed" : previous);
+      }}>
+      <span className={styles.collapsedBadge} aria-hidden="true">
+        {label}
+      </span>
+      <button className={styles.handle} aria-controls={id} aria-expanded={open}
+        aria-label={handleLabel} aria-pressed={open ? mode === "pinned" : undefined}
+        title={open ? mode === "pinned" ? "Unpin navigation" : "Pin navigation" : handleLabel}
+        onClick={() => {
+          cancelLeave();
+          setMode((previous) => previous === "preview" ? "pinned" : "preview");
+        }}
+        onKeyDown={(event) => {
+          if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
+          event.preventDefault();
+          setMode((previous) => previous === "closed" ? "preview" : previous);
+          requestAnimationFrame(() => {
+            const buttons = tray.current?.querySelectorAll<HTMLButtonElement>("button");
+            buttons?.[Math.max(0, selectedIndex)]?.focus();
+          });
+        }}>
+        <span className={styles.pinGlyph} aria-hidden="true">
+          <Pin size={13} />
+        </span>
       </button>
-      <div className={styles.dockItems} id={id}>
-        {dockSections.map((s) => (
-          <button
-            key={s.page}
-            className={styles.dockItem}
-            aria-current={page === s.page ? "page" : undefined}
-            title={s.page}
-            onClick={() => {
-              navigate(s.page);
-              setOpen(false);
-              (document.activeElement as HTMLElement | null)?.blur();
-            }}
-          >
-            <s.icon size={19} strokeWidth={1.5} />
-            <span>{s.label}</span>
-          </button>
-        ))}
+      <div ref={tray} id={id} className={styles.dockTray} inert={!open}
+        onKeyDown={(event) => {
+          const direction = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
+          if (!direction) return;
+          const buttons = Array.from(event.currentTarget.querySelectorAll("button"));
+          const index = buttons.indexOf(document.activeElement as HTMLButtonElement);
+          if (index < 0) return;
+          event.preventDefault();
+          buttons[(index + direction + buttons.length) % buttons.length].focus();
+        }}>
+        <div className={styles.dockItems}>
+          <div className={styles.selectionPlate} aria-hidden="true" data-active={selectedIndex >= 0 || undefined}
+            style={{transform: `translateX(${Math.max(0, selectedIndex) * 100}%)`}} />
+          {dockSections.map((item) => (
+            <button key={item.page} className={styles.dockItem} title={item.page} aria-label={item.page}
+              aria-current={page === item.page ? "page" : undefined}
+              onClick={() => navigate(item.page)}>
+              <span className={styles.destinationIcon}><item.icon size={15} strokeWidth={1.7} aria-hidden="true" /></span>
+              <span>{item.label}</span>
+            </button>
+          ))}
+        </div>
       </div>
     </nav>
   );

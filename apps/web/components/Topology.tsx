@@ -1,4 +1,5 @@
 "use client";
+import { AnimatePresence, MotionPanel } from "./WorkspaceMotion";
 import {
   useEffect,
   useId,
@@ -42,6 +43,8 @@ export type TopologyProps = {
   focusRevision?: number;
   labels?: boolean;
   controls?: boolean;
+  paused?: boolean;
+  showTrafficVolume?: boolean;
   ariaLabel?: string;
   unit?: string;
 };
@@ -107,6 +110,8 @@ export default function Topology({
   focusRevision,
   labels = true,
   controls = true,
+  paused = false,
+  showTrafficVolume = false,
   ariaLabel = "Business topology. Select a system to inspect its events.",
   unit = "events",
 }: TopologyProps) {
@@ -137,7 +142,7 @@ export default function Topology({
     () => makeScene(systems, links, size.width, size.height),
     [systems, links, size],
   );
-  const animate = !reduce && visible && pageVisible;
+  const animate = !paused && !reduce && visible && pageVisible;
   const scene = useSceneTransition(targetScene, animate);
   const {
     view,
@@ -221,9 +226,7 @@ export default function Topology({
   ]);
   const running =
     canvasReady &&
-    visible &&
-    pageVisible &&
-    !reduce &&
+    animate &&
     !dragging &&
     scene.routes.length > 0;
   useEffect(() => {
@@ -238,14 +241,14 @@ export default function Topology({
       last = 0;
     const frame = (time: number) => {
       if (time - last >= (scene.routes.length > 50 ? 56 : 31)) {
-        travel(c, scene, view, time, selected, activeEdge?.key);
+        travel(c, scene, view, time, selected, activeEdge?.key, showTrafficVolume);
         last = time;
       }
       raf = requestAnimationFrame(frame);
     };
     raf = requestAnimationFrame(frame);
     return () => cancelAnimationFrame(raf);
-  }, [running, view, scene, selected, activeEdge?.key]);
+  }, [running, view, scene, selected, activeEdge?.key, showTrafficVolume]);
   const focusScene = useRef(targetScene);
   focusScene.current = targetScene;
   const focusPresent =
@@ -657,35 +660,39 @@ export default function Topology({
           </div>
         )}
       </div>
-      {controls && showKey && (
-        <aside
-          className={styles.encoding}
-          role="region"
-          aria-label="Field key"
-          id={legendId}
-        >
-          <p>
-            Size follows each node’s count. Folds deepen as inbound and outbound
-            totals diverge.
-          </p>
-          <p>
-            Arrows and moving markers trace the direction of aggregated
-            observations in this window.
-          </p>
-          {(scene.nodes.some((n) => n.tone === "pressure") ||
-            scene.routes.some((r) => r.tone === "pressure")) && (
-            <span className={styles.pressure}>
-              Amber marks measured pressure.
-            </span>
-          )}
-          {(scene.nodes.some((n) => n.tone === "investigation") ||
-            scene.routes.some((r) => r.tone === "investigation")) && (
-            <span className={styles.investigation}>
-              Violet marks an investigation.
-            </span>
-          )}
-        </aside>
-      )}
+      <AnimatePresence>
+        {controls && showKey && (
+          <MotionPanel
+            as="aside"
+            kind="side"
+            className={styles.encoding}
+            role="region"
+            aria-label="Field key"
+            id={legendId}
+          >
+            <p>
+              Size follows each node’s count. Folds deepen as inbound and outbound
+              totals diverge.
+            </p>
+            <p>
+              Arrows and moving markers trace the direction of aggregated
+              observations in this window.
+            </p>
+            {(scene.nodes.some((n) => n.tone === "pressure") ||
+              scene.routes.some((r) => r.tone === "pressure")) && (
+              <span className={styles.pressure}>
+                Amber marks measured pressure.
+              </span>
+            )}
+            {(scene.nodes.some((n) => n.tone === "investigation") ||
+              scene.routes.some((r) => r.tone === "investigation")) && (
+              <span className={styles.investigation}>
+                Violet marks an investigation.
+              </span>
+            )}
+          </MotionPanel>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

@@ -7,18 +7,23 @@ import {
   Focus,
   LoaderCircle,
   Play,
+  Pause,
   Clapperboard,
+  Route,
+  Layers3,
+  Network,
   Search,
   X,
 } from "lucide-react";
-import { motion, useReducedMotion } from "motion/react";
+import { AnimatePresence, MotionPanel, WorkspaceStage } from "./WorkspaceMotion";
 import { useCallback, useEffect, useRef, useState } from "react";
 import * as api from "../lib/client";
 import { type Page, pages, type Rec, type State } from "../lib/types";
 import { Detail } from "./Detail";
+import HandoffAtlas from "./HandoffAtlas";
 import { Overview, OverviewBackdrop } from "./Overview";
 import { menu } from "./UI";
-import { Dock, TopBar } from "./WorkspaceNav";
+import { TopBar, WorkspaceSwitcher } from "./WorkspaceNav";
 import { useInvestigation } from "../lib/useInvestigation";
 import Continuous from "./Continuous";
 import { CheckpointTimeline } from "./ContinuousTimeline";
@@ -28,7 +33,15 @@ import GuidedDemo from "./GuidedDemo";
 import LiveRunArchive from "./LiveRunArchive";
 import Twin from "./Twin";
 import BlueprintDossier from "./BlueprintDossier";
-import { Agents, Blueprint, MapView, Opportunities, Processes, Sources } from "./Workspaces";
+import Processes from "./ProcessExplorer";
+import { Agents, Blueprint, MapView, Opportunities, Sources } from "./Workspaces";
+const workAtmospheres = {
+  Opportunities: "opportunities",
+  "Technical blueprint": "blueprint",
+  "Continuous intelligence": "monitor",
+  "Agent activity": "agents",
+  "Data sources": "sources",
+} as const;
 const copy: Record<Page, [string, string]> = {
   Overview: [
     "Intelligence overview",
@@ -67,6 +80,12 @@ const copy: Record<Page, [string, string]> = {
     "Manage source records, provenance and read-only integrations.",
   ],
 };
+const mapViews = [
+  { mode: "atlas", title: "Handoff atlas", Icon: Route },
+  { mode: "twin", title: "Operational twin", Icon: Layers3 },
+  { mode: "topology", title: "System topology", Icon: Network },
+] as const;
+type MapMode = (typeof mapViews)[number]["mode"];
 function initialPage(): Page {
   const p = decodeURIComponent(location.hash.slice(1)).replaceAll("-", " ");
   return pages.find((x) => x.toLowerCase() === p) || "Overview";
@@ -74,6 +93,7 @@ function initialPage(): Page {
 export default function Workspace() {
   const [s, setS] = useState<State | null>(null),
     [page, setPage] = useState<Page>("Overview"),
+    [routeReady, setRouteReady] = useState(false),
     [err, setErr] = useState(""),
     [busy, setBusy] = useState(""),
     [notice, setNotice] = useState(""),
@@ -83,7 +103,7 @@ export default function Workspace() {
     [system, setSystem] = useState(""),
     [bp, setBp] = useState(""),
     [variant, setVariant] = useState(0),
-    [mapMode, setMapMode] = useState<"twin" | "topology">("twin"),
+    [mapMode, setMapMode] = useState<MapMode>("atlas"),
     [blueprintMode, setBlueprintMode] = useState<"register" | "dossier">(
       "dossier",
     ),
@@ -116,8 +136,11 @@ export default function Workspace() {
     if (id && !triggered) investigation.choose(id);
     navigate("Intelligence studio");
   }
-  const reduced = useReducedMotion(),
-    lock = useRef(false);
+  const [backdropPaused, setBackdropPaused] = useState(false);
+  const atmosphere = workAtmospheres[page as keyof typeof workAtmospheres];
+  const [processPaused, setProcessPaused] = useState(false);
+  const [mapPaused, setMapPaused] = useState(false);
+  const lock = useRef(false);
   const reload = useCallback(() => {
     setErr("");
     api
@@ -127,18 +150,32 @@ export default function Workspace() {
   }, []);
   useEffect(() => {
     reload();
-    setPage(initialPage());
     const fn = () => {
-      setPage(initialPage());
+      const next = initialPage();
+      const url = new URL(location.href);
+      if (next === "Business map") {
+        setMapMode(mapViews.find(v => v.mode === url.searchParams.get("map"))?.mode ?? "atlas");
+      } else {
+        url.searchParams.delete("map");
+      }
+      if (next !== "Intelligence studio") url.searchParams.delete("studio");
+      if (url.href !== location.href) history.replaceState(history.state, "", url);
+      setPage(next);
+      setRouteReady(true);
       setDrawer(null);
     };
+    fn();
     window.addEventListener("hashchange", fn);
-    return () => window.removeEventListener("hashchange", fn);
+    window.addEventListener("popstate", fn);
+    return () => {
+      window.removeEventListener("hashchange", fn);
+      window.removeEventListener("popstate", fn);
+    };
   }, [reload]);
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
-        if (document.querySelector('dialog[open], [role="dialog"]:not(.command)')) return;
+        if (document.querySelector('dialog[open], .overlay:not([inert]) [role="dialog"]:not(.command)')) return;
         e.preventDefault();
         setSearch((v) => !v);
         setQuery("");
@@ -155,15 +192,14 @@ export default function Workspace() {
   useEffect(() => {
     if (!search && !drawer) return;
     const previous = document.activeElement as HTMLElement | null;
-    const dialog = document.querySelector<HTMLElement>(search ? ".command" : ".drawer");
+    const dialog = document.querySelector<HTMLElement>(search ? ".overlay:not([inert]) .command" : ".overlay:not([inert]) .drawer");
     if (!dialog) return;
-    const main = document.querySelector("main"), dock = document.querySelector<HTMLElement>("nav[aria-label='Primary sections']");
+    const main = document.querySelector("main");
     const controls = () => Array.from(dialog.querySelectorAll<HTMLElement>(
       'button:not(:disabled),input:not(:disabled),select:not(:disabled),textarea:not(:disabled),a[href],summary,[tabindex="0"]',
     )).filter(el => el.checkVisibility({ visibilityProperty: true }));
     controls()[0]?.focus();
     if (main) main.inert = true;
-    if (dock) dock.inert = true;
     const trap = (event: KeyboardEvent) => {
       if (event.key !== "Tab") return;
       const list = controls();
@@ -180,7 +216,6 @@ export default function Workspace() {
       document.removeEventListener("keydown", trap);
       document.body.style.overflow = priorOverflow;
       if (main) main.inert = false;
-      if (dock) dock.inert = false;
       if (previous?.isConnected && previous.checkVisibility()) previous.focus({preventScroll:true});
     };
   }, [search, drawer]);
@@ -189,10 +224,20 @@ export default function Workspace() {
     const to = setTimeout(() => setNotice(""), 4200);
     return () => clearTimeout(to);
   }, [notice]);
-  const navigate = (p: Page) => {
+  const showMap = (mode: MapMode) => {
+    const url = new URL(location.href);
+    url.hash = "business-map";
+    url.searchParams.delete("studio");
+    if (mode === "atlas") url.searchParams.delete("map");
+    else url.searchParams.set("map", mode);
+    if (url.href !== location.href) history.pushState(history.state, "", url);
+    setMapMode(mode);
+  };
+  const navigate = (p: Page, mode: MapMode = mapMode) => {
     setTourId("");
     setPage(p);
-    location.hash = p.toLowerCase().replaceAll(" ", "-");
+    if (p === "Business map") showMap(mode);
+    else location.hash = p.toLowerCase().replaceAll(" ", "-");
     setSearch(false);
     setDrawer(null);
     setRange(false);
@@ -255,8 +300,11 @@ export default function Workspace() {
         ? "Mixed sources"
         : "Imported data";
   return (
-    <div className="shell" data-workspace={page}>
-      {page === "Overview" && <OverviewBackdrop />}
+    <div className="shell" data-workspace={page} data-field-skin={atmosphere} data-background-paused={backdropPaused}>
+      <OverviewBackdrop
+        variant={atmosphere ?? (page === "Intelligence studio" ? "studio" : page === "Business map" ? "map" : page === "Process explorer" ? "process" : "overview")}
+        paused={atmosphere ? backdropPaused : page === "Business map" ? mapPaused : page === "Process explorer" && processPaused}
+      />
       <a className="skip-link" href="#workspace-heading" onClick={event => {
         event.preventDefault(); document.getElementById("workspace-heading")?.focus();
       }}>Skip to workspace</a>
@@ -270,8 +318,9 @@ export default function Workspace() {
           org={org}
           openSearch={openSearch}
         />
+        <WorkspaceSwitcher page={page} navigate={navigate} />
         <div className="content">
-          <div className="screenhead">
+          <div className="screenhead" data-route-ready={routeReady || undefined} style={routeReady ? undefined : { visibility: "hidden" }}>
             <div>
               <div className="crumb-row">
                 <nav className="crumb" aria-label="Breadcrumb">
@@ -279,31 +328,30 @@ export default function Workspace() {
                   <i aria-hidden="true">/</i>
                   <b aria-current="page">{page}</b>
                 </nav>
+                {page === "Business map" && mapMode !== "atlas" && (
+                  <button className="atmosphere-toggle" aria-label={mapPaused ? "Play map motion" : "Pause map motion"} onClick={() => setMapPaused(v => !v)}>
+                    {mapPaused ? <Play size={13} /> : <Pause size={13} />}
+                  </button>
+                )}
+                {atmosphere && <button className="atmosphere-toggle" aria-label={backdropPaused?"Resume background motion":"Pause background motion"} onClick={()=>setBackdropPaused(v=>!v)}>{backdropPaused?<Play size={13}/>:<Pause size={13}/>}</button>}
                 {s?.report.asof && <div className="eyebrow report-stamp">
                   <span className="stamp-line" aria-hidden="true" />
                   Evidence through <time dateTime={s.report.asof}>{s.report.asof.slice(0, 10)}</time>
                 </div>}
               </div>
               <div className="heading-row">
-                <h1 id="workspace-heading" tabIndex={-1}>{copy[page][0]}</h1>
+                <h1 key={page} id="workspace-heading" tabIndex={-1}>{copy[page][0]}</h1>
                 {page === "Business map" && s && (
                   <div
-                    className="blueprint-switch"
+                    className="map-view-switch"
                     role="group"
                     aria-label="Map view"
                   >
-                    <button
-                      aria-pressed={mapMode === "twin"}
-                      onClick={() => setMapMode("twin")}
-                    >
-                      Operational twin
-                    </button>
-                    <button
-                      aria-pressed={mapMode === "topology"}
-                      onClick={() => setMapMode("topology")}
-                    >
-                      System topology
-                    </button>
+                    {mapViews.map(({ mode, title, Icon }) => (
+                      <button key={mode} aria-pressed={mapMode === mode} onClick={() => showMap(mode)}>
+                        <Icon size={16} aria-hidden="true" />{title}
+                      </button>
+                    ))}
                   </div>
                 )}
               </div>
@@ -342,17 +390,16 @@ export default function Workspace() {
                       <ChevronDown size={13} />
                     </button>
                     {range && (
-                      <>
                         <button
                           className="menu-dismiss"
                           aria-label="Dismiss time range menu"
                           onClick={() => setRange(false)}
                         />
-                        <div className="popover">
-                          <small>
-                            Through{" "}
-                            {s.report.asof?.slice(0, 10) || "latest event"}
-                          </small>
+                    )}
+                    <AnimatePresence>
+                      {range && (
+                        <MotionPanel kind="menu" className="popover">
+                          <small>Through {s.report.asof?.slice(0, 10) || "latest event"}</small>
                           {[7, 14, 30, 90].map((n) => (
                             <button
                               key={n}
@@ -365,13 +412,12 @@ export default function Workspace() {
                                 );
                               }}
                             >
-                              Last {n} days{" "}
-                              {n === s.report.days && <Check size={14} />}
+                              Last {n} days {n === s.report.days && <Check size={14} />}
                             </button>
                           ))}
-                        </div>
-                      </>
-                    )}
+                        </MotionPanel>
+                      )}
+                    </AnimatePresence>
                   </div>
                   <button
                     className="btn primary"
@@ -447,28 +493,18 @@ export default function Workspace() {
             </div>
           )}
           {s && (
-            <motion.div
-              key={page}
-              initial={reduced ? false : { opacity: 0.4, y: 4 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.16 }}
-              className="page-content"
-            >
+            <WorkspaceStage key={page}>
               {page === "Overview" ? (
                 <Overview
                   events={s.data.events}
                   sources={s.data.sources}
                   r={s.report}
-                  navigate={target => {
-                    if (target === "Business map") setMapMode("topology");
-                    navigate(target);
-                  }}
+                  navigate={target => navigate(target, "atlas")}
                   open={setDrawer}
                   openStudio={() => openStudio()}
                   selectSystem={(name) => {
-                    setMapMode("topology");
                     setSystem(name);
-                    navigate("Business map");
+                    navigate("Business map", "topology");
                   }}
                 />
               ) : page === "Continuous intelligence" ? (
@@ -481,8 +517,7 @@ export default function Workspace() {
                   onOpenMap={(id, snap) => {
                     setSelectedSignal(id);
                     setSelectedSnapshot(snap);
-                    setMapMode("twin");
-                    navigate("Business map");
+                    navigate("Business map", "twin");
                   }}
                 />
               ) : page === "Intelligence studio" && selectedRun ? (
@@ -534,10 +569,14 @@ export default function Workspace() {
               ) : page === "Business map" ? (
                 <>
 
-                  {mapMode === "topology" ? (
-                    <MapView s={s} selected={system} select={setSystem} />
+                  {mapMode === "atlas" ? (
+                    <HandoffAtlas key={s.tenant} s={s} paused={mapPaused} togglePause={() => setMapPaused(v => !v)}
+                      openSystem={name => { setSystem(name); showMap("topology"); }} />
+                  ) : mapMode === "topology" ? (
+                    <MapView paused={mapPaused} s={s} selected={system} select={setSystem} />
                   ) : (
                     <Twin
+                      paused={mapPaused}
                       continuous={continuous}
                       selectedSignal={selectedSignal}
                       selectedSnapshot={selectedSnapshot}
@@ -556,7 +595,7 @@ export default function Workspace() {
                   )}
                 </>
               ) : page === "Process explorer" ? (
-                <Processes s={s} initialVariant={variant} />
+                <Processes key={s.tenant} s={s} initialVariant={variant} paused={processPaused} togglePause={() => setProcessPaused(v => !v)} />
               ) : page === "Opportunities" ? (
                 <Opportunities recs={s.report.recommendations} open={setDrawer} />
               ) : page === "Technical blueprint" ? (
@@ -612,7 +651,7 @@ export default function Workspace() {
                   }
                 />
               )}
-            </motion.div>
+            </WorkspaceStage>
           )}
           {s && (
             <footer className="page-foot">
@@ -631,114 +670,120 @@ export default function Workspace() {
           )}
         </div>
       </main>
-      <Dock page={page} navigate={navigate} />
-      {page === "Intelligence studio" &&
-        tourRun?.result &&
-        investigation.snapshot && (
-          <GuidedDemo
-            s={investigation.snapshot}
-            run={tourRun}
-            onClose={() => setTourId("")}
+      <AnimatePresence>
+        {page === "Intelligence studio" &&
+          tourRun?.result &&
+          investigation.snapshot && (
+            <GuidedDemo
+              s={investigation.snapshot}
+              run={tourRun}
+              onClose={() => setTourId("")}
+            />
+          )}
+      </AnimatePresence>
+      <AnimatePresence>
+        {drawer && s && (
+          <Detail
+            key={drawer.id}
+            r={drawer}
+            s={s}
+            close={() => setDrawer(null)}
+            busy={!!busy}
+            approve={(dec) =>
+              void act(
+                "Saving decision",
+                () => api.review(s, drawer.id, dec),
+                "Review decision recorded",
+              )
+            }
+            investigate={startInvestigation}
+            blueprint={() => {
+              setBlueprintMode("register");
+              setBp(drawer.id);
+              navigate("Technical blueprint");
+            }}
           />
         )}
-      {drawer && s && (
-        <Detail
-          key={drawer.id}
-          r={drawer}
-          s={s}
-          close={() => setDrawer(null)}
-          busy={!!busy}
-          approve={(dec) =>
-            void act(
-              "Saving decision",
-              () => api.review(s, drawer.id, dec),
-              "Review decision recorded",
-            )
-          }
-          investigate={startInvestigation}
-          blueprint={() => {
-            setBlueprintMode("register");
-            setBp(drawer.id);
-            navigate("Technical blueprint");
-          }}
-        />
-      )}
+      </AnimatePresence>
       {notice && (
         <div className="toast" role="status">
           <Check size={16} />
           {notice}
         </div>
       )}
-      {search && (
-        <div
-          className="overlay search-layer"
-          onMouseDown={(e) => {
-            if (e.target === e.currentTarget) setSearch(false);
-          }}
-        >
-          <section
-            className="command"
-            role="dialog"
-            aria-label="Search workspace"
-            aria-modal="true"
+      <AnimatePresence>
+        {search && (
+          <MotionPanel
+            kind="search"
+            className="overlay search-layer"
+            onMouseDown={(e) => {
+              if (e.target === e.currentTarget) setSearch(false);
+            }}
           >
-            <div className="command-input">
-              <Search size={20} aria-hidden="true" />
-              <input
-                aria-label="Search views and opportunities"
-                placeholder="Search views and opportunities…"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-              />
-              <button
-                className="icon-btn"
-                aria-label="Close search"
-                onClick={() => setSearch(false)}
-              >
-                <X size={16} />
-              </button>
-            </div>
-            <div className="command-results">
-              {menu
-                .filter((m) =>
+            <section
+              className="command"
+              role="dialog"
+              aria-label="Search workspace"
+              aria-modal="true"
+            >
+              <div className="command-input">
+                <Search size={20} aria-hidden="true" />
+                <input
+                  aria-label="Search views and opportunities"
+                  placeholder="Search views and opportunities…"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                />
+                <button
+                  className="icon-btn"
+                  aria-label="Close search"
+                  onClick={() => setSearch(false)}
+                >
+                  <X size={16} />
+                </button>
+              </div>
+              <div className="command-results">
+                {menu
+                  .filter((m) => m.page.toLowerCase().includes(query.toLowerCase()))
+                  .map((m) => (
+                    <button key={m.page} onClick={() => navigate(m.page)}>
+                      <m.icon size={15} />
+                      {m.page}
+                      <small>View</small>
+                    </button>
+                  ))}
+                {s?.report.recommendations
+                  .filter((r) =>
+                    r.title.toLowerCase().includes(query.toLowerCase()),
+                  )
+                  .map((r) => (
+                    <button
+                      key={r.id}
+                      onClick={() => {
+                        setSearch(false);
+                        setDrawer(r);
+                      }}
+                    >
+                      <Focus size={15} />
+                      {r.title}
+                      <small>Opportunity</small>
+                    </button>
+                  ))}
+                {!menu.some((m) =>
                   m.page.toLowerCase().includes(query.toLowerCase()),
-                )
-                .map((m) => (
-                  <button key={m.page} onClick={() => navigate(m.page)}>
-                    <m.icon size={15} />
-                    {m.page}
-                    <small>View</small>
-                  </button>
-                ))}
-              {s?.report.recommendations
-                .filter((r) =>
-                  r.title.toLowerCase().includes(query.toLowerCase()),
-                )
-                .map((r) => (
-                  <button
-                    key={r.id}
-                    onClick={() => {
-                      setSearch(false);
-                      setDrawer(r);
-                    }}
-                  >
-                    <Focus size={15} />
-                    {r.title}
-                    <small>Opportunity</small>
-                  </button>
-                ))}
-              {!menu.some((m) =>
-                m.page.toLowerCase().includes(query.toLowerCase()),
-              ) &&
-                !s?.report.recommendations.some((r) =>
-                  r.title.toLowerCase().includes(query.toLowerCase()),
-                ) && (
-                  <p className="empty" role="status">No matching views or opportunities.</p>
-                )}
-            </div>
-          </section>
-        </div>
-      )}
+                ) &&
+                  !s?.report.recommendations.some((r) =>
+                    r.title.toLowerCase().includes(query.toLowerCase()),
+                  ) && (
+                    <p className="empty" role="status">
+                      No matching views or opportunities.
+                    </p>
+                  )}
+              </div>
+            </section>
+          </MotionPanel>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

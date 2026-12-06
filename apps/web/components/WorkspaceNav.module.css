@@ -1,4 +1,4 @@
-/* Slim top bar + bottom dock. Replaces the former sidebar for every workspace. */
+/* Shared workspace header. */
 .topbar {
   position: sticky;
   top: 0;
@@ -306,104 +306,157 @@
   background: #13302a;
 }
 
-/* Bottom dock */
 .dock {
-  --handle: 30px;
+  --rail: min(358px, calc(100vw - 24px));
+  --core: 84px;
+  --pin-hit: 28px;
+  --hit: 38px;
+  --glide: cubic-bezier(.22,.74,.24,1);
+  --travel: 270ms;
   position: fixed;
-  left: 50%;
-  bottom: 0;
+  inset-inline: 0;
+  bottom: max(8px, env(safe-area-inset-bottom));
+  width: var(--core);
+  height: var(--pin-hit);
+  margin-inline: auto;
+  isolation: isolate;
   z-index: 45;
+}
+.collapsedBadge, .handle {
+  position: absolute;
+  inset: 0;
   display: flex;
-  flex-direction: column;
   align-items: center;
-  transform: translate(-50%, calc(100% - var(--handle)));
-  transition: transform 0.38s cubic-bezier(0.2, 0.8, 0.2, 1);
-  padding-bottom: 14px;
+  justify-content: center;
+  gap: 5px;
+  border-radius: 16px;
+  color: #e2f4e9;
 }
-.dock[data-open] {
-  transform: translate(-50%, 0);
-}
-.handle {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  height: var(--handle);
-  padding: 0 14px 2px;
-  border-radius: 12px 12px 0 0;
-  font-size: 11.5px;
-  font-weight: 560;
-  color: #c4e9dc;
-  background: linear-gradient(180deg, #102421f2, #0a1716f2);
-  border: 1px solid #2e5a4f;
-  border-bottom: 0;
-  box-shadow: 0 -8px 24px -8px #2fd6a833;
-  backdrop-filter: blur(12px);
-}
-.handle:hover {
-  color: white;
-}
-.grip {
-  width: 18px;
-  height: 3px;
-  border-radius: 2px;
-  background: #5fd5b0;
-  box-shadow: 0 0 8px #5fd5b0;
-}
-.handleText {
-  letter-spacing: 0.02em;
-}
-.dockItems {
-  display: flex;
-  gap: 4px;
-  padding: 7px;
-  border-radius: 18px;
+.collapsedBadge, .dockTray::before {
   border: 1px solid transparent;
   background:
-    linear-gradient(170deg, #0f211ff5, #071110f7) padding-box,
-    linear-gradient(140deg, #6af0c880, #1c3833 40%, #3fbf9a50) border-box;
-  box-shadow:
-    0 22px 50px #000c,
-    0 0 36px -10px #2fd6a855,
-    inset 0 1px 0 #b8ffe614;
-  backdrop-filter: blur(16px);
+    linear-gradient(110deg, #21352fff, #0c1a17fa 65%, #15231ffb) padding-box,
+    linear-gradient(110deg, #a5d6bd, #526e60 25%, #37493f 80%, #6d8d79) border-box;
+  box-shadow: inset 0 1px #e6fff310, 0 3px 11px #02090670;
+  pointer-events: none;
 }
-.dockItem {
-  position: relative;
+.collapsedBadge {
+  inset-block: calc((var(--pin-hit) - 26px) / 2);
+  font-size: 12px;
+  font-weight: 560;
+  transition: opacity 150ms ease;
+}
+.handle { width: 100%; z-index: 2; }
+.pinGlyph {
   display: grid;
-  justify-items: center;
-  gap: 3px;
-  min-width: 86px;
-  padding: 9px 14px 8px;
-  border-radius: 12px;
-  color: #a9c2bb;
-  font-size: 11.5px;
-  font-weight: 520;
-  border: 1px solid transparent;
+  place-items: center;
+  width: 32px;
+  height: 23px;
+  align-self: flex-start;
+  border: 1px solid #3b574a;
+  border-top: 0;
+  border-radius: 0 0 12px 12px;
+  background: #10211c;
+  color: #b7cfc2;
+  opacity: 0;
+  transform: translateY(-4px);
+  transition: opacity var(--travel) var(--glide), transform var(--travel) var(--glide);
 }
-.dockItem:hover,
-.dockItem:focus-visible {
-  color: #f0fbf7;
-  background: #12262381;
+.dock:not([data-mode="closed"]) .collapsedBadge { opacity: 0; }
+.dock:not([data-mode="closed"]) .handle { width: 44px; margin-inline: auto; }
+.dock:not([data-mode="closed"]) .pinGlyph { opacity: 1; transform: none; }
+.handle[aria-pressed="true"] .pinGlyph { color: #b5f7d8; background: #234537; }
+.handle[aria-pressed="true"] .pinGlyph svg { fill: currentColor; }
+.handle:hover .pinGlyph { color: #ceffe8; }
+
+/* The expanded surface and its contents have fixed geometry throughout the
+   transition. Only their opacity and transforms interpolate on reversal. */
+.dockTray {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  width: var(--rail);
+  height: var(--hit);
+  transform: translateX(-50%);
+  visibility: hidden;
+  pointer-events: none;
+  transition: visibility 0s linear var(--travel);
 }
-.dockItem[aria-current="page"] {
-  color: #d6fff0;
-  background: linear-gradient(180deg, #17392f, #0f2622);
-  border-color: #33685a;
-  box-shadow:
-    inset 0 1px 0 #b8ffe61f,
-    0 0 20px -4px #3fe0b355;
-}
-.dockItem[aria-current="page"]::after {
+.dockTray::before {
   content: "";
   position: absolute;
-  bottom: 3px;
-  width: 14px;
-  height: 2px;
-  border-radius: 1px;
-  background: #8ff7d2;
-  box-shadow: 0 0 8px #8ff7d2;
+  inset: 0;
+  border-radius: 17px;
+  opacity: 0;
+  transform: translateY(3px) scale(.5,.8);
+  transition: transform var(--travel) var(--glide), opacity var(--travel) var(--glide);
 }
-
+.dock:not([data-mode="closed"]) .dockTray {
+  visibility: visible;
+  pointer-events: auto;
+  transition-delay: 0s;
+}
+.dock:not([data-mode="closed"]) .dockTray::before,
+.dock:not([data-mode="closed"]) .dockItems { opacity: 1; transform: none; }
+.dockItems {
+  position: absolute;
+  inset: 0 4px;
+  display: grid;
+  align-items: center;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  opacity: 0;
+  transform: translateY(4px) scaleX(.94);
+  transition: transform var(--travel) var(--glide), opacity var(--travel) var(--glide);
+}
+.selectionPlate {
+  position: absolute;
+  inset-block: 4px;
+  width: 25%;
+  opacity: 0;
+  pointer-events: none;
+  transition: transform var(--travel) var(--glide), opacity 150ms ease;
+}
+.selectionPlate::before {
+  content: "";
+  position: absolute;
+  inset: 0 1px;
+  border-radius: 12px;
+  background: linear-gradient(110deg, #c0e8d2, #a3c6b3);
+  box-shadow: inset 1px 1px #eaffee88, inset 0 -1px #426c5577;
+}
+.selectionPlate[data-active] { opacity: 1; }
+.dockItem {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  height: 100%;
+  border-radius: 13px;
+  color: #c6d9cd;
+  font-size: 12px;
+  font-weight: 540;
+  transition: color 160ms ease;
+}
+.destinationIcon { display: grid; place-items: center; }
+.dockItem[aria-current="page"] { color: #143427; font-weight: 640; }
+@media (hover: hover) {
+  .dockItem:not([aria-current]):hover {
+    color: #f3fff7;
+    background: linear-gradient(90deg, #96e5ba23, transparent 90%);
+    box-shadow: inset 1px 0 #adf8d29e;
+  }
+}
+.dock :focus-visible { outline: 2px solid #8cebc3; outline-offset: -2px; }
+@media (max-width: 500px) {
+  .dock { --rail: min(334px, calc(100vw - 20px)); --core: 76px; --pin-hit: 44px; --hit: 44px; }
+  .dockItem { flex-direction: column; gap: 1px; font-size: 11px; }
+  .selectionPlate { inset-block: 3px; }
+}
+@media (pointer: coarse) {
+  .dock { --hit: 44px; --pin-hit: 44px; }
+}
 @media (max-width: 1080px) {
   .search span,
   .search kbd {
@@ -436,20 +489,9 @@
   .dataset {
     display: none;
   }
-  .dockItem {
-    min-width: 68px;
-    padding-inline: 8px;
-  }
-}
-@media (hover: none) {
-  .dock {
-    --handle: 34px;
-  }
 }
 @media (prefers-reduced-motion: reduce) {
-  .dock {
-    transition: none;
-  }
+  .dock::before, .dock *, .dock *::before { transition: none; }
   .mega,
   .moreMenu {
     animation: none;

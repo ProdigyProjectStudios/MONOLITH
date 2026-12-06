@@ -6,8 +6,6 @@ import {
   ChevronRight,
   Clock3,
   Crosshair,
-  Ellipsis,
-  Expand,
   Focus,
   GitFork,
   LayoutGrid,
@@ -24,6 +22,7 @@ import styles from "./Overview.module.css";
 import work from "./WorkAreas.module.css";
 import { type EventRow, type Page, type Rec, type Report, type Source } from "../lib/types";
 import { number, RecGlyph, Spark, Tag } from "./UI";
+import { ambientPlayback } from "./overview/ambientPlayback";
 import { paintAtmosphere } from "./overview/atmosphere";
 import { paintFocusStream } from "./overview/focusStream";
 import { buildFieldEvidence, linkId, systemsForEvidence } from "./overview/fieldEvidence";
@@ -194,39 +193,34 @@ function FocusStream() {
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const started = performance.now();
-    let raf = 0;
-    const frame = (now: number) => {
-      paintFocusStream(el, reduced ? 0 : (now - started) / 1000);
-      if (!reduced) raf = requestAnimationFrame(frame);
-    };
-    frame(started);
-    return () => cancelAnimationFrame(raf);
+    // The featured stream follows the display refresh rate.
+    return ambientPlayback(el, (time) => paintFocusStream(el, time), 0).dispose;
   }, []);
   return <canvas ref={ref} className={styles.focusFilament} aria-hidden="true" />;
 }
 
-/** Page-level atmosphere for Overview only, mounted behind the shell:
+/** Page-level atmosphere mounted behind the workspace shell:
     ribbons of fine light behind the header and along the bottom edge. */
-export function OverviewBackdrop() {
+export function OverviewBackdrop({ variant = "overview", paused = false }: { variant?: "overview" | "map" | "process" | "studio" | "opportunities" | "blueprint" | "monitor" | "agents" | "sources"; paused?: boolean }) {
   const top = useRef<HTMLCanvasElement>(null);
   const bottom = useRef<HTMLCanvasElement>(null);
+  const host = useRef<HTMLDivElement>(null);
+  const playback = useRef<ReturnType<typeof ambientPlayback> | null>(null);
   useEffect(() => {
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const started = performance.now();
-    let raf = 0;
-    const frame = (now: number) => {
-      const time = reduced ? 0 : (now - started) / 1000;
+    if (!host.current) return;
+    const controller = ambientPlayback(host.current, (time) => {
       if (top.current) paintAtmosphere(top.current, "top", time);
       if (bottom.current) paintAtmosphere(bottom.current, "bottom", time);
-      if (!reduced) raf = requestAnimationFrame(frame);
+    });
+    playback.current = controller;
+    return () => {
+      controller.dispose();
+      playback.current = null;
     };
-    frame(started);
-    return () => cancelAnimationFrame(raf);
   }, []);
+  useEffect(() => playback.current?.pause(paused), [paused]);
   return (
-    <div className={styles.backdrop} aria-hidden="true">
+    <div ref={host} className={styles.backdrop} data-atmosphere={variant} aria-hidden="true">
       <canvas ref={top} className={styles.aurora} />
       <canvas ref={bottom} className={styles.auroraLow} />
     </div>
@@ -298,21 +292,16 @@ export function Overview({
     undefined,
   );
 
-  // The feed has one featured finding; choosing another moves it into focus
-  // and lights the systems its evidence was recorded in.
   const [featuredId, setFeaturedId] = useState<string>();
-  const [chosen, setChosen] = useState(false);
-  const primary = feed.find((rec) => rec.id === featuredId) || feed[0];
-  const first = primary && describeSignal(primary);
-  const others = feed.filter((rec) => rec !== primary);
+  const primary = feed.find((rec) => rec.id === featuredId);
 
   const evidence = useMemo(
     () => buildFieldEvidence(r, events, sources),
     [r, events, sources],
   );
   const emphasis = useMemo(
-    () => (chosen && primary ? systemsForEvidence(primary.evidence, events) : new Set<string>()),
-    [chosen, primary, events],
+    () => (primary ? systemsForEvidence(primary.evidence, events) : new Set<string>()),
+    [primary, events],
   );
   const links = useMemo(
     () => r.links.map((link) => ({ ...link, id: linkId(link.source, link.target) })),
@@ -328,134 +317,12 @@ export function Overview({
 
   const [webgl, setWebgl] = useState(true);
   const [playing, setPlaying] = useState(true);
-  const [menu, setMenu] = useState(false);
   const [resetKey, setResetKey] = useState(0);
   useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) setPlaying(false);
   }, []);
-  useEffect(() => {
-    if (!menu) return;
-    const close = (e: KeyboardEvent) => e.key === "Escape" && setMenu(false);
-    window.addEventListener("keydown", close);
-    return () => window.removeEventListener("keydown", close);
-  }, [menu]);
-
   return (
     <div className={styles.overview}>
-      <section className={styles.field} aria-labelledby="operational-field-title">
-        <header className={styles.fieldHeader}>
-          <div className={styles.fieldTitle}>
-            <span className={styles.fieldIcon} aria-hidden="true">
-              <Orbit size={19} strokeWidth={1.5} />
-            </span>
-            <div>
-              <h2 id="operational-field-title">Operational field</h2>
-              <p>
-                {number(r.systems.length)} systems <span aria-hidden="true">/</span>{" "}
-                {number(r.links.length)} directed links
-              </p>
-            </div>
-          </div>
-          <div className={styles.fieldTools}>
-            <button
-              className={styles.tool}
-              onClick={() => navigate("Business map")}
-              aria-label="Expand business map"
-              title="Expand business map"
-            >
-              <Expand size={15} aria-hidden="true" />
-            </button>
-            <div className={styles.menuWrap}>
-              <button
-                className={styles.tool}
-                aria-label="Field options"
-                aria-haspopup="menu"
-                aria-expanded={menu}
-                onClick={() => setMenu((v) => !v)}
-              >
-                <Ellipsis size={16} aria-hidden="true" />
-              </button>
-              {menu && (
-                <>
-                  <button className="menu-dismiss" aria-label="Close field options" onClick={() => setMenu(false)} />
-                  <div className={styles.menu} role="menu">
-                    {webgl && (
-                      <button
-                        role="menuitem"
-                        onClick={() => {
-                          setPlaying((v) => !v);
-                          setMenu(false);
-                        }}
-                      >
-                        {playing ? <Pause size={14} /> : <Play size={14} />}
-                        {playing ? "Pause motion" : "Resume motion"}
-                      </button>
-                    )}
-                    <button
-                      role="menuitem"
-                      onClick={() => {
-                        setResetKey((k) => k + 1);
-                        setChosen(false);
-                        setFeaturedId(undefined);
-                        setMenu(false);
-                      }}
-                    >
-                      <RotateCcw size={14} /> Clear selection
-                    </button>
-                    <button role="menuitem" onClick={() => navigate("Business map")}>
-                      <ArrowUpRight size={14} /> Open business map
-                    </button>
-                  </div>
-                </>
-              )}
-            </div>
-          </div>
-        </header>
-        <div className={styles.surface}>
-          {webgl ? (
-            <OperationalField
-              evidence={evidence}
-              systems={r.systems}
-              links={links}
-              emphasis={emphasis}
-              playing={playing}
-              resetKey={resetKey}
-              onOpenSystem={selectSystem}
-              onUnavailable={() => setWebgl(false)}
-            />
-          ) : (
-            <Topology
-              systems={legacySystems}
-              links={links}
-              onSelect={selectSystem}
-              onSelectLink={(id) => {
-                const route = links.find((link) => link.id === id);
-                if (route) selectSystem(route.target);
-              }}
-            />
-          )}
-        </div>
-        <footer className={styles.fieldFoot}>
-          <div className={styles.legend} role="group" aria-label="Field legend">
-            <span>
-              <i className={styles.nodeKey} /> System volume
-            </span>
-            <span>
-              <i className={styles.flowKey} /> Handoffs
-            </span>
-            {evidence.pressure.size > 0 && (
-              <span>
-                <i className={styles.pressureKey} /> Bottleneck
-              </span>
-            )}
-          </div>
-          <span className={styles.hint}>Select a system or route to see its evidence</span>
-          <button className={styles.mapLink} onClick={() => navigate("Business map")}>
-            Explore map <ArrowUpRight size={14} />
-          </button>
-        </footer>
-      </section>
-
       <section className={styles.brief} aria-labelledby="intelligence-feed-title">
         <header className={styles.briefHeader}>
           <AudioLines size={18} strokeWidth={1.6} aria-hidden="true" />
@@ -467,78 +334,38 @@ export function Overview({
             </span>
           )}
         </header>
-        {primary && first ? (
-          <>
-            <div className={styles.focus} data-tone={first.tone} key={primary.id}>
-              <FocusStream />
-              <div className={styles.kind}>
-                <span />
-                {first.label}
-              </div>
-              <button
-                className={styles.focusTitle}
-                onClick={() => open(primary)}
-                aria-label={`${first.label.toUpperCase()} ${first.title} ${first.measure}`}
-              >
-                {first.title}
-                <ArrowUpRight size={15} aria-hidden="true" />
-              </button>
-              <div className={styles.focusValue}>
-                <strong>
-                  {number(primary.id === "refund" ? primary.hours : primary.cases)}
-                  {primary.id === "refund" && <small>h</small>}
-                </strong>
-                <span>
-                  {primary.id === "refund"
-                    ? `median interval across ${number(primary.cases)} refund cases`
-                    : "matched cases"}
-                </span>
-              </div>
-              {primary.id === "refund" ? (
-                <button className={styles.investigate} onClick={openStudio}>
-                  Open investigation <ArrowRight size={14} />
-                </button>
-              ) : (
-                <button className={styles.investigate} onClick={() => open(primary)}>
-                  Inspect evidence <ArrowRight size={14} />
-                </button>
-              )}
-            </div>
-            {others.length > 0 && (
-              <div className={styles.findings}>
-                {others.map((rec) => {
-                  const sig = describeSignal(rec);
-                  return (
-                    <div className={styles.finding} data-tone={sig.tone} key={rec.id}>
-                      <button
-                        className={styles.findingMain}
-                        onClick={() => {
-                          setFeaturedId(rec.id);
-                          setChosen(true);
-                        }}
-                        aria-label={`Focus ${sig.label} finding: ${sig.title}, ${sig.measure}`}
-                      >
-                        <span className={styles.findingGlyph}>
-                          <RecGlyph r={rec} />
-                        </span>
-                        <span>
-                          <strong>{sig.title}</strong>
-                          <small>{sig.measure}</small>
-                        </span>
-                      </button>
-                      <button
-                        className={styles.findingOpen}
-                        onClick={() => open(rec)}
-                        aria-label={`Inspect ${sig.title}`}
-                      >
-                        <ChevronRight size={14} aria-hidden="true" />
-                      </button>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </>
+        {feed.length ? (
+          <div className={styles.signalGrid}>
+            {feed.map((rec) => {
+              const signal = describeSignal(rec);
+              const refund = rec.id === "refund";
+              const focused = rec === primary;
+              return (
+                <article key={rec.id} className={styles.signalCard} data-tone={signal.tone} data-focused={focused || undefined}>
+                  {refund && <FocusStream />}
+                  <header>
+                    <span className={styles.kind}><span />{signal.label}</span>
+                    <button className={styles.focusToggle} aria-pressed={focused}
+                      aria-label={`Focus ${signal.label.toLowerCase()} in operational field`} aria-describedby={`finding-title-${rec.id}`}
+                      onClick={() => setFeaturedId(focused ? undefined : rec.id)}>
+                      <Focus size={13} aria-hidden="true" /> {focused ? "In focus" : "Focus in field"}
+                    </button>
+                  </header>
+                  <h3 id={`finding-title-${rec.id}`}>{signal.title}</h3>
+                  <div className={styles.reading}>
+                    <strong>{number(refund ? rec.hours : rec.cases)}{refund && <small>h</small>}</strong>
+                    <span>{refund ? `median across ${number(rec.cases)} refund cases` : rec.id === "entry" ? "cases with manual re-entry" : rec.id === "review" ? "cases with human review" : "matched cases"}</span>
+                  </div>
+                  <footer>
+                    <button onClick={() => open(rec)} aria-label={`Inspect ${signal.title}`}>
+                      Inspect evidence <ChevronRight size={13} aria-hidden="true" />
+                    </button>
+                    {refund && <button onClick={openStudio}>Open investigation <ArrowRight size={13} aria-hidden="true" /></button>}
+                  </footer>
+                </article>
+              );
+            })}
+          </div>
         ) : (
           <div className={styles.empty}>
             <Focus size={22} />
@@ -572,7 +399,82 @@ export function Overview({
         </div>
       </section>
 
-      <section className={styles.metrics} aria-label="Operational metrics">
+      <section className={styles.field} aria-labelledby="operational-field-title">
+        <header className={styles.fieldHeader}>
+          <div className={styles.fieldTitle}>
+            <span className={styles.fieldIcon} aria-hidden="true">
+              <Orbit size={19} strokeWidth={1.5} />
+            </span>
+            <div>
+              <h2 id="operational-field-title">Operational field</h2>
+              <p>
+                {number(r.systems.length)} systems <span aria-hidden="true">/</span>{" "}
+                {number(r.links.length)} directed links
+              </p>
+            </div>
+          </div>
+          <div className={styles.fieldTools} role="group" aria-label="Field controls">
+            <button className={styles.tool} onClick={() => setPlaying((value) => !value)}>
+              {playing ? <Pause size={15} aria-hidden="true" /> : <Play size={15} aria-hidden="true" />}
+              {playing ? "Pause motion" : "Resume motion"}
+            </button>
+            <button className={styles.mapLink} onClick={() => navigate("Business map")}>
+              Open business map <ArrowRight size={15} aria-hidden="true" />
+            </button>
+          </div>
+        </header>
+        <div className={styles.surface}>
+          {webgl ? (
+            <OperationalField
+              evidence={evidence}
+              systems={r.systems}
+              links={links}
+              emphasis={emphasis}
+              playing={playing}
+              resetKey={resetKey}
+              onOpenSystem={selectSystem}
+              onUnavailable={() => setWebgl(false)}
+            />
+          ) : (
+            <Topology
+              paused={!playing}
+              systems={legacySystems}
+              links={links}
+              onSelect={selectSystem}
+              onSelectLink={(id) => {
+                const route = links.find((link) => link.id === id);
+                if (route) selectSystem(route.target);
+              }}
+            />
+          )}
+        </div>
+        <footer className={styles.fieldFoot}>
+          <div className={styles.legend} role="group" aria-label="Field legend">
+            <span>
+              <i className={styles.nodeKey} /> System volume
+            </span>
+            <span>
+              <i className={styles.flowKey} /> Handoffs
+            </span>
+            {evidence.pressure.size > 0 && (
+              <span>
+                <i className={styles.pressureKey} /> Bottleneck
+              </span>
+            )}
+          </div>
+          <span className={styles.hint}>Select a system or route to see its evidence</span>
+          {primary && (
+            <button className={styles.tool} onClick={() => {
+              setFeaturedId(undefined);
+              setResetKey((key) => key + 1);
+            }}>
+              <RotateCcw size={14} aria-hidden="true" /> Clear finding focus
+            </button>
+          )}
+        </footer>
+      </section>
+
+      <section className={styles.metrics} aria-label="Operational metrics" data-playing={playing}>
         {metrics.map((m, i) => (
           <div
             className={styles.metric}
