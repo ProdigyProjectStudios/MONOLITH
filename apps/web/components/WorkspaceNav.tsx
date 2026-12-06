@@ -4,7 +4,6 @@ import {
   Activity,
   BrainCircuit,
   ChevronDown,
-  ChevronUp,
   Database,
   FlaskConical,
   GitFork,
@@ -12,6 +11,7 @@ import {
   Layers3,
   Menu,
   Orbit,
+  Pin,
   Radio,
   ScanLine,
   Search,
@@ -41,11 +41,11 @@ const opportunityLinks: { page: Page; label: string; note: string; icon: LucideI
 ];
 
 /** Closes a popup on outside pointer, Escape, or when focus leaves it. */
-function useDismiss(open: boolean, close: () => void, ref: React.RefObject<HTMLElement | null>) {
+function useDismiss(open: boolean, close: () => void, ref: React.RefObject<HTMLElement | null>, dismissOutside = true) {
   useEffect(() => {
     if (!open) return;
     const outside = (e: PointerEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) close();
+      if (dismissOutside && ref.current && !ref.current.contains(e.target as Node)) close();
     };
     const key = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
@@ -59,7 +59,7 @@ function useDismiss(open: boolean, close: () => void, ref: React.RefObject<HTMLE
       document.removeEventListener("pointerdown", outside);
       document.removeEventListener("keydown", key);
     };
-  }, [open, close, ref]);
+  }, [open, close, ref, dismissOutside]);
 }
 
 export function TopBar({
@@ -262,10 +262,12 @@ export function WorkspaceSwitcher({ page, navigate }: { page: Page; navigate: (p
   const open = mode !== "closed";
   const selectedIndex = dockSections.findIndex((item) => item.page === page);
   const label = dockSections[selectedIndex]?.label ?? "Sections";
-  const handleLabel = mode === "closed" ? label : mode === "pinned" ? "Close" : "Pin";
+  const handleLabel = open ? "Pin navigation" : label + " · Show primary sections";
   const cancelLeave = () => clearTimeout(leaveTimer.current);
-  useEffect(() => () => clearTimeout(leaveTimer.current), []);
-  useDismiss(open, () => setMode("closed"), ref);
+  useEffect(() => () => {
+    clearTimeout(leaveTimer.current);
+  }, []);
+  useDismiss(open, () => setMode("closed"), ref, mode !== "pinned");
 
   return (
     <nav ref={ref} className={styles.dock} aria-label="Primary sections" data-workspace-nav=""
@@ -273,13 +275,13 @@ export function WorkspaceSwitcher({ page, navigate }: { page: Page; navigate: (p
       onPointerEnter={(event) => {
         if (event.pointerType !== "mouse") return;
         cancelLeave();
-        setMode((previous) => previous === "pinned" ? previous : "preview");
+        setMode((previous) => previous === "closed" ? "preview" : previous);
       }}
       onPointerLeave={(event) => {
         if (event.pointerType !== "mouse") return;
         cancelLeave();
         leaveTimer.current = setTimeout(() => {
-          if (!tray.current?.contains(document.activeElement))
+          if (!tray.current?.querySelector(":focus-visible"))
             setMode((previous) => previous === "preview" ? "closed" : previous);
         }, 200);
       }}
@@ -287,26 +289,28 @@ export function WorkspaceSwitcher({ page, navigate }: { page: Page; navigate: (p
         if (!event.currentTarget.contains(event.relatedTarget as Node) && !event.currentTarget.matches(":hover"))
           setMode((previous) => previous === "preview" ? "closed" : previous);
       }}>
+      <span className={styles.collapsedBadge} aria-hidden="true">
+        {label}
+      </span>
       <button className={styles.handle} aria-controls={id} aria-expanded={open}
-        aria-label={handleLabel + " · " + (mode === "pinned" ? "Hide primary sections" : open ? "Pin primary sections open" : "Show primary sections")}
+        aria-label={handleLabel} aria-pressed={open ? mode === "pinned" : undefined}
+        title={open ? mode === "pinned" ? "Unpin navigation" : "Pin navigation" : handleLabel}
         onClick={() => {
           cancelLeave();
-          setMode((previous) => previous === "pinned" ? "closed" : "pinned");
+          setMode((previous) => previous === "preview" ? "pinned" : "preview");
         }}
         onKeyDown={(event) => {
           if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
           event.preventDefault();
-          setMode("pinned");
+          setMode((previous) => previous === "closed" ? "preview" : previous);
           requestAnimationFrame(() => {
             const buttons = tray.current?.querySelectorAll<HTMLButtonElement>("button");
             buttons?.[Math.max(0, selectedIndex)]?.focus();
           });
         }}>
-        <span className={styles.handleLabels} aria-hidden="true">
-          <span>{label}</span>
-          <span>{mode === "pinned" ? "Close" : "Pin"}</span>
+        <span className={styles.pinGlyph} aria-hidden="true">
+          <Pin size={13} />
         </span>
-        <ChevronUp size={12} className={styles.handleGlyph} aria-hidden="true" />
       </button>
       <div ref={tray} id={id} className={styles.dockTray} inert={!open}
         onKeyDown={(event) => {
@@ -320,11 +324,11 @@ export function WorkspaceSwitcher({ page, navigate }: { page: Page; navigate: (p
         }}>
         <div className={styles.dockItems}>
           <div className={styles.selectionPlate} aria-hidden="true" data-active={selectedIndex >= 0 || undefined}
-            style={{transform: `translateX(calc(${Math.max(0, selectedIndex) * 100}% + ${selectedIndex >= 2 ? "var(--core)" : "0px"}))`}} />
+            style={{transform: `translateX(${Math.max(0, selectedIndex) * 100}%)`}} />
           {dockSections.map((item) => (
             <button key={item.page} className={styles.dockItem} title={item.page} aria-label={item.page}
               aria-current={page === item.page ? "page" : undefined}
-              onClick={() => { setMode("pinned"); navigate(item.page); }}>
+              onClick={() => navigate(item.page)}>
               <span className={styles.destinationIcon}><item.icon size={15} strokeWidth={1.7} aria-hidden="true" /></span>
               <span>{item.label}</span>
             </button>

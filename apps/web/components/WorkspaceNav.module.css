@@ -307,8 +307,9 @@
 }
 
 .dock {
-  --rail: min(406px, calc(100vw - 24px));
+  --rail: min(358px, calc(100vw - 24px));
   --core: 84px;
+  --pin-hit: 28px;
   --hit: 38px;
   --glide: cubic-bezier(.22,.74,.24,1);
   --travel: 270ms;
@@ -316,28 +317,22 @@
   inset-inline: 0;
   bottom: max(8px, env(safe-area-inset-bottom));
   width: var(--core);
-  height: var(--hit);
+  height: var(--pin-hit);
   margin-inline: auto;
   isolation: isolate;
   z-index: 45;
 }
-.handle {
-  position: relative;
-  z-index: 2;
+.collapsedBadge, .handle {
+  position: absolute;
+  inset: 0;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 5px;
-  width: 100%;
-  height: 100%;
   border-radius: 16px;
   color: #e2f4e9;
-  font-size: 12px;
-  font-weight: 560;
 }
-.handle::before, .dockTray::before {
-  content: "";
-  position: absolute;
+.collapsedBadge, .dockTray::before {
   border: 1px solid transparent;
   background:
     linear-gradient(110deg, #21352fff, #0c1a17fa 65%, #15231ffb) padding-box,
@@ -345,38 +340,51 @@
   box-shadow: inset 0 1px #e6fff310, 0 3px 11px #02090670;
   pointer-events: none;
 }
-.handle::before {
-  z-index: -1;
-  inset: calc((var(--hit) - 28px) / 2) 0;
-  border-radius: 16px;
-  transition: opacity var(--travel) var(--glide);
+.collapsedBadge {
+  inset-block: calc((var(--pin-hit) - 26px) / 2);
+  font-size: 12px;
+  font-weight: 560;
+  transition: opacity 150ms ease;
 }
-.handleLabels { display: grid; align-items: center; }
-.handleLabels > span {
-  grid-area: 1 / 1;
-  transition: opacity 170ms ease;
+.handle { width: 100%; z-index: 2; }
+.pinGlyph {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 23px;
+  align-self: flex-start;
+  border: 1px solid #3b574a;
+  border-top: 0;
+  border-radius: 0 0 12px 12px;
+  background: #10211c;
+  color: #b7cfc2;
+  opacity: 0;
+  transform: translateY(-4px);
+  transition: opacity var(--travel) var(--glide), transform var(--travel) var(--glide);
 }
-.handleLabels > span:last-child { opacity: 0; }
-.handleGlyph { transition: transform var(--travel) var(--glide); }
-.dock:not([data-mode="closed"]) .handle::before,
-.dock:not([data-mode="closed"]) .handleLabels > span:first-child { opacity: 0; }
-.dock:not([data-mode="closed"]) .handleLabels > span:last-child { opacity: 1; }
-.dock:not([data-mode="closed"]) .handleGlyph { transform: rotate(180deg); }
+.dock:not([data-mode="closed"]) .collapsedBadge { opacity: 0; }
+.dock:not([data-mode="closed"]) .handle { width: 44px; margin-inline: auto; }
+.dock:not([data-mode="closed"]) .pinGlyph { opacity: 1; transform: none; }
+.handle[aria-pressed="true"] .pinGlyph { color: #b5f7d8; background: #234537; }
+.handle[aria-pressed="true"] .pinGlyph svg { fill: currentColor; }
+.handle:hover .pinGlyph { color: #ceffe8; }
 
 /* The expanded surface and its contents have fixed geometry throughout the
    transition. Only their opacity and transforms interpolate on reversal. */
 .dockTray {
   position: absolute;
-  bottom: 0;
+  bottom: 100%;
   left: 50%;
   width: var(--rail);
-  height: 100%;
+  height: var(--hit);
   transform: translateX(-50%);
   visibility: hidden;
   pointer-events: none;
   transition: visibility 0s linear var(--travel);
 }
 .dockTray::before {
+  content: "";
+  position: absolute;
   inset: 0;
   border-radius: 17px;
   opacity: 0;
@@ -395,16 +403,15 @@
   inset: 0 4px;
   display: grid;
   align-items: center;
-  grid-template-columns: repeat(2,minmax(0,1fr)) var(--core) repeat(2,minmax(0,1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   opacity: 0;
   transform: translateY(4px) scaleX(.94);
   transition: transform var(--travel) var(--glide), opacity var(--travel) var(--glide);
 }
-.dockItem:nth-of-type(3) { grid-column: 4; }
 .selectionPlate {
   position: absolute;
   inset-block: 4px;
-  width: calc((100% - var(--core)) / 4);
+  width: 25%;
   opacity: 0;
   pointer-events: none;
   transition: transform var(--travel) var(--glide), opacity 150ms ease;
@@ -443,12 +450,12 @@
 }
 .dock :focus-visible { outline: 2px solid #8cebc3; outline-offset: -2px; }
 @media (max-width: 500px) {
-  .dock { --rail: min(334px, calc(100vw - 20px)); --core: 76px; --hit: 44px; }
+  .dock { --rail: min(334px, calc(100vw - 20px)); --core: 76px; --pin-hit: 44px; --hit: 44px; }
   .dockItem { flex-direction: column; gap: 1px; font-size: 11px; }
   .selectionPlate { inset-block: 3px; }
 }
 @media (pointer: coarse) {
-  .dock { --hit: 44px; }
+  .dock { --hit: 44px; --pin-hit: 44px; }
 }
 @media (max-width: 1080px) {
   .search span,

@@ -32,7 +32,8 @@ try {
         const track = document.getElementById(handle.getAttribute("aria-controls")).firstElementChild;
         const alpha = () => Number(getComputedStyle(track).opacity);
         async function toggle() {
-          handle.click();
+          if (nav.dataset.mode === "closed") handle.click();
+          else document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
           await Promise.resolve();
           alpha(); // Flush the new state before querying its transition.
           const transition = track.getAnimations().find(a => a.transitionProperty === "opacity");
@@ -68,22 +69,27 @@ try {
       await map.hover();
       assert.equal(await state(), "preview");
       await page.mouse.move(10, 400);
-      await page.waitForFunction(el => el.dataset.mode === "closed",await dock.elementHandle());
-      await handle.click();
-      await page.mouse.move(10, 450);
-      await page.waitForTimeout(300);
+      await page.waitForFunction(el => el.dataset.mode === "closed", await dock.elementHandle());
+      await handle.hover();
     }
+    const pin = dock.getByRole("button", {name: "Pin navigation", exact: true});
+    assert.equal(await pin.getAttribute("aria-pressed"), "false");
+    if (touch) await pin.tap(); else await pin.click();
+    await page.mouse.move(10, 450);
+    await page.waitForTimeout(300);
     assert.equal(await state(), "pinned");
+    assert.equal(new URL(page.url()).hash, "#overview");
     const tray = dock.locator("[id]");
     const bounds = await tray.boundingBox();
     assert(bounds.x >= 0 && bounds.x + bounds.width <= width);
     const trigger = await handle.boundingBox();
-    assert.deepEqual(trigger, closedTrigger, "expanding the shell must keep its trigger stationary");
-    assert(Math.abs(trigger.x + trigger.width / 2 - await page.evaluate(() => document.body.clientWidth / 2)) < 2);
+    assert(Math.abs(closedTrigger.x + closedTrigger.width / 2 - (bounds.x + bounds.width / 2)) < 2);
     assert(trigger.y + trigger.height >= 820 && bounds.height <= 44);
-    assert(bounds.y === trigger.y && bounds.width <= 406);
+    assert(bounds.width <= 358);
+    assert(Math.abs(trigger.y - bounds.y - bounds.height) < 1);
+    assert(Math.abs(trigger.x + trigger.width / 2 - (bounds.x + bounds.width / 2)) < 1);
+    assert.equal(await pin.getAttribute("aria-pressed"), "true");
     const targets = await tray.getByRole("button").evaluateAll(items => items.map(el => el.getBoundingClientRect().toJSON()));
-    assert(targets[1].right <= trigger.x + 1 && targets[2].left >= trigger.x + trigger.width - 1);
     if (touch) assert(targets.every(box => box.width >= 44 && box.height >= 44));
     const buttons = await tray.getByRole("button").evaluateAll(items => items.map(item => item.getBoundingClientRect().top));
     assert.equal(buttons.length, 4);
@@ -94,19 +100,28 @@ try {
     if (touch) await map.tap(); else await map.click();
     await page.waitForURL("**/#business-map");
     assert.equal(await state(), "pinned");
-    await handle.click();
-    assert.equal(await state(), "closed");
+    await page.getByRole("button", {name: /^MONOLITH overview,/}).click();
+    assert.equal(await state(), "pinned", "a pinned drawer survives navigation outside it");
+    if (touch) await pin.tap(); else await pin.click();
+    assert.equal(await state(), "preview");
+    if (touch) {
+      await page.getByRole("button", {name: /^MONOLITH overview,/}).tap();
+    } else {
+      await page.mouse.move(10, 400);
+    }
+    await page.waitForFunction(el => el.dataset.mode === "closed", await dock.elementHandle());
     await handle.focus();
     await handle.press("ArrowUp");
-    await page.waitForFunction(button => button === document.activeElement, await map.elementHandle());
+    const overview = dock.getByRole("button", {name: "Overview", exact:true});
+    await page.waitForFunction(button => button === document.activeElement, await overview.elementHandle());
     await page.keyboard.press("ArrowRight");
-    assert(await dock.getByTitle("Process explorer").evaluate(el => el === document.activeElement));
-    await page.keyboard.press("ArrowLeft");
     assert(await map.evaluate(el => el === document.activeElement));
+    await page.keyboard.press("ArrowLeft");
+    assert(await overview.evaluate(el => el === document.activeElement));
     await page.keyboard.press("Escape");
     assert.equal(await state(), "closed");
     assert(await handle.evaluate(el => el === document.activeElement));
-    await handle.click();
+    await handle.press("Enter");
     await page.getByRole("button", {name: /^MONOLITH overview,/}).click();
     assert.equal(await state(), "closed");
     await page.close();
