@@ -24,6 +24,43 @@ try {
     assert.equal(await state(), "closed");
     assert.equal(await map.count(), 0);
     const closedTrigger = await handle.boundingBox();
+    if (!touch) {
+      // Sample the browser's real CSS transitions at fixed times. Software
+      // WebGL can take longer than the entire transition to produce one frame.
+      const reversals = await dock.evaluate(async nav => {
+        const handle = nav.querySelector("button[aria-controls]");
+        const track = document.getElementById(handle.getAttribute("aria-controls")).firstElementChild;
+        const alpha = () => Number(getComputedStyle(track).opacity);
+        async function toggle() {
+          handle.click();
+          await Promise.resolve();
+          alpha(); // Flush the new state before querying its transition.
+          const transition = track.getAnimations().find(a => a.transitionProperty === "opacity");
+          if (!transition) throw Error("Missing drawer fade transition");
+          return transition;
+        }
+        function sample(transition) {
+          transition.pause();
+          transition.currentTime = Number(transition.effect.getTiming().duration) * .35;
+          return alpha();
+        }
+        alpha();
+        const opening = sample(await toggle());
+        const closingTransition = await toggle();
+        const startClose = alpha();
+        const closing = sample(closingTransition);
+        const reopeningTransition = await toggle();
+        const startReopen = alpha();
+        reopeningTransition.finish();
+        return { opening, closing, startClose, startReopen };
+      });
+      assert(reversals.opening > 0 && reversals.opening < 1);
+      assert(reversals.closing > 0 && reversals.closing < reversals.opening);
+      assert(Math.abs(reversals.startClose - reversals.opening) < .05);
+      assert(Math.abs(reversals.startReopen - reversals.closing) < .05);
+      await page.keyboard.press("Escape");
+      await page.mouse.move(10, 400);
+    }
     if (touch) {
       await handle.tap();
     } else {
@@ -43,7 +80,11 @@ try {
     const trigger = await handle.boundingBox();
     assert.deepEqual(trigger, closedTrigger, "expanding the shell must keep its trigger stationary");
     assert(Math.abs(trigger.x + trigger.width / 2 - await page.evaluate(() => document.body.clientWidth / 2)) < 2);
-    assert(trigger.y + trigger.height >= 820 && bounds.y + bounds.height <= trigger.y + 1);
+    assert(trigger.y + trigger.height >= 820 && bounds.height <= 44);
+    assert(bounds.y === trigger.y && bounds.width <= 406);
+    const targets = await tray.getByRole("button").evaluateAll(items => items.map(el => el.getBoundingClientRect().toJSON()));
+    assert(targets[1].right <= trigger.x + 1 && targets[2].left >= trigger.x + trigger.width - 1);
+    if (touch) assert(targets.every(box => box.width >= 44 && box.height >= 44));
     const buttons = await tray.getByRole("button").evaluateAll(items => items.map(item => item.getBoundingClientRect().top));
     assert.equal(buttons.length, 4);
     assert(buttons.every(y => Math.abs(y - buttons[0]) < 1));
@@ -57,8 +98,7 @@ try {
     assert.equal(await state(), "closed");
     await handle.focus();
     await handle.press("ArrowUp");
-    assert(await dock.evaluate(el => el.contains(document.activeElement) && !document.activeElement.hasAttribute("aria-expanded")));
-    assert(await map.evaluate(el => el === document.activeElement));
+    await page.waitForFunction(button => button === document.activeElement, await map.elementHandle());
     await page.keyboard.press("ArrowRight");
     assert(await dock.getByTitle("Process explorer").evaluate(el => el === document.activeElement));
     await page.keyboard.press("ArrowLeft");

@@ -307,173 +307,148 @@
 }
 
 .dock {
-  --rail: min(490px, calc(100vw - 32px));
-  --handle-height: 40px;
-  --track-height: 50px;
-  --glide: cubic-bezier(.2,.8,.24,1);
+  --rail: min(406px, calc(100vw - 24px));
+  --core: 84px;
+  --hit: 38px;
+  --glide: cubic-bezier(.22,.74,.24,1);
+  --travel: 270ms;
   position: fixed;
   inset-inline: 0;
-  bottom: max(10px, env(safe-area-inset-bottom));
-  width: 154px;
+  bottom: max(8px, env(safe-area-inset-bottom));
+  width: var(--core);
+  height: var(--hit);
   margin-inline: auto;
   isolation: isolate;
   z-index: 45;
 }
-/* The shell expands independently of the trigger's hit area. */
-.dock::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  bottom: 0;
-  left: 50%;
-  transform: translateX(-50%);
-  box-sizing: border-box;
-  width: 100%;
-  height: 100%;
-  border-radius: 24px;
-  border: 1px solid transparent;
-  background:
-    radial-gradient(ellipse at 2% 20%, #8de2be1b, transparent 53%) padding-box,
-    linear-gradient(160deg, #1a2a27fa, #0b1715fa 72%) padding-box,
-    linear-gradient(122deg, #a4d5ba 0%, #496958 26%, #30443b 68%, #647e6e) border-box;
-  box-shadow: inset 0 1px 0 #f1fff11a, inset 0 -2px 3px #01090699, 0 4px 8px #0005, 0 12px 30px -6px #0008;
-  pointer-events: none;
-  transition: width 300ms var(--glide), height 300ms var(--glide), box-shadow 230ms ease;
-}
-.dock:not([data-mode="closed"])::before {
-  width: var(--rail);
-  height: calc(var(--handle-height) + var(--track-height) + 15px);
-  pointer-events: auto;
-  box-shadow: inset 1px 1px 0 #e0ffea30, inset 0 -2px 3px #01090699, -7px 0 18px -14px #baffd7, 0 14px 36px #0009;
-}
 .handle {
   position: relative;
-  z-index: 1;
-  display: grid;
-  grid-template-columns: 24px 1fr 19px;
-  align-items: center;
-  gap: 7px;
-  padding: 0 12px;
-  width: 100%;
-  height: var(--handle-height);
-  border-radius: 24px;
-  color: #e2f0e9;
-  font-size: 13px;
-  line-height: 1;
-  font-weight: 580;
-  white-space: nowrap;
-}
-.grip {
+  z-index: 2;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 2px;
-  height: 20px;
+  gap: 5px;
+  width: 100%;
+  height: 100%;
+  border-radius: 16px;
+  color: #e2f4e9;
+  font-size: 12px;
+  font-weight: 560;
 }
-.grip i {
-  height: 6px;
-  width: 3px;
-  border-radius: 3px;
-  background: #68857a;
-  transition: height 220ms var(--glide), background-color 200ms;
-}
-.grip i[data-current] { height: 13px; background: #c9ffe3; box-shadow: 0 0 6px #92ffd794; }
-.handleGlyph {
-  display: grid;
-  place-items: center;
-  width: 19px;
-  height: 19px;
-  border-radius: 50%;
-  background: #c4f9d812;
-  color: #bed4c8;
-}
-.dock[data-mode="pinned"] .handleGlyph svg { transform: rotate(180deg); }
-.dockTray {
-  position: absolute;
-  bottom: 100%;
-  left: 50%;
-  width: var(--rail);
-  transform: translateX(-50%);
-  box-sizing: border-box;
-  padding: 8px 8px 7px;
-  visibility: hidden;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 115ms ease, visibility 0s linear 115ms;
-}
-.dockTray::after {
+.handle::before, .dockTray::before {
   content: "";
   position: absolute;
-  bottom: 0;
-  left: 9%;
-  right: 9%;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, #bddfc333 40%, #bddfc333 60%, transparent);
+  border: 1px solid transparent;
+  background:
+    linear-gradient(110deg, #21352fff, #0c1a17fa 65%, #15231ffb) padding-box,
+    linear-gradient(110deg, #a5d6bd, #526e60 25%, #37493f 80%, #6d8d79) border-box;
+  box-shadow: inset 0 1px #e6fff310, 0 3px 11px #02090670;
+  pointer-events: none;
 }
-.dockItems {
-  position: relative;
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0,1fr));
-  transform: translateY(5px);
-  transition: transform 230ms var(--glide);
+.handle::before {
+  z-index: -1;
+  inset: calc((var(--hit) - 28px) / 2) 0;
+  border-radius: 16px;
+  transition: opacity var(--travel) var(--glide);
+}
+.handleLabels { display: grid; align-items: center; }
+.handleLabels > span {
+  grid-area: 1 / 1;
+  transition: opacity 170ms ease;
+}
+.handleLabels > span:last-child { opacity: 0; }
+.handleGlyph { transition: transform var(--travel) var(--glide); }
+.dock:not([data-mode="closed"]) .handle::before,
+.dock:not([data-mode="closed"]) .handleLabels > span:first-child { opacity: 0; }
+.dock:not([data-mode="closed"]) .handleLabels > span:last-child { opacity: 1; }
+.dock:not([data-mode="closed"]) .handleGlyph { transform: rotate(180deg); }
+
+/* The expanded surface and its contents have fixed geometry throughout the
+   transition. Only their opacity and transforms interpolate on reversal. */
+.dockTray {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: var(--rail);
+  height: 100%;
+  transform: translateX(-50%);
+  visibility: hidden;
+  pointer-events: none;
+  transition: visibility 0s linear var(--travel);
+}
+.dockTray::before {
+  inset: 0;
+  border-radius: 17px;
+  opacity: 0;
+  transform: translateY(3px) scale(.5,.8);
+  transition: transform var(--travel) var(--glide), opacity var(--travel) var(--glide);
 }
 .dock:not([data-mode="closed"]) .dockTray {
   visibility: visible;
-  opacity: 1;
   pointer-events: auto;
-  transition: opacity 170ms ease-out 65ms;
+  transition-delay: 0s;
 }
-.dock:not([data-mode="closed"]) .dockItems { transform: translateY(0); }
+.dock:not([data-mode="closed"]) .dockTray::before,
+.dock:not([data-mode="closed"]) .dockItems { opacity: 1; transform: none; }
+.dockItems {
+  position: absolute;
+  inset: 0 4px;
+  display: grid;
+  align-items: center;
+  grid-template-columns: repeat(2,minmax(0,1fr)) var(--core) repeat(2,minmax(0,1fr));
+  opacity: 0;
+  transform: translateY(4px) scaleX(.94);
+  transition: transform var(--travel) var(--glide), opacity var(--travel) var(--glide);
+}
+.dockItem:nth-of-type(3) { grid-column: 4; }
 .selectionPlate {
   position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 25%;
+  inset-block: 4px;
+  width: calc((100% - var(--core)) / 4);
   opacity: 0;
   pointer-events: none;
-  transition: transform 280ms var(--glide), opacity 150ms ease;
+  transition: transform var(--travel) var(--glide), opacity 150ms ease;
 }
 .selectionPlate::before {
   content: "";
   position: absolute;
-  inset: 1px 2px;
-  border-radius: 16px;
-  background: linear-gradient(115deg, #d6fbe8, #aad7c2 85%);
-  box-shadow: inset 1px 1px 0 #f2fff4cc, inset 0 -2px 2px #6aa68d80, 0 3px 7px #0005;
+  inset: 0 1px;
+  border-radius: 12px;
+  background: linear-gradient(110deg, #c0e8d2, #a3c6b3);
+  box-shadow: inset 1px 1px #eaffee88, inset 0 -1px #426c5577;
 }
 .selectionPlate[data-active] { opacity: 1; }
 .dockItem {
-  z-index: 1;
+  position: relative;
   display: flex;
-  align-items: center;
   justify-content: center;
-  gap: 8px;
-  height: var(--track-height);
-  margin-inline: 2px;
+  align-items: center;
+  gap: 4px;
   min-width: 0;
-  border-radius: 16px;
-  color: #baccc3;
-  font-size: 14px;
-  font-weight: 530;
-  transition: color 190ms ease, background-color 180ms ease, box-shadow 180ms ease;
+  height: 100%;
+  border-radius: 13px;
+  color: #c6d9cd;
+  font-size: 12px;
+  font-weight: 540;
+  transition: color 160ms ease;
 }
 .destinationIcon { display: grid; place-items: center; }
-.dockItem[aria-current="page"] { color: #122e25; font-weight: 650; }
+.dockItem[aria-current="page"] { color: #143427; font-weight: 640; }
 @media (hover: hover) {
   .dockItem:not([aria-current]):hover {
-    color: #effff5;
-    background: linear-gradient(90deg, #96e5ba23, #96e5ba07);
-    box-shadow: inset 2px 0 0 #adf8d2a3;
+    color: #f3fff7;
+    background: linear-gradient(90deg, #96e5ba23, transparent 90%);
+    box-shadow: inset 1px 0 #adf8d29e;
   }
-  .handle:hover { color: white; }
 }
 .dock :focus-visible { outline: 2px solid #8cebc3; outline-offset: -2px; }
 @media (max-width: 500px) {
-  .dock { --rail: min(370px, calc(100vw - 28px)); --track-height: 60px; }
-  .dockItem { flex-direction: column; gap: 4px; font-size: 12px; }
+  .dock { --rail: min(334px, calc(100vw - 20px)); --core: 76px; --hit: 44px; }
+  .dockItem { flex-direction: column; gap: 1px; font-size: 11px; }
+  .selectionPlate { inset-block: 3px; }
 }
 @media (pointer: coarse) {
-  .dock { --handle-height: 44px; }
+  .dock { --hit: 44px; }
 }
 @media (max-width: 1080px) {
   .search span,

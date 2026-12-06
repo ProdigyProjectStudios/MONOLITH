@@ -5,7 +5,6 @@ import {
   BrainCircuit,
   ChevronDown,
   ChevronUp,
-  Pin,
   Database,
   FlaskConical,
   GitFork,
@@ -262,8 +261,8 @@ export function WorkspaceSwitcher({ page, navigate }: { page: Page; navigate: (p
   const id = useId();
   const open = mode !== "closed";
   const selectedIndex = dockSections.findIndex((item) => item.page === page);
-  const label = dockSections[selectedIndex]?.label ?? "Workspaces";
-  const handleLabel = mode === "closed" ? label : mode === "pinned" ? "Close drawer" : "Pin drawer";
+  const label = dockSections[selectedIndex]?.label ?? "Sections";
+  const handleLabel = mode === "closed" ? label : mode === "pinned" ? "Close" : "Pin";
   const cancelLeave = () => clearTimeout(leaveTimer.current);
   useEffect(() => () => clearTimeout(leaveTimer.current), []);
   useDismiss(open, () => setMode("closed"), ref);
@@ -303,13 +302,11 @@ export function WorkspaceSwitcher({ page, navigate }: { page: Page; navigate: (p
             buttons?.[Math.max(0, selectedIndex)]?.focus();
           });
         }}>
-        <span className={styles.grip} aria-hidden="true">
-          {dockSections.map((item) => <i key={item.page} data-current={item.page === page || undefined} />)}
+        <span className={styles.handleLabels} aria-hidden="true">
+          <span>{label}</span>
+          <span>{mode === "pinned" ? "Close" : "Pin"}</span>
         </span>
-        <span>{handleLabel}</span>
-        <span className={styles.handleGlyph} aria-hidden="true">
-          {mode === "preview" ? <Pin size={12} /> : <ChevronUp size={14} />}
-        </span>
+        <ChevronUp size={12} className={styles.handleGlyph} aria-hidden="true" />
       </button>
       <div ref={tray} id={id} className={styles.dockTray} inert={!open}
         onKeyDown={(event) => {
@@ -323,12 +320,12 @@ export function WorkspaceSwitcher({ page, navigate }: { page: Page; navigate: (p
         }}>
         <div className={styles.dockItems}>
           <div className={styles.selectionPlate} aria-hidden="true" data-active={selectedIndex >= 0 || undefined}
-            style={{transform: `translateX(${Math.max(0, selectedIndex) * 100}%)`}} />
+            style={{transform: `translateX(calc(${Math.max(0, selectedIndex) * 100}% + ${selectedIndex >= 2 ? "var(--core)" : "0px"}))`}} />
           {dockSections.map((item) => (
             <button key={item.page} className={styles.dockItem} title={item.page} aria-label={item.page}
               aria-current={page === item.page ? "page" : undefined}
               onClick={() => { setMode("pinned"); navigate(item.page); }}>
-              <span className={styles.destinationIcon}><item.icon size={20} strokeWidth={1.65} aria-hidden="true" /></span>
+              <span className={styles.destinationIcon}><item.icon size={15} strokeWidth={1.7} aria-hidden="true" /></span>
               <span>{item.label}</span>
             </button>
           ))}
