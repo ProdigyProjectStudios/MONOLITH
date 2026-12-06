@@ -40,7 +40,7 @@ try {
     const bounds = await tray.boundingBox();
     assert(bounds.x >= 0 && bounds.x + bounds.width <= width);
     const trigger = await handle.boundingBox();
-    assert(Math.abs(trigger.x + trigger.width / 2 - await page.evaluate(() => document.documentElement.clientWidth / 2)) < 2);
+    assert(Math.abs(trigger.x + trigger.width / 2 - await page.evaluate(() => document.body.clientWidth / 2)) < 2);
     assert(trigger.y + trigger.height >= 820 && bounds.y + bounds.height <= trigger.y + 1);
     const buttons = await tray.getByRole("button").evaluateAll(items => items.map(item => item.getBoundingClientRect().top));
     assert.equal(buttons.length, 4);
