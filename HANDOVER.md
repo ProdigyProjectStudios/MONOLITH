@@ -1,5 +1,11 @@
 # Executive Intelligence and Agency Operations
 
+## Saved handoff · application code 89e1106
+
+Start from the latest remote tip of feature/executive-agency-v96. [Director walkthrough and seven running-app captures](docs/agency-usability/delivery/README.md). Executive and Agency changes are in place. The stakeholder asked to wrap up and conserve usage. No merge or deployment. Follow the demo and validation commands below. A new machine needs its own disposable demo and preview URL. The old temporary URL requires its owner's ChatGPT session.
+
+The final export passed the new delivery review in both renderers, including phone label checks, and the role, guest, Studio and session workflows. If resuming, confirm the remaining repeat runs with node scripts/test-team-browser.mjs against the named test server, node scripts/test-agency-browser.mjs and node scripts/test-team-fields.mjs with WebGL. All three passed before the last layout changes. Do not infer production readiness or measured savings from the synthetic walkthrough.
+
 ## Responsive delivery checkpoint after 9fb55c2
 
 Continue only from the latest feature/executive-agency-v96 tip. The code and build include active layer inspection, a sticky project switcher, per-person bookings, date focus, an opt-in Overview composition for small fields, separate phone targets and restored rehearsal timelines. The Overview markup and other screens retain their existing behavior. See the verification commands below, including the new sizing and label collision regressions. The preview uses a temporary owner-authenticated gateway. An unsigned HTTP request returns 401. Never send account tokens or credentials.

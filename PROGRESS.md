@@ -1,5 +1,11 @@
 # Implementation progress
 
+## Wrap-up · application code 89e1106
+
+Production build, TypeScript, 235 API tests and 13 Node checks passed. The latest export passed delivery review with WebGL and 2D, 2D team fields and agency rehearsal, four-role release with QA recovery, expert and guest flows, session recovery across eleven routes, and the Studio desktop and mobile regression in compatibility mode. The initial Studio run was interrupted during an export change and rerun on the final export. The new instrumented handoff review reached 320 px with distinct labels. [Synthetic captures](docs/agency-usability/delivery/README.md).
+
+At wrap-up, the additional three-width team release batch and the broader WebGL agency and field repeat runs on this export were unconfirmed. They passed on the preceding export. The server and API responded on port 3000. The preview gateway requires the owner's login and returned 401 to an unsigned request. No signed-in external test, paid provider, real OAuth connection, deployment or production certification.
+
 ## Handoff labels and workload inspection
 
 Fixed a 320 px label collision, sizing of rehearsal outputs and collapsed comparison bars found by visual review. Additional assertions check these in the browser. The new build, typecheck, 13 Node checks and 2D delivery review passed. The earlier export passed the WebGL and 2D team and agency suites, four-role journey, guest and expert, session recovery on all 11 routes, and three-width release checks. Rerunning on the updated export. The previous Studio run was stopped after the export changed.
