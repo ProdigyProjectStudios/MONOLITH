@@ -13,6 +13,7 @@ import { FileText, ShieldCheck, History } from "lucide-react";
 import s from "./Specialist.module.css";
 import rec from "./Records.module.css";
 import { Mail, Folder, ListChecks, Shield, ArrowRight } from "lucide-react";
+import { WebsiteProof } from "./WebsiteProof";
 import { CreativeStudio, CopyExercise } from "./CreativeStudio";
 import { ExpertDesk } from "./ExpertDesk";
 import { WorkContext } from "./WorkContext";
@@ -37,6 +38,10 @@ export function Execution(desk: Desk & { step?: string; visit: Visit }) {
   const field = useRef<HTMLTextAreaElement>(null);
   const [expanded, expand] = useState(false);
   const studio = ["brand", "creative", "seo", "copy"].includes(key);
+  const showProof =
+    key === "build" &&
+    (["approved", "review"].includes(node.state) ||
+      (team.identity.role === "demo" && !v && item.state === "blocked"));
   function updateDraft(text: string) {
     const editor = field.current;
     if (!editor || busy || !canWrite || !editable) return;
@@ -91,9 +96,12 @@ export function Execution(desk: Desk & { step?: string; visit: Visit }) {
     });
   }
   return (
-    <div className={s.studio} data-art={studio}>
+    <div className={s.studio} data-art={studio || showProof}>
       <header className={s.hero}>
-        <div className={s.stageLead} data-compact={studio && !expanded}>
+        <div
+          className={s.stageLead}
+          data-compact={(studio || showProof) && !expanded}
+        >
           <div className={s.name}>
             <div className={s.line}>
               <button onClick={() => visit({ view: "My Work", project: p.id })}>
@@ -117,7 +125,7 @@ export function Execution(desk: Desk & { step?: string; visit: Visit }) {
               </div>
             </div>
             <small>{item.practice?.method}</small>
-            {studio && (
+            {(studio || showProof) && (
               <button
                 className={css.inline}
                 onClick={() => expand(!expanded)}
@@ -127,7 +135,7 @@ export function Execution(desk: Desk & { step?: string; visit: Visit }) {
               </button>
             )}
           </div>
-          {(!studio || expanded) && (
+          {(!(studio || showProof) || expanded) && (
             <SpecialistField
               desk={desk}
               key={key}
@@ -138,11 +146,12 @@ export function Execution(desk: Desk & { step?: string; visit: Visit }) {
         </div>
         <SpecialistPath desk={desk} selected={key} visit={visit} />
       </header>
+      {showProof && <WebsiteProof desk={desk} visit={visit} />}
       {studio &&
         v &&
         ["review", "approved", "blocked", "rejected"].includes(node.state) && (
           <CreativeStudio
-            key={key + ":" + p.id + ":" + v.version + node.state}
+            key={"studio:" + key + ":" + p.id + ":" + v.version + node.state}
             desk={desk}
             step={key}
             text={draft ?? v.text}
@@ -170,7 +179,7 @@ export function Execution(desk: Desk & { step?: string; visit: Visit }) {
       )}
       <div
         className={s.split}
-        key={key + ":" + p.id + ":" + v?.version + node.state}
+        key={"review:" + key + ":" + p.id + ":" + v?.version + node.state}
       >
         <aside className={s.tools}>
           <ExpertDesk desk={desk} step={key} visit={visit} dirty={dirty} />

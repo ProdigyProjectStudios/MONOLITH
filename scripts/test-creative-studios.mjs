@@ -68,6 +68,25 @@ try {
           requestAnimationFrame(() => requestAnimationFrame(r)),
         );
       });
+      if (region === "Website proof") {
+        // A sandboxed frame has its own layout and paint cycle. Check the
+        // actual document after each viewport change, including the phone.
+        const frame = page.frameLocator("iframe");
+        const bounds = await page.locator("iframe").boundingBox();
+        const layout = await frame.locator("body").evaluate(async () => {
+          await document.fonts.ready;
+          await new Promise((resolve) =>
+            requestAnimationFrame(() => requestAnimationFrame(resolve)),
+          );
+          return [innerWidth, document.documentElement.scrollWidth];
+        });
+        assert.ok(
+          Math.abs(layout[0] - bounds.width) < 2 && layout[1] <= layout[0] + 1,
+          label + " frame " + layout,
+        );
+        if (out)
+          await frame.locator("h1").screenshot({ animations: "disabled" });
+      }
       const overflow = await page.evaluate(
         () =>
           document.documentElement.scrollWidth -
@@ -111,6 +130,24 @@ try {
   assert.equal(await page.getByLabel("Editable draft").count(), 0);
   await click("Reset sample");
   assert.match(await field.inputValue(), /always/);
+  await page.goto("about:blank");
+  await page.goto(url("build"));
+  const proof = page.getByRole("region", { name: "Website proof" });
+  const frame = proof.frameLocator("iframe");
+  await frame.locator("body.Editorial h1").waitFor();
+  assert.equal(await frame.locator("h1").innerText(), "Clarity starts here.");
+  assert.equal(await proof.locator("iframe").getAttribute("sandbox"), "");
+  await capture("website", "Website proof");
+  for (const name of ["Organic", "Modern"]) {
+    await click(name);
+    await frame.locator("body." + name).waitFor();
+    await capture("website-" + name, "Website proof", [1440]);
+  }
+  await proof.getByRole("button", { name: "Contact", exact: true }).click();
+  await click("Phone");
+  await frame.getByRole("heading", { name: "Contact", exact: true }).waitFor();
+  assert.ok(await frame.locator("form button").isDisabled());
+  await capture("website-phone", "Website proof", [1440, 320]);
   assert.deepEqual(errors, []);
 } finally {
   await browser.close();

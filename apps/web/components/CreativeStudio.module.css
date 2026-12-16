@@ -777,3 +777,27 @@
 .site .lockup strong {
   text-shadow: 0 2px 15px #001318a3;
 }
+.viewport {
+  display: grid;
+  place-items: center;
+  min-height: 340px;
+  background:
+    radial-gradient(ellipse at 50% 35%, #27524e66, transparent 70%),
+    repeating-linear-gradient(90deg, #c0e0d508 0 1px, transparent 1px 28px),
+    repeating-linear-gradient(0deg, #c0e0d508 0 1px, transparent 1px 28px),
+    #041210;
+  border-radius: 12px;
+  overflow: hidden;
+}
+.viewport iframe {
+  display: block;
+  width: 100%;
+  height: clamp(480px, 65vh, 820px);
+  border: none;
+  box-shadow: 0 12px 70px #0008;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .viewport iframe {
+    transition: max-width 0.35s ease;
+  }
+}

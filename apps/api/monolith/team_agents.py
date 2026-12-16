@@ -1,13 +1,12 @@
 """Bounded text agents and deterministic, non-executable production templates."""
 
 import asyncio
-import html
 import json
 import os
-import re
 from pathlib import Path
 from typing import Protocol
 
+from . import team_site
 from .runtime_config import openai_configured
 from .team_expertise import active
 from .team_planning import STEPS
@@ -157,35 +156,13 @@ def site(p):
     def value(key):
         return p["nodes"][key]["versions"][-1]["text"]
 
-    palette = re.search(r"#[a-fA-F0-9]{6}\b", value("creative"))
-    ink = palette[0] if palette else "#163E39"
-    filenames = ["index.html"] + [
-        f"page-{n}.html" for n in range(2, len(p["pages"]) + 1)
-    ]
-    pages = list(map(html.escape, p["pages"]))
-    nav = "".join(f'<a href="{url}">{page}</a>' for page, url in zip(pages, filenames))
-    result = {}
-    for file, page, seo, copy in zip(
-        filenames,
-        pages,
+    return team_site.render(
+        p["name"],
+        p["pages"],
         value("seo").splitlines(),
         value("copy").splitlines(),
-        strict=True,
-    ):
-        title, _, desc = html.escape(seo).partition("|")
-        result[file] = f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{title.strip()}</title><meta name="description" content="{desc.strip()}">
-<style>*{{box-sizing:border-box}}body{{margin:0;color:#142d2a;background:#faf9f4;font:1.15rem/1.6 system-ui;overflow-wrap:anywhere}}
-header,main,footer{{padding:clamp(20px,6vw,80px)}}header{{background:{ink};color:white}}nav{{display:flex;flex-wrap:wrap;gap:1em}}
-a{{color:inherit}}h1{{font:normal clamp(2.2rem,7vw,6rem)/1.1 Georgia}}main{{max-width:65ch}}
-input,button{{font:inherit;max-width:100%;display:block;padding:.5em;margin:.5em 0}}</style></head>
-<body><header><p>{html.escape(p["name"])}</p><nav>{nav}</nav></header>
-<main><h1>{page}</h1><p>{html.escape(copy)}</p><a href="#contact">Contact us</a></main>
-<footer id="contact"><h2>Get in touch</h2><p>Preview only. Enquiries are disabled.</p>
-<form inert><label for="email">Email address</label><input id="email" type="email" required autocomplete="email">
-<button disabled>Send enquiry</button></form></footer></body></html>"""
-    return result
+        team_site.direction(value("creative")),
+    )
 
 
 async def qa(p):
@@ -242,7 +219,7 @@ async def generate(p, key, provider: Provider):
         return "\n".join(f"{n}. {page}" for n, page in enumerate(p["pages"], 1)), None
     if key == "build":
         return (
-            f"{len(p['_documents'])} responsive HTML pages from approved SEO, copy and creative colour. "
+            f"{len(p['_documents'])} responsive HTML pages from approved SEO, copy and creative direction. "
             "Check the download before authorising. Contact form is an inert preview."
         ), None
     if key == "review":

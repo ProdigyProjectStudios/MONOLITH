@@ -44,6 +44,7 @@ ROUTES = {
             "team",
             "team/scenario",
             "team/demo/session",
+            "team/demo/site",
             "team/projects/{pid}/expert/{step}",
             "team/projects/{pid}/site",
             "team/projects/{pid}/files/{key}",

@@ -14,7 +14,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 from fastapi import APIRouter, Depends, Form, HTTPException, Response, UploadFile
 from pydantic import Field
 
-from . import store
+from . import store, team_site
 from . import team_agents as agents
 from . import team_intake as intake
 from .access import Principal, require_capability, tenant
@@ -263,12 +263,38 @@ def saved_site(c, t, p):
     return documents
 
 
+@router.get("/demo/site")
+def sample_site(
+    style: Literal["Editorial", "Modern", "Organic"],
+    response: Response,
+    t: str = Depends(tenant),
+):
+    if named().role != "demo":
+        raise HTTPException(
+            403, "The practice site is only available in the team demo."
+        )
+    response.headers["Cache-Control"] = "no-store"
+    return {"documents": team_site.study(style), "sha256": None}
+
+
 @router.get("/projects/{pid}/site")
-def package(pid: str, revision: int, t: str = Depends(tenant)):
+def package(
+    pid: str,
+    revision: int,
+    response: Response,
+    preview: bool = False,
+    t: str = Depends(tenant),
+):
     named()
     with store.engine.connect() as c:
         p = project(c, t, pid, revision)
         documents = saved_site(c, t, p)
+        if preview:
+            response.headers["Cache-Control"] = "no-store"
+            return {
+                "documents": documents,
+                "sha256": p["nodes"]["build"]["versions"][-1]["sha256"],
+            }
     data = io.BytesIO()
     with ZipFile(data, "w", ZIP_DEFLATED) as z:
         for path, html in documents.items():

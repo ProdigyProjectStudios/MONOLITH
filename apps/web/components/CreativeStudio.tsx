@@ -73,7 +73,17 @@ function palette(i: number, ink: string) {
     "--on-ink": contrast(ink) >= 4.5 ? "white" : "black",
   } as CSSProperties;
 }
-function BrandBoard({ desk: { p, busy }, text, write, step }: Props) {
+function BrandBoard({ desk: { p, team, busy }, text, write, step }: Props) {
+  const brand =
+    step === "creative"
+      ? specialistContext(team, p, step).approved.find(
+          (x) => x.step === "brand",
+        )
+      : undefined;
+  const signed = brand?.text.match(/^Visual direction · (.*)$/m)?.[1];
+  const baseStyle = directions.findIndex((d) =>
+    signed?.startsWith(d.name + " direction"),
+  );
   const [chosen, pick] = useState<number>();
   const [compare, setCompare] = useState(false);
   const stored = text.match(/^Visual direction · (.*)$/m)?.[1];
@@ -126,6 +136,21 @@ function BrandBoard({ desk: { p, busy }, text, write, step }: Props) {
           <Palette size={20} /> Identity studies
         </h3>
         <div className={s.devices}>
+          {signed && baseStyle >= 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                pick(baseStyle);
+                tint(signed.match(colourPattern)?.[0]);
+                change(signed.split(" · Headline · ")[1] ?? "");
+                choosePhoto(undefined);
+                enlarge(false);
+                setCompare(false);
+              }}
+            >
+              Load approved brand v{brand?.version}
+            </button>
+          )}
           <button
             type="button"
             aria-pressed={compare}
@@ -295,8 +320,10 @@ function BrandBoard({ desk: { p, busy }, text, write, step }: Props) {
         </div>
       )}
       <small>
-        Concept preview · Artwork and photography stay in the studio. Save the
-        draft to submit the direction for review.
+        {step === "brand"
+          ? "Save for review. The approved identity can be loaded in Creative direction."
+          : "New builds use the approved direction, colours and homepage headline."}{" "}
+        Studio photography stays in the preview.
       </small>
     </section>
   );

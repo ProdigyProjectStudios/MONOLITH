@@ -280,14 +280,19 @@ try {
   await click(ops, "Refresh team");
   await notice(ops, "Team workspace refreshed");
   await click(ops, "Run ready steps (2)");
-  await approve(ops, "Brand system");
+  await ops.getByLabel("Try a headline").fill("Advice you can act on");
+  await click(ops, "Modern");
+  await click(ops, "Use direction in draft");
+  await click(ops, "Save new version");
+  await notice(ops, "New version saved");
+  await approve(ops, "Brand system", 2);
   await approve(ops, "Cost and scope limit");
   await click(analyst, "Refresh team");
   await notice(analyst, "Team workspace refreshed");
   await inbox(analyst, "Brand strategy & positioning", "Positioning");
   await brief(analyst, [
     "Discovery brief v1",
-    "Brand system v1",
+    "Brand system v2",
     "Cost and scope limit v1",
   ]);
   await prepare(analyst, "Positioning");
@@ -319,7 +324,7 @@ try {
   await prepare(ops, "Sitemap");
   await approve(ops, "Sitemap");
   await inbox(ops, "Identity & creative direction", "Creative direction");
-  await brief(ops, ["Positioning v2", "Brand system v1", "Source · brand v1"]);
+  await brief(ops, ["Positioning v2", "Brand system v2", "Source · brand v1"]);
   await prepare(ops, "Creative direction");
   await click(ops, "Compare directions");
   await click(ops, "Preview Modern");
@@ -344,7 +349,15 @@ try {
   await click(ops, "Review edits");
   assert.ok(await draft(ops).evaluate((el) => el === document.activeElement));
   await click(ops, "Undo edits");
-  await approve(ops, "Creative direction");
+  await click(ops, "Load approved brand v2");
+  assert.equal(
+    await ops.getByLabel("Try a headline").inputValue(),
+    "Advice you can act on",
+  );
+  await click(ops, "Use direction in draft");
+  await click(ops, "Save new version");
+  await notice(ops, "New version saved");
+  await approve(ops, "Creative direction", 2);
   await inbox(ops, "SEO", "Search strategy");
   await brief(ops, ["Sitemap v1", "Source · seo v1"]);
   await prepare(ops, "Search strategy");
@@ -362,7 +375,7 @@ try {
     "Positioning v2",
     "Search strategy v2",
     "Sitemap v1",
-    "Brand system v1",
+    "Brand system v2",
   ]);
   await check(ops, "copy-brief");
   await prepare(ops, "Page copy");
@@ -415,13 +428,23 @@ try {
   await approve(ops, "Page copy", 2);
   await inbox(ops, "Website development", "Website production");
   await brief(ops, [
-    "Creative direction v1",
+    "Creative direction v2",
     "Page copy v2",
     "Search strategy v2",
   ]);
   await click(ops, "Build preview ZIP");
   await notice(ops, "Run finished");
-  assert.match(await download(ops, "preview"), /Find local advice today/);
+  const preview = await download(ops, "preview");
+  assert.match(preview, /Find local advice today/);
+  assert.match(preview, /<h1>Advice you can act on<\/h1>/);
+  const proof = ops.frameLocator('iframe[title="Website proof · Home"]');
+  await proof.locator("body.Modern").waitFor();
+  assert.equal(await proof.locator("h1").innerText(), "Advice you can act on");
+  await proof.getByText("Find local advice today.").waitFor();
+  await ops
+    .getByRole("region", { name: "Website proof" })
+    .evaluate((el) => window.scrollBy(0, el.getBoundingClientRect().top - 135));
+  await check(ops, "saved-website");
   await approve(ops, "Website production");
   await inbox(ops, "Quality assurance", "Automated QA");
   await click(ops, "Run website checks");

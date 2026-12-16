@@ -268,6 +268,20 @@ def test_real_website_qa(client):
     )
     site = zipfile.ZipFile(io.BytesIO(response.content))
     assert len(site.namelist()) == 2 and b"<script>" not in site.read("index.html")
+    path = ROOT + f"/projects/{pid}/site?preview=true&revision="
+    preview = client.get(path + str(p["revision"]), headers=as_role("viewer"))
+    assert preview.headers["cache-control"] == "no-store"
+    proof = preview.json()
+    assert proof["sha256"] == p["nodes"]["build"]["versions"][-1]["sha256"]
+    assert {k: v.encode() for k, v in proof["documents"].items()} == {
+        k: site.read(k) for k in site.namelist()
+    }
+    assert client.get(path + "0", headers=ADMIN).status_code == 409
+    other = {"Authorization": "Bearer unit-other-admin"}
+    assert client.get(path + str(p["revision"]), headers=other).status_code == 404
+    assert (
+        client.get(ROOT + "/demo/site?style=Modern", headers=ADMIN).status_code == 403
+    )
 
 
 @pytest.mark.parametrize("service", ["gmail", "drive", "asana"])

@@ -1,12 +1,12 @@
 # Executive Intelligence and Agency Operations
 
-## Start here · visual checkpoint c82f436
+## Start here · website proofs after d79b067
 
 **Prompt for the next Codex chat**
 
-> Continue ProdigyProjectStudios/MONOLITH from the latest GitHub tip of feature/executive-agency-v96. Confirm c82f436 is an ancestor. Preserve my work, v9.6, the new studios, compact navigation, and approval, permission and QA gates. Push only to the feature branch. No main merge, force push, deployment, external accounts or paid AI calls.
+> Continue ProdigyProjectStudios/MONOLITH from the latest GitHub tip of feature/executive-agency-v96. Confirm d79b067 is an ancestor. Preserve my work, v9.6, the new studios, compact navigation, and approval, permission and QA gates. Push only to the feature branch. No main merge, force push, deployment, external accounts or paid AI calls.
 >
-> Read the top entries of HANDOVER.md and PROGRESS.md, AGENTS.md, ROADMAP.md, docs/agency-usability/BRIEF.md and docs/agency-usability/delivery/README.md. Treat older transcript instructions as history. Start the private preview on a disposable seeded demo using the commands below. Give me fresh direct links to Executive, Team Portfolio, Brand system and Page copy. Never approve work just to unlock a demo.
+> Read the top entries of HANDOVER.md and PROGRESS.md, AGENTS.md, ROADMAP.md, docs/agency-usability/BRIEF.md and docs/agency-usability/delivery/README.md. Treat older transcript instructions as history. Start the private preview on a disposable seeded demo using the commands below. Give me fresh direct links to Executive, Team Portfolio, Brand system, Page copy and Website production. Never approve work just to unlock a demo.
 >
 > Focus on visual impact and ease of use for an agency owner walkthrough for Tracy. Inspect the running app and the saved screenshots first. Continue from the verification notes. Prioritise the highest-impact gaps in the branding workshop, editorial workflow and visual explanation of project risk, cost and hours. Keep forecasts separate from verified savings. Preserve the difference between concept previews and the actual website package. Work in focused increments, verify the changed journeys, update the handover and push checkpoints. Conserve usage.
 
@@ -14,9 +14,11 @@
 
 Continue on feature/executive-agency-v96. [Visual walkthrough and captures](docs/agency-usability/delivery/README.md). Refresh the private preview after rebuilding. In the shared team demo choose Execution, Birch & Reed Law, then Brand system or Page copy. The separate Agency portfolio opens the browser simulation.
 
-StudioProof and CreativeStudio render local concepts and an editable page proof. Stock images and font licensing are recorded in [SOURCES.md](apps/web/public/studies/SOURCES.md). Preview artwork, sample navigation and CTA are illustrative and are excluded from client exports. The server still uses the first approved creative colour and its existing site template. Use direction in draft is a local edit. Review edits takes you to the version form. Local phrase and sentence checks flag possible issues for a human reviewer. No model or connector is required.
+StudioProof and CreativeStudio render local concepts and an editable page proof. Stock images and font licensing are recorded in [SOURCES.md](apps/web/public/studies/SOURCES.md). Studio photographs and mock stationery are illustrative. In Creative direction, use Load approved brand, then Use direction in draft. Review, save and approve that creative version to carry the selected mark, palette, display style and optional homepage headline into a new build. The build uses system typefaces and inline vector art so the ZIP stays self-contained. Unstructured creative text falls back to the first hex colour and editorial styling. Use direction in draft is a local edit. Review edits takes you to the version form. Local phrase and sentence checks flag possible issues for a human reviewer. No model or connector is required.
 
-The Willow exercise appears only to the demo role with blocked, never-drafted copy. It has no project data, save callback or approvals. For a real draft, follow the approval path. Run `node scripts/test-creative-studios.mjs` on a fresh seeded demo and `node scripts/test-team-journeys.mjs` against its own disposable identities. Optional MONOLITH_QA_OUTPUT saves synthetic captures. See PROGRESS.md for verification scope.
+Website production shows the stored build in a sandboxed frame with page and width controls. The site endpoint returns JSON with preview=true after the same revision, tenant and SHA checks as the ZIP. Existing packages remain byte-for-byte unchanged. The iframe disables navigation and submissions. Use its external page strip. In the seeded team demo, open the blocked Website production stage for a separate, read-only Willow Advisory sample. It uses the real renderer and three fixed designs. It does not publish or approve any project. No archived package is regenerated on read.
+
+The Willow copy exercise appears only to the demo role with blocked, never-drafted copy. It has no project data, save callback or approvals. For a real draft, follow the approval path. Run `node scripts/test-creative-studios.mjs` on a fresh seeded demo and `node scripts/test-team-journeys.mjs` against its own disposable identities. Optional MONOLITH_QA_OUTPUT saves synthetic captures. See PROGRESS.md for verification scope.
 
 ## Earlier checkpoint · creative studios and project economics
 
