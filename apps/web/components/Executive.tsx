@@ -339,23 +339,56 @@ export function Agency({
       )}
       <WorkspaceStage motionKey={selected + view}>
         <div className={css.page} key={selected + view}>
-          <div className={css.bar}>
-            <div>
-              <Kicker>
-                {d.owner} · {d.pages.length} pages · requested {p.requested}
-              </Kicker>
-              {view !== "Portfolio" && <h2>{p.client}</h2>}
-            </div>
-            <span
+          {view === "Portfolio" ? (
+            <div
+              className={css.outlook}
+              data-risk={plan.late > 0}
               aria-live="polite"
-              className={css.forecast + " " + css.projection}
-              data-risk={plan.late >= 0}
             >
-              <Basis kind="simulated" />
-              Projected {plan.date} at {plan.finishTime} · {risk(plan.late)} ·{" "}
-              {plan.elapsed} work h · {money(plan.cost)}
-            </span>
-          </div>
+              <div>
+                <small>Simulated · {d.owner}</small>
+                <strong>{risk(plan.late)}</strong>
+                <span>Requested {p.requested}</span>
+              </div>
+              <div>
+                <small>Projected launch</small>
+                <strong>{plan.date}</strong>
+                <span>
+                  {plan.finishTime} · {d.pages.length} pages
+                </span>
+              </div>
+              <div>
+                <small>Delivery cost</small>
+                <strong>{money(plan.cost)}</strong>
+                <span>{plan.active} active h</span>
+              </div>
+              <div data-over={plan.exposure > 0}>
+                <small>
+                  {plan.exposure ? "Over budget" : "Budget remaining"}
+                </small>
+                <strong>{money(Math.abs(p.budget - plan.cost))}</strong>
+                <span>{money(p.budget)} budget</span>
+              </div>
+            </div>
+          ) : (
+            <div className={css.bar}>
+              <div>
+                <Kicker>
+                  {d.owner} · {d.pages.length} pages · requested {p.requested}
+                </Kicker>
+                <h2>{p.client}</h2>
+              </div>
+              <span
+                aria-live="polite"
+                className={css.forecast + " " + css.projection}
+                data-risk={plan.late >= 0}
+              >
+                <Basis kind="simulated" />
+                Projected {plan.date} at {plan.finishTime} · {risk(plan.late)} ·{" "}
+                {plan.elapsed} work h · {money(plan.cost)}
+              </span>
+            </div>
+          )}
           {view === "Portfolio" ? (
             <>
               <LaunchField

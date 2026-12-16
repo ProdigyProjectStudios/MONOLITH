@@ -13,7 +13,7 @@ import { FileText, ShieldCheck, History } from "lucide-react";
 import s from "./Specialist.module.css";
 import rec from "./Records.module.css";
 import { Mail, Folder, ListChecks, Shield, ArrowRight } from "lucide-react";
-import { CreativeStudio } from "./CreativeStudio";
+import { CreativeStudio, CopyExercise } from "./CreativeStudio";
 import { ExpertDesk } from "./ExpertDesk";
 import { WorkContext } from "./WorkContext";
 import { Kicker } from "./UI";
@@ -33,7 +33,7 @@ export function Execution(desk: Desk & { step?: string; visit: Visit }) {
     v = node.versions.at(-1),
     [title, dept] = team.steps[key];
   const [draft, setDraft] = useState<string>();
-  useEffect(() => setDraft(undefined), [key, v?.version]);
+  useEffect(() => setDraft(undefined), [key, p.id, v?.version]);
   const field = useRef<HTMLTextAreaElement>(null);
   const [expanded, expand] = useState(false);
   const studio = ["brand", "creative", "seo", "copy"].includes(key);
@@ -91,7 +91,7 @@ export function Execution(desk: Desk & { step?: string; visit: Visit }) {
     });
   }
   return (
-    <div className={s.studio}>
+    <div className={s.studio} data-art={studio}>
       <header className={s.hero}>
         <div className={s.stageLead} data-compact={studio && !expanded}>
           <div className={s.name}>
@@ -138,7 +138,40 @@ export function Execution(desk: Desk & { step?: string; visit: Visit }) {
         </div>
         <SpecialistPath desk={desk} selected={key} visit={visit} />
       </header>
-      <div className={s.split} key={key + ":" + v?.version + node.state}>
+      {studio &&
+        v &&
+        ["review", "approved", "blocked", "rejected"].includes(node.state) && (
+          <CreativeStudio
+            key={key + ":" + p.id + ":" + v.version + node.state}
+            desk={desk}
+            step={key}
+            text={draft ?? v.text}
+            write={editable && canWrite ? updateDraft : undefined}
+          />
+        )}
+      {team.identity.role === "demo" &&
+        key === "copy" &&
+        !v &&
+        item.state === "blocked" && <CopyExercise key={p.id} />}
+      {studio && dirty && (
+        <div className={s.draftJump}>
+          <span role="status">Draft changed · Review before saving</span>
+          <button
+            className="btn"
+            type="button"
+            onClick={() => {
+              field.current?.focus({ preventScroll: true });
+              field.current?.scrollIntoView({ block: "center" });
+            }}
+          >
+            Review edits <ArrowRight size={14} />
+          </button>
+        </div>
+      )}
+      <div
+        className={s.split}
+        key={key + ":" + p.id + ":" + v?.version + node.state}
+      >
         <aside className={s.tools}>
           <ExpertDesk desk={desk} step={key} visit={visit} dirty={dirty} />
           <WorkContext w={item} desk={desk} visit={visit} reference />
@@ -213,7 +246,7 @@ export function Execution(desk: Desk & { step?: string; visit: Visit }) {
         <section className={s.document}>
           <WorkContext w={item} desk={desk} visit={visit} />
           {(!v || node.state === "pending") && (
-            <div className={s.empty}>
+            <div className={s.empty} data-study={studio ? key : undefined}>
               <FileText size={24} />
               {pageDraft && (
                 <div className={s.plan} aria-label="Planned pages">
@@ -261,14 +294,6 @@ export function Execution(desk: Desk & { step?: string; visit: Visit }) {
                     {when(v.at)} · {v.actor}
                   </small>
                 </div>
-                {studio && (
-                  <CreativeStudio
-                    desk={desk}
-                    step={key}
-                    text={draft ?? v.text}
-                    write={editable && canWrite ? updateDraft : undefined}
-                  />
-                )}
                 {editable && canWrite ? (
                   <form
                     className={css.form + " " + css.editor}

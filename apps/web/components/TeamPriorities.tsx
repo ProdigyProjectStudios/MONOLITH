@@ -1,6 +1,12 @@
 "use client";
 import { useState } from "react";
-import { ArrowRight, Clock3 } from "lucide-react";
+import {
+  ArrowRight,
+  Clock3,
+  TriangleAlert,
+  CircleCheck,
+  Timer,
+} from "lucide-react";
 import { type Team, type Project, currency } from "../lib/team";
 import { type Visit, items, nextStep, ranked } from "../lib/teamWork";
 import { Kicker } from "./UI";
@@ -28,6 +34,75 @@ function variance(team: Team, p: Project) {
         ? "No buffer"
         : -plan.late + "d spare";
 }
+function Impact({ team, p, visit }: { team: Team; p: Project; visit: Visit }) {
+  const plan = team.schedule.plans[p.id];
+  const value = p.commercial.actual ?? p.commercial.forecast;
+  const { profit, cost, delivery_reduction: delta, margin } = value;
+  const basis = p.commercial.actual ? "Reconciled" : "Forecast";
+  const loss = profit != null && profit < 0;
+  return (
+    <div className={ds.facts}>
+      <button onClick={() => visit({ view: "Schedule", project: p.id })}>
+        <span>{plan.delivered ? "Authorised" : "Forecast release"}</span>
+        <strong>{plan.eta}</strong>
+        <small>
+          {plan.hours} h remaining · {team.capacity.review_days}{" "}
+          {team.capacity.review_days === 1 ? "weekday" : "weekdays"} per review
+        </small>
+      </button>
+      <button
+        onClick={() => visit({ view: "Commercial value", project: p.id })}
+      >
+        <span>{basis} cost</span>
+        <strong>{currency(cost)}</strong>
+        <small data-late={delta != null && delta < 0}>
+          {delta == null
+            ? "No cost baseline"
+            : delta === 0
+              ? "At baseline"
+              : currency(Math.abs(delta)) +
+                (delta > 0 ? " below" : " above") +
+                " baseline"}
+        </small>
+      </button>
+      <button
+        onClick={() => visit({ view: "Commercial value", project: p.id })}
+        data-loss={loss}
+      >
+        <span>
+          {basis} {loss ? "loss" : "profit"}
+        </span>
+        <strong>
+          {profit == null ? "Fee missing" : currency(Math.abs(profit))}
+        </strong>
+        <small>
+          {margin != null ? margin + "% margin" : "No margin available"}
+        </small>
+      </button>
+    </div>
+  );
+}
+function Deadline({ team, p }: { team: Team; p: Project }) {
+  const plan = team.schedule.plans[p.id];
+  const Icon = plansAtRisk(team, p)
+    ? TriangleAlert
+    : !plan.delivered && plan.late === 0
+      ? Timer
+      : CircleCheck;
+  return (
+    <div className={ds.label}>
+      <Icon size={16} />{" "}
+      {plan.delivered
+        ? "Release"
+        : plan.late > 0
+          ? "At risk"
+          : plan.late === 0
+            ? "Due on deadline"
+            : "On track"}
+      <b>{variance(team, p)}</b>
+    </div>
+  );
+}
 export function Priorities({ team, visit }: { team: Team; visit: Visit }) {
   const projects = ranked(team);
   const [trial, showTrial] = useState(false);
@@ -53,7 +128,7 @@ export function Priorities({ team, visit }: { team: Team; visit: Visit }) {
   const pressure = plan.tasks
     .filter((t) => t.capacity_wait > 0)
     .sort((a, b) => b.capacity_wait - a.capacity_wait)[0];
-  const value = p.commercial.actual ?? p.commercial.forecast;
+
   const before = team.projects.find(
     (x) => x.id === p.after && x.nodes.launch.state !== "approved",
   );
@@ -112,6 +187,11 @@ export function Priorities({ team, visit }: { team: Team; visit: Visit }) {
             <button
               type="button"
               key={x.id}
+              data-risk={plansAtRisk(team, x)}
+              data-tight={
+                !team.schedule.plans[x.id].delivered &&
+                team.schedule.plans[x.id].late === 0
+              }
               aria-pressed={x === p}
               onClick={() => select(x.id)}
             >
@@ -142,16 +222,15 @@ export function Priorities({ team, visit }: { team: Team; visit: Visit }) {
           <ArrowRight size={16} />
         </button>
       </aside>
-      <div className={ds.focus} aria-live="polite">
+      <div
+        className={ds.focus}
+        data-risk={plansAtRisk(team, p)}
+        data-tight={!plan.delivered && plan.late === 0}
+        aria-live="polite"
+      >
         <HandoffBackdrop warm={plansAtRisk(team, p)} />
         <div className={ds.copy}>
-          <div
-            className={ds.label}
-            data-late={!plan.delivered && plan.late > 0}
-          >
-            {plan.delivered ? "Release" : "Delivery forecast"}　/　
-            {variance(team, p)}
-          </div>
+          <Deadline team={team} p={p} />
           <h3>{p.name}</h3>
           <small>
             {p.owner} · due {p.deadline}
@@ -226,35 +305,7 @@ export function Priorities({ team, visit }: { team: Team; visit: Visit }) {
             </button>
           </figcaption>
         </figure>
-        <div className={ds.facts}>
-          <button onClick={() => show("Schedule")}>
-            <span>{plan.delivered ? "Authorised" : "Forecast release"}</span>
-            <strong>{plan.eta}</strong>
-            <small>
-              {plan.hours} h remaining · {team.capacity.review_days}{" "}
-              {team.capacity.review_days === 1 ? "weekday" : "weekdays"} per
-              review
-            </small>
-          </button>
-          <button onClick={() => show("Commercial value")}>
-            <span>
-              {p.commercial.actual ? "Reconciled" : "Forecast"}{" "}
-              {value.profit != null && value.profit < 0 ? "loss" : "profit"}
-            </span>
-            <strong data-late={(value.profit ?? 0) < 0}>
-              {value.profit == null
-                ? "Fee missing"
-                : currency(Math.abs(value.profit))}
-            </strong>
-            <small>
-              {value.margin != null &&
-                ((value.profit ?? 0) < 0 ? "loss · " : "") +
-                  value.margin +
-                  "% margin · "}
-              {currency(value.cost)} cost
-            </small>
-          </button>
-        </div>
+        <Impact team={team} p={p} visit={visit} />
         <div className={ds.actions}>
           {open.length > 0 && (
             <button
@@ -335,17 +386,23 @@ export function ProjectProgress({
   return (
     <section
       aria-label="Project progress"
-      className={css.guide + " " + css.progress}
+      className={css.guide + " " + css.progress + " " + ds.portfolio}
+      data-risk={plansAtRisk(team, p)}
+      data-tight={!plan.delivered && plan.late === 0}
     >
       <div className={css.bar}>
         <Kicker>
-          {p.owner} · due {p.deadline} · {variance(team, p)}
+          {p.owner} · due {p.deadline}
         </Kicker>
         <span className={css.index}>
           {n} of {steps.length} approved
         </span>
       </div>
-      <h2 className={css.heroName}>{p.name}</h2>
+      <div className={ds.row}>
+        <h2 className={css.heroName}>{p.name}</h2>
+        <Deadline team={team} p={p} />
+      </div>
+      <Impact team={team} p={p} visit={visit} />
       {plansAtRisk(team, p) && <FocusStream />}
       <div className={ds.path} aria-label="Intake through launch">
         {steps.map((w) => (

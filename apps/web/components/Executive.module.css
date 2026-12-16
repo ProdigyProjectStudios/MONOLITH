@@ -1437,3 +1437,25 @@
 .page .desk .list button {width:100%; min-height:38px; line-height:1.25;}
 .page .desk .list button small {flex:none;}
 .page .notice {display:flex;gap:12px;align-items:center; border-style:solid; background:linear-gradient(100deg,#a9754118,transparent);}
+
+.page .priorities button[data-risk] b {color:#9df2d1;white-space:nowrap;font:12px var(--mono)}
+.page .priorities button[data-risk=true] b {color:#ffb38b}
+.page .priorities button[data-risk=true][aria-pressed=true]{
+ background:linear-gradient(110deg,#ff854533,#ff87500a);
+ box-shadow:inset 2px 0 #ffaf7c;
+}
+.outlook {
+ --signal:#9bf3d0;
+ width:100%;display:grid;grid-template-columns:1.3fr 1fr 1fr 1fr; gap:20px;
+ padding:20px 24px;align-items:center;
+ background: radial-gradient(ellipse at 5% 0%,#57db9820,transparent 58%),#081a19de;
+ border:1px solid #cfffea29;box-shadow:inset 2px 0 var(--signal);border-radius:14px;
+}
+.outlook[data-risk=true] {--signal:#ffb183;background:radial-gradient(ellipse at 8% 0%,#f3844933,transparent 64%),#121a19e6}
+.outlook>div {display:grid;gap:6px}
+.outlook strong {font-size:clamp(23px,2vw,32px);font-weight:500;line-height:1.1;letter-spacing:-.045em;font-variant-numeric:tabular-nums}
+.outlook>div:first-child strong {color:var(--signal)}
+.outlook>div[data-over] strong {color:#a1f5d2}
+.outlook>div[data-over=true] strong {color:#ffaf89}
+.outlook small {font:11px/1.5 var(--mono);letter-spacing:.07em;text-transform:uppercase}
+@media(max-width:760px){.outlook{grid-template-columns:1fr 1fr;gap:15px 12px;padding:16px}.outlook strong{font-size:20px}}

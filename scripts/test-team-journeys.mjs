@@ -206,7 +206,9 @@ try {
   await check(ops, "resource-plan");
   await click(ops, "← Workspace metrics");
   await click(ops, new RegExp("^" + name + " Robin"));
-  await ops.getByText(/loss · -/).waitFor();
+  await button(ops, /forecast loss\s*£[\d,.]+\s*-?[\d.]+% margin/i)
+    .filter({ hasText: /-[\d.]+% margin/ })
+    .waitFor();
   await click(ops, /^Harbour Studio Robin/);
   await click(ops, "Forecast & assumptions");
   await heading(ops, "Team workload");
@@ -323,6 +325,15 @@ try {
   await click(ops, "Preview Modern");
   await click(ops, "Single preview");
   await ops.getByLabel("Try a headline").fill("Advice you can act on");
+  await click(ops, "Stationery");
+  await click(ops, "Use ridge photograph");
+  await click(ops, "Expand artwork");
+  assert.equal(
+    await button(ops, "Stationery").getAttribute("aria-pressed"),
+    "true",
+  );
+  await click(ops, "Expand artwork");
+  await click(ops, "Website");
   await click(ops, "Use direction in draft");
   assert.match(
     await draft(ops).inputValue(),
@@ -330,6 +341,8 @@ try {
   );
   assert.ok(await button(ops, "Approve Creative direction v1").isDisabled());
   await check(ops, "identity-board");
+  await click(ops, "Review edits");
+  assert.ok(await draft(ops).evaluate((el) => el === document.activeElement));
   await click(ops, "Undo edits");
   await approve(ops, "Creative direction");
   await inbox(ops, "SEO", "Search strategy");
@@ -375,7 +388,13 @@ try {
   await click(ops, "Restore this page in draft");
   assert.equal(await draft(ops).inputValue(), originalCopy);
   await ops.getByLabel("Edit page 2").fill("100% guaranteed");
-  await ops.getByText("guaranteed", { exact: true }).waitFor();
+  await click(ops, "guaranteed");
+  assert.equal(
+    await ops
+      .getByLabel("Edit page 2")
+      .evaluate((el) => el.value.slice(el.selectionStart, el.selectionEnd)),
+    "guaranteed",
+  );
   await click(ops, "Undo edits");
   assert.equal(await draft(ops).inputValue(), originalCopy);
   await click(ops, "Reject");

@@ -125,6 +125,9 @@ function Portfolio({
               {ranked.map((item, i) => (
                 <button
                   key={item.id}
+                  data-risk={
+                    !plans[item.id].delivered && plans[item.id].late > 0
+                  }
                   aria-pressed={p.id === item.id}
                   onClick={() => select(item.id)}
                 >
@@ -134,9 +137,10 @@ function Portfolio({
                   <b>
                     {plans[item.id].delivered
                       ? "Authorised"
-                      : (plans[item.id].late > 0 ? "+" : "") +
-                        plans[item.id].late +
-                        "d"}
+                      : plans[item.id].late === 0
+                        ? "No buffer"
+                        : Math.abs(plans[item.id].late) +
+                          (plans[item.id].late > 0 ? "d late" : "d spare")}
                   </b>
                 </button>
               ))}

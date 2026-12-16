@@ -1,5 +1,14 @@
 # Executive Intelligence and Agency Operations
 
+## Creative studios and delivery risk
+
+Continue on feature/executive-agency-v96. [Visual walkthrough and captures](docs/agency-usability/delivery/README.md). Refresh the private preview after rebuilding. In the shared team demo choose Execution, Birch & Reed Law, then Brand system or Page copy. The separate Agency portfolio opens the browser simulation.
+
+StudioProof and CreativeStudio render local concepts and an editable page proof. Stock images and font licensing are recorded in [SOURCES.md](apps/web/public/studies/SOURCES.md). Preview artwork, sample navigation and CTA are illustrative and are excluded from client exports. The server still uses the first approved creative colour and its existing site template. Use direction in draft is a local edit. Review edits takes you to the version form. Local phrase and sentence checks flag possible issues for a human reviewer. No model or connector is required.
+
+The Willow exercise appears only to the demo role with blocked, never-drafted copy. It has no project data, save callback or approvals. For a real draft, follow the approval path. Run `node scripts/test-creative-studios.mjs` on a fresh seeded demo and `node scripts/test-team-journeys.mjs` against its own disposable identities. Optional MONOLITH_QA_OUTPUT saves synthetic captures. See PROGRESS.md for verification scope.
+
+
 ## Resume here · creative studios and project economics
 
 Continue from the remote head of feature/executive-agency-v96. The work follows the navigation checkpoint ba8fce4 and the prior account's df76cb2. The owner wants substantial improvements in each workflow and is conserving usage. Keep the compact Team views menu, project switcher, current review gates and the other v9.6 screens intact. No merge to main, deployment, paid AI calls or real accounts.

@@ -604,3 +604,59 @@
     grid-row: 2/4;
   }
 }
+.studio[data-art="true"] .hero:has([data-compact="true"]) {
+  background: linear-gradient(110deg, #102723db, #081312ab);
+  padding-bottom: 5px;
+}
+.studio[data-art="true"] .stageLead[data-compact="true"] .name {
+  padding-top: 8px;
+  gap: 4px 18px;
+}
+.studio[data-art="true"] .hero h2 {
+  font-size: clamp(26px, 2.4vw, 40px);
+}
+.studio[data-art="true"] .path {
+  padding-top: 4px;
+}
+.studio .empty[data-study] {
+  --art: url("/studies/tide.jpg");
+  position: relative;
+  isolation: isolate;
+  padding: clamp(18px, 3vw, 42px);
+  min-height: 300px;
+  align-content: center;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #0b211f;
+}
+.studio .empty:is([data-study="copy"], [data-study="seo"]) {
+  --art: url("/studies/form.jpg");
+}
+.empty[data-study]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(95deg, #071716 2%, #091d1adc 48%, #12211e28),
+    var(--art) center/cover;
+}
+.empty[data-study] p {
+  color: #ebf9f5;
+  max-width: 45ch;
+}
+.empty[data-study] .plan div {
+  background: #0b211fce;
+}
+.draftJump {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  color: #ffd2af;
+  background: #241d16;
+  padding: 10px 18px;
+  border-radius: 12px;
+  border: 1px solid #ffc59742;
+}

@@ -336,13 +336,18 @@ export function LaunchField({
             {ranked.map(({ item, plan: f }, i) => (
               <button
                 key={item.project.id}
+                data-risk={f.late > 0}
                 aria-pressed={item === run}
                 onClick={() => choose(item.project.id)}
               >
                 <span>
                   0{i + 1} · {item.project.client}
                 </span>
-                <b>{f.late > 0 ? "+" + f.late : f.late}d</b>
+                <b>
+                  {f.late === 0
+                    ? "No buffer"
+                    : Math.abs(f.late) + (f.late > 0 ? "d late" : "d spare")}
+                </b>
               </button>
             ))}
           </div>

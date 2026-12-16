@@ -948,3 +948,197 @@
     font-size: 14px;
   }
 }
+
+/* Schedule risk controls the lighting. Profit and loss keep their own scale. */
+.focus,
+.list button,
+.portfolio {
+  --signal: #82f6cf;
+  --light: 47 230 180;
+}
+:is(.focus, .list button, .portfolio)[data-risk="true"] {
+  --signal: #ffb485;
+  --light: 255 116 62;
+}
+:is(.focus, .list button, .portfolio)[data-tight="true"] {
+  --signal: #ffe09f;
+  --light: 255 203 94;
+}
+.board .focus,
+.portfolio.portfolio {
+  background:
+    radial-gradient(
+      ellipse at 79% 34%,
+      rgb(var(--light) / 0.17),
+      transparent 40%
+    ),
+    linear-gradient(120deg, rgb(var(--light) / 0.06), transparent 50%), #071313;
+  box-shadow:
+    inset 0 1px 0 rgb(var(--light) / 0.48),
+    inset 0 15px 44px -40px var(--signal);
+}
+.board .focus[data-risk="true"] {
+  background-color: #141615;
+}
+.board .focus[data-risk="true"] .wave {
+  filter: sepia(1) saturate(2.4) hue-rotate(326deg);
+}
+.object > button::before,
+.object > button::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  left: 50%;
+  top: 73%;
+  width: 78%;
+  height: 27%;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  border: 1px solid rgb(var(--light) / 0.45);
+  box-shadow:
+    inset 0 0 22px rgb(var(--light) / 0.17),
+    0 0 30px rgb(var(--light) / 0.13);
+}
+.object > button::after {
+  width: 93%;
+  height: 34%;
+  opacity: 0.4;
+}
+.stack {
+  filter: drop-shadow(0 10px 12px #020e0eaa)
+    drop-shadow(0 0 20px rgb(var(--light) / 0.19));
+}
+.label,
+.board .label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  color: var(--signal);
+  font-weight: 550;
+  letter-spacing: 0.08em;
+}
+.label b {
+  padding: 3px 9px;
+  border-radius: 6px;
+  border: 1px solid rgb(var(--light) / 0.32);
+  background: rgb(var(--light) / 0.1);
+  box-shadow: 0 2px 20px -8px rgb(var(--light) / 0.3);
+  font-size: 13px;
+}
+.list button[aria-pressed="true"] {
+  background: linear-gradient(
+    115deg,
+    rgb(var(--light) / 0.18),
+    rgb(var(--light) / 0.035)
+  );
+  box-shadow:
+    inset 2px 0 var(--signal),
+    inset 0 1px rgb(var(--light) / 0.2);
+}
+.list button > span:first-child {
+  color: var(--signal);
+}
+.list button em,
+.board .list button em[data-late="true"] {
+  color: var(--signal);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+.list em::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  background: var(--signal);
+  border-radius: 50%;
+  box-shadow: 0 0 11px var(--signal);
+}
+.list button[data-risk="true"] em::before {
+  border-radius: 1px;
+  transform: rotate(45deg);
+}
+.facts {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  position: relative;
+}
+.facts button {
+  align-content: start;
+  gap: 6px;
+}
+.facts strong {
+  font-size: clamp(20px, 2.1vw, 38px);
+  letter-spacing: -0.05em;
+  line-height: 1.08;
+  overflow-wrap: anywhere;
+}
+.facts button:first-child strong {
+  color: var(--signal);
+}
+.facts button[data-loss] strong {
+  color: #a1f7d4;
+  text-shadow: 0 0 20px #3fffb344;
+}
+.facts button[data-loss="true"] strong,
+.facts small[data-late="true"] {
+  color: #ffac91;
+  text-shadow: 0 0 20px #ff895944;
+}
+.portfolio.portfolio .facts {
+  border-block: 1px solid #d5fff322;
+}
+.portfolio.portfolio .row {
+  justify-content: flex-start;
+  gap: 20px;
+}
+@media (max-width: 700px) {
+  .facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .facts button:first-child {
+    grid-column: 1/-1;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .facts button:first-child small {
+    flex-basis: 100%;
+  }
+  .facts button:nth-child(2) {
+    border: none;
+    padding-left: 0;
+  }
+  .facts strong {
+    font-size: clamp(17px, 4.9vw, 24px);
+  }
+  .facts button {
+    gap: 4px;
+  }
+  .facts small {
+    font-size: 11px;
+  }
+  .label,
+  .board .label {
+    gap: 5px;
+  }
+  .label b {
+    font-size: 11px;
+    padding: 2px 6px;
+  }
+  .portfolio.portfolio .row {
+    gap: 9px;
+  }
+}
+@media (max-width: 420px) {
+  .portfolio .path {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .board .copy small {
+    grid-column: 1/-1;
+  }
+  .board .object {
+    grid-row: 1/3;
+  }
+}
