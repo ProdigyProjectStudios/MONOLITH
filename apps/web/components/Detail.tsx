@@ -1,3 +1,4 @@
+import { commerce } from "../lib/domains";
 import {
   ChevronRight,
   FlaskConical,
@@ -77,6 +78,7 @@ export function Evidence({
   );
 }
 export function Detail({
+  initialTab = "Finding",
   r,
   s,
   close,
@@ -85,6 +87,7 @@ export function Detail({
   blueprint,
   investigate,
 }: {
+  initialTab?: string;
   r: Rec;
   s: State;
   close: () => void;
@@ -93,7 +96,7 @@ export function Detail({
   blueprint: () => void;
   investigate: () => void;
 }) {
-  const [tab, setTab] = useState("Finding"),
+  const [tab, setTab] = useState(initialTab),
     [coverage, setCoverage] = useState(50),
     [reduction, setReduction] = useState(25);
   const last = s.audit.find(
@@ -115,7 +118,7 @@ export function Detail({
         className={
           "drawer " +
           work.drawer +
-          (tab === "Scenario" && r.id === "refund" ? " scenario-wide" : "")
+          (tab === "Scenario" && commerce.investigates(r) ? " scenario-wide" : "")
         }
       >
         <div className="drawer-top">
@@ -134,7 +137,7 @@ export function Detail({
         </div>
         <h2>{r.title}</h2>
         <p className="lede">{r.action}.</p>
-        {r.id === "refund" && (
+        {commerce.investigates(r) && (
           <div className="detail-investigate">
             <button
               className="btn primary"
@@ -211,7 +214,7 @@ export function Detail({
               <Evidence key={id} id={id} s={s} />
             ))}
           </div>
-        ) : r.id === "refund" ? (
+        ) : commerce.investigates(r) ? (
           <ScenarioLab s={s} />
         ) : (
           <div className="detail-section">

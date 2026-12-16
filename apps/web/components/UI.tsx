@@ -18,6 +18,8 @@ import {
 import { type Page, type Rec } from "../lib/types";
 export const menu: { page: Page; icon: LucideIcon }[] = [
   { page: "Overview", icon: LayoutDashboard },
+  { page: "Executive intelligence", icon: Layers3 },
+  { page: "Agency operations", icon: Workflow },
   { page: "Business map", icon: Orbit },
   { page: "Process explorer", icon: GitFork },
   { page: "Opportunities", icon: ScanLine },

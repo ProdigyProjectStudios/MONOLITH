@@ -29,6 +29,7 @@ PERMISSIONS = {
 }
 # New protected routes require a declared capability. POST by itself does not imply mutation.
 ROUTES = {
+    "models:run": {"POST": ["agency/suggestion"]},
     "workspace:read": {
         "GET": [
             "workspace",

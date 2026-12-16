@@ -38,7 +38,8 @@ import {
   type CSSProperties,
 } from "react";
 import type { InvestigationRun, RunEvent } from "../lib/investigations";
-import type { EventRow, State } from "../lib/types";
+import { observedWaits, type ObservedInterval as RefundInterval } from "../lib/domains";
+import type { State } from "../lib/types";
 import { Evidence } from "./Detail";
 import {
   ArchitectureReview,
@@ -151,39 +152,6 @@ function recordIds(value: unknown): string[] {
   return Array.isArray(value)
     ? value.filter((item): item is string => typeof item === "string")
     : [];
-}
-
-type RefundInterval = { hours: number; from: EventRow; to: EventRow };
-
-function observedWaits(events: EventRow[], scopedCases: string[]) {
-  const scope = new Set(scopedCases);
-  const groups = new Map<string, EventRow[]>();
-  for (const event of events) {
-    if (!scope.has(event.case)) continue;
-    if (!groups.has(event.case)) groups.set(event.case, []);
-    groups.get(event.case)!.push(event);
-  }
-  const waits: RefundInterval[] = [];
-  for (const group of groups.values()) {
-    group.sort(
-      (a, b) =>
-        a.timestamp.localeCompare(b.timestamp) || a.id.localeCompare(b.id),
-    );
-    group.forEach((row, i) => {
-      if (
-        i &&
-        group[i - 1].activity.toLowerCase() === "invoice rekeyed" &&
-        row.activity.toLowerCase() === "refund authorised"
-      ) {
-        const from = group[i - 1];
-        const hours =
-          (Date.parse(row.timestamp) - Date.parse(from.timestamp)) / 3_600_000;
-        if (Number.isFinite(hours) && hours >= 0)
-          waits.push({ hours, from, to: row });
-      }
-    });
-  }
-  return waits.sort((a, b) => a.hours - b.hours);
 }
 
 function WaitDistribution({

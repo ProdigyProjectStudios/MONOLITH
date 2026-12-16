@@ -1,0 +1,8 @@
+# Executive Intelligence and Agency Operations
+
+1. Preserve the v9.6 workspace and routes, Northstar, imported data, motion, topology, Studio and its optional model path. Add native navigation, search and domain-aware drilldowns.
+2. Connect throughput, cycle trends, evidenced waiting and active effort, deadline risk, team capacity, financial exposure and automation receipts to source records and simulations. Rank interventions. Separate observations, forecasts and realised impact. Surface missing inputs.
+3. Switch to a fictional multi-project agency portfolio. Reconstruct the seven-page law firm launch from a transcript, brand assets, requests and records. Explain owner, handoffs, critical path, approval delays, assumptions and baseline versus feasible dates. Model rates, staffing, review windows, concurrency and failures without monetising idle time.
+4. Deliver a zero-key guided run. Generate editable scope, positioning, sitemap, SEO, page copy, creative and development briefs, owned tasks, schedule, client review, QA, revision terms, change cost and launch checks. Support an optional existing model path where compatible.
+5. Apply dependency readiness, parallelism, deduplication, traceable approvals, rejection, edits, retry, durable receipts and reload. Recalculate delivery after changes and preserve independent versions. Keep scope, cost, communications and launch under human control. Simulate Gmail, Drive and Asana locally.
+6. Provide a resettable 90-second walkthrough. Exercise calculations, gates, retries, tenant isolation, regressions, production build and responsive browser views. Keep development rules, progress, handover, changed files, commands and limitations current.

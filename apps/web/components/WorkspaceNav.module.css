@@ -643,7 +643,7 @@
 @media (pointer: coarse) {
   .dock { --hit: 48px; --pin-hit: 44px; }
 }
-@media (max-width: 1080px) {
+@media (max-width: 1210px) {
   .search span,
   .search kbd {
     display: none;
@@ -654,7 +654,7 @@
     justify-content: center;
   }
 }
-@media (max-width: 900px) {
+@media (max-width: 1010px) {
   .links,
   .divider {
     display: none;

@@ -412,3 +412,33 @@ def test_named_oauth_initiator_is_rechecked_and_attributed(client, monkeypatch):
     entries = {r["action"]: r for r in store.history("northstar")}
     assert entries["HubSpot account connected"]["actor"] == "qa-admin"
     assert entries["HubSpot authorisation requested"]["actor"] == "qa-admin"
+
+
+def test_agency_drafting_requires_permission_opt_in_and_loopback(client, monkeypatch):
+    from agents import Runner
+    from monolith import agency_model
+    from types import SimpleNamespace
+
+    path = "/api/agency/suggestion"
+    data = {"output": "position", "discovery": "Fictional practice", "brand": "Calm"}
+    for role in ("viewer", "analyst", "approver"):
+        assert client.post(path, headers=as_role(role), json=data).status_code == 403
+    admin = as_role("admin")
+    assert client.post(path, headers=admin, json=data).status_code == 409
+    monkeypatch.setenv("OPENAI_API_KEY", "local-test-placeholder")
+    monkeypatch.setenv("MONOLITH_MODEL_CALLS_ENABLED", "1")
+    monkeypatch.setenv("MONOLITH_AGENCY_LOCAL_MODEL", "1")
+    monkeypatch.setenv("OPENAI_BASE_URL", "https://api.openai.com/v1")
+    assert not agency_model.available()
+    monkeypatch.setenv("OPENAI_BASE_URL", "http://127.0.0.1:9922/v1")
+
+    async def fake(agent, prompt, **kwargs):
+        assert json.loads(prompt) == data
+        assert not agent.tools and kwargs["max_turns"] == 1
+        assert kwargs["run_config"].tracing_disabled
+        return SimpleNamespace(final_output="Draft for review")
+
+    monkeypatch.setattr(Runner, "run", fake)
+    assert client.get("/api/workspace", headers=admin).json()["agency_model"]
+    assert client.post(path, headers=admin, json=data).json()["text"] == "Draft for review"
+    assert client.post(path, headers=admin, json={**data, "output": "launch"}).status_code == 422

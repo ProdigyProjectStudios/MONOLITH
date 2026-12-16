@@ -1,4 +1,5 @@
 "use client";
+import { commerce } from "../lib/domains";
 import {
   CalendarDays,
   Check,
@@ -18,6 +19,7 @@ import { AnimatePresence, MotionPanel, WorkspaceStage } from "./WorkspaceMotion"
 import { useCallback, useEffect, useRef, useState } from "react";
 import * as api from "../lib/client";
 import { type Page, pages, type Rec, type State } from "../lib/types";
+import { Executive, Agency } from "./Executive";
 import { Detail } from "./Detail";
 import HandoffAtlas from "./HandoffAtlas";
 import { Overview, OverviewBackdrop } from "./Overview";
@@ -35,6 +37,8 @@ import BlueprintDossier from "./BlueprintDossier";
 import Processes from "./ProcessExplorer";
 import { Agents, Blueprint, MapView, Opportunities, Sources } from "./Workspaces";
 const workAtmospheres = {
+  "Executive intelligence": "monitor",
+  "Agency operations": "blueprint",
   Opportunities: "opportunities",
   "Technical blueprint": "blueprint",
   "Continuous intelligence": "monitor",
@@ -42,6 +46,14 @@ const workAtmospheres = {
   "Data sources": "sources",
 } as const;
 const copy: Record<Page, [string, string]> = {
+  "Executive intelligence": [
+    "Executive intelligence",
+    "Trace performance to its evidence and compare the next intervention.",
+  ],
+  "Agency operations": [
+    "Agency operations",
+    "Review delivery risk, test a schedule and prepare a launch for human approval.",
+  ],
   Overview: [
     "Intelligence overview",
     "Operational signals, process patterns and evidence-backed opportunities.",
@@ -96,7 +108,7 @@ export default function Workspace() {
     [err, setErr] = useState(""),
     [busy, setBusy] = useState(""),
     [notice, setNotice] = useState(""),
-    [drawer, setDrawer] = useState<Rec | null>(null),
+    [drawer, setDrawer] = useState<(Rec & {initialTab?: string}) | null>(null),
     [search, setSearch] = useState(false),
     [query, setQuery] = useState(""),
     [system, setSystem] = useState(""),
@@ -286,7 +298,8 @@ export default function Workspace() {
     setSearch(true);
     setDrawer(null);
   };
-  const org = s && s.tenant !== "northstar" ? s.tenant : "Northstar Commerce";
+  const agency = page === "Agency operations";
+  const org = agency ? "Studio Meridian" : s && s.tenant !== "northstar" ? s.tenant : "Northstar Commerce";
   const sources = s?.data.sources ?? [];
   const datasetLabel = !sources.length
     ? "No sources"
@@ -307,9 +320,9 @@ export default function Workspace() {
         <TopBar
           page={page}
           navigate={navigate}
-          recs={s?.report.recommendations ?? []}
+          recs={agency ? [] : s?.report.recommendations ?? []}
           openRec={(r) => { setSearch(false); setDrawer(r); }}
-          datasetLabel={s ? datasetLabel : undefined}
+          datasetLabel={agency ? "Synthetic portfolio" : s ? datasetLabel : undefined}
           org={org}
           openSearch={openSearch}
         />
@@ -323,7 +336,7 @@ export default function Workspace() {
                   <i aria-hidden="true">/</i>
                   <b aria-current="page">{page}</b>
                 </nav>
-                {s?.report.asof && <div className="eyebrow report-stamp">
+                {!agency && s?.report.asof && <div className="eyebrow report-stamp">
                   <span className="stamp-line" aria-hidden="true" />
                   Evidence through <time dateTime={s.report.asof}>{s.report.asof.slice(0, 10)}</time>
                 </div>}
@@ -356,7 +369,7 @@ export default function Workspace() {
                     investigation.busy ||
                     (!investigation.run && !api.can(s,"investigations:run")) ||
                     (!investigation.run &&
-                      !s.report.recommendations.some((r) => r.id === "refund"))
+                      !s.report.recommendations.some((r) => commerce.investigates(r)))
                   }
                 >
                   <Clapperboard size={15} />
@@ -365,7 +378,7 @@ export default function Workspace() {
               </div>
             )}
             {s &&
-              page !== "Intelligence studio" &&
+              !agency && page !== "Intelligence studio" &&
               page !== "Continuous intelligence" && (
                 <div className="head-actions">
                   <div className="range-wrap">
@@ -483,7 +496,13 @@ export default function Workspace() {
           )}
           {s && (
             <WorkspaceStage key={page} motionKey={page === "Business map" ? mapMode : undefined}>
-              {page === "Overview" ? (
+              {agency ? (
+                <Agency key={JSON.stringify([s.tenant,s.identity?.actor])} s={s} navigate={navigate} />
+              ) : page === "Executive intelligence" ? (
+                <Executive s={s} runs={investigation.runs} navigate={navigate} open={(rec,initialTab)=>setDrawer({...rec,initialTab})}
+                  inspect={name=>{setSystem(name);navigate("Business map","topology")}}
+                  map={mode=>navigate("Business map",mode)} />
+              ) : page === "Overview" ? (
                 <Overview
                   events={s.data.events}
                   sources={s.data.sources}
@@ -645,9 +664,9 @@ export default function Workspace() {
             <footer className="page-foot">
               <div>
                 <FlaskConical size={13} />
-                {datasetLabel}
+                {agency ? "Synthetic portfolio" : datasetLabel}
                 <i> / </i>
-                {s.report.engine === "Deterministic"
+                {agency ? "Local sandbox" : s.report.engine === "Deterministic"
                   ? (api.server ? "Core Intelligence API" : "Core Intelligence Engine")
                   : "OpenAI Agents SDK"}
               </div>
@@ -673,6 +692,7 @@ export default function Workspace() {
         {drawer && s && (
           <Detail
             key={drawer.id}
+            initialTab={drawer.initialTab}
             r={drawer}
             s={s}
             close={() => setDrawer(null)}
@@ -740,7 +760,7 @@ export default function Workspace() {
                       <small>View</small>
                     </button>
                   ))}
-                {s?.report.recommendations
+                {!agency && s?.report.recommendations
                   .filter((r) =>
                     r.title.toLowerCase().includes(query.toLowerCase()),
                   )

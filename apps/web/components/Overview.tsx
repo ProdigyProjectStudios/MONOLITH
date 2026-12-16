@@ -1,3 +1,4 @@
+import { commerce, describeSignal } from "../lib/domains";
 import {
   Activity,
   ArrowUpRight,
@@ -152,39 +153,6 @@ export function Register({
   );
 }
 
-function describeSignal(rec: Rec) {
-  switch (rec.id) {
-    case "refund":
-      return {
-        label: "Bottleneck",
-        title: "Refund approval delays",
-        measure: rec.hours + "h median approval interval",
-        tone: "copper",
-      };
-    case "entry":
-      return {
-        label: "Repeated work",
-        title: "Duplicate data entry",
-        measure: rec.cases + " cases with manual re-entry",
-        tone: "ice",
-      };
-    case "review":
-      return {
-        label: "Human boundary",
-        title: "Dispute review boundary",
-        measure: rec.cases + " cases with human review",
-        tone: "violet",
-      };
-    default:
-      return {
-        label: rec.kind === "Human-led" ? "Human boundary" : "Opportunity",
-        title: rec.title,
-        measure: rec.cases + " matched cases",
-        tone: "mint",
-      };
-  }
-}
-
 /** The finding card's particles flow rather than merely shimmering in place. */
 function FocusStream() {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -276,11 +244,11 @@ export function Overview({
   const feed = useMemo(
     () =>
       [
-        ...["refund", "entry", "review"].flatMap((id) =>
+        ...commerce.feed.flatMap((id) =>
           r.recommendations.filter((rec) => rec.id === id),
         ),
         ...r.recommendations.filter(
-          (rec) => !["refund", "entry", "review"].includes(rec.id),
+          (rec) => !commerce.feed.includes(rec.id),
         ),
       ].slice(0, 3),
     [r.recommendations],
@@ -332,7 +300,7 @@ export function Overview({
           <div className={styles.signalGrid}>
             {feed.map((rec) => {
               const signal = describeSignal(rec);
-              const refund = rec.id === "refund";
+              const refund = commerce.investigates(rec);
               const focused = rec === primary;
               return (
                 <article key={rec.id} className={styles.signalCard} data-tone={signal.tone} data-focused={focused || undefined}>
@@ -465,6 +433,20 @@ export function Overview({
         </footer>
       </section>
 
+      <MetricStrip metrics={metrics} series={r.cases ? r.series : []} />
+
+      <div className={styles.registerRow}>
+        <Register recs={r.recommendations} open={open} variant="overview" />
+      </div>
+    </div>
+  );
+}
+
+export function MetricStrip({metrics,series=[]}:{
+  metrics:{name:string;value:string;unit?:string;note:string;color:string;icon:typeof Activity}[];
+  series?:number[][];
+}) {
+  return (
       <section className={styles.metrics} aria-label="Operational metrics" data-playing={true}>
         {metrics.map((m, i) => (
           <div
@@ -483,16 +465,12 @@ export function Overview({
               </strong>
               <span className={styles.metricNote}>{m.note}</span>
             </div>
-            {r.cases > 0 && r.series[i]?.length > 1 && (
-              <Spark values={r.series[i]} color={m.color} id={"spark" + i} metric={m.name} />
+            {series[i]?.length > 1 && (
+              <Spark values={series[i]} color={m.color} id={"spark" + i} metric={m.name} />
             )}
           </div>
         ))}
       </section>
 
-      <div className={styles.registerRow}>
-        <Register recs={r.recommendations} open={open} variant="overview" />
-      </div>
-    </div>
   );
 }

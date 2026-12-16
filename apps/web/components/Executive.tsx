@@ -1,0 +1,461 @@
+"use client";
+import { useRef, useState } from "react";
+import {
+  Activity,
+  ArrowRight,
+  BriefcaseBusiness,
+  Clapperboard,
+  Clock3,
+  Gauge,
+  Layers3,
+  Timer,
+  Users,
+  Wallet,
+} from "lucide-react";
+import type { Page, Rec, State } from "../lib/types";
+import type { InvestigationRun } from "../lib/investigations";
+import { discover, evidenceState, workspaceSignals } from "../lib/portfolio";
+import {
+  forecast,
+  graph,
+  teamSummary,
+  type Command,
+  type Run,
+} from "../lib/agency";
+import { commit, portfolio } from "../lib/agencyStore";
+import { LaunchField, OperationsField } from "./ExecutiveField";
+import { MetricStrip } from "./Overview";
+import { Kicker, number } from "./UI";
+import { WorkspaceStage } from "./WorkspaceMotion";
+import BlueprintSequence from "./BlueprintSequence";
+import HandoffAtlas from "./HandoffAtlas";
+import SystemTopology from "./SystemTopology";
+import { Delivery, RunDesk, Trace } from "./AgencyRun";
+import { AgencyGuide } from "./AgencyGuide";
+import skin from "./Overview.module.css";
+import css from "./Executive.module.css";
+
+type Common = { s: State; navigate: (p: Page) => void };
+const money = (n: number) => "£" + number(n);
+const risk = (late: number) =>
+  late > 0 ? late + "d late" : late === 0 ? "No buffer" : -late + "d spare";
+
+export function Executive({
+  s,
+  navigate,
+  open,
+  map,
+  runs,
+  inspect,
+}: Common & {
+  inspect: (system: string) => void;
+  open: (r: Rec, tab?: "Evidence" | "Scenario") => void;
+  map: (mode: "atlas" | "twin" | "topology") => void;
+  runs: InvestigationRun[];
+}) {
+  const r = s.report,
+    signals = workspaceSignals(s, runs);
+  const { trend, actions, finished, completed, verified } = signals;
+  const recent = trend.slice(6).reduce((a, b) => a + b, 0),
+    prior = trend.slice(0, 6).reduce((a, b) => a + b, 0);
+  return (
+    <div className={skin.fieldTheme + " " + css.page}>
+      <div className={css.bar}>
+        <Kicker>
+          Measured · {r.days} days · {s.tenant}
+        </Kicker>
+        <button
+          className="btn primary"
+          onClick={() => navigate("Agency operations")}
+        >
+          <BriefcaseBusiness size={15} /> Agency portfolio{" "}
+          <ArrowRight size={15} />
+        </button>
+      </div>
+      <OperationsField s={s} actions={actions} open={open} inspect={inspect} />
+      <div>
+        <MetricStrip
+          series={r.cases ? [trend, r.series[3]] : []}
+          metrics={[
+            {
+              name: "Throughput",
+              value: number(r.cases),
+              note: "Case endpoints · " + prior + " → " + recent,
+              color: "#75e3c2",
+              icon: Activity,
+            },
+            {
+              name: "Median cycle",
+              value: r.cases ? number(r.cycle) : "—",
+              unit: "h",
+              note: "First to last record",
+              color: "#87d2ea",
+              icon: Clock3,
+            },
+            {
+              name: "Studio completions",
+              value: finished ? completed + "/" + finished : "—",
+              note: finished
+                ? verified + " verified · saved runs"
+                : "No finished runs",
+              color: "#c8b5f4",
+              icon: Gauge,
+            },
+            {
+              name: "Recommended actions",
+              value: String(actions.length),
+              note: r.auto + " automation candidates",
+              color: "#f0b27e",
+              icon: Layers3,
+            },
+          ]}
+        />
+      </div>
+      <div>
+        <aside className={css.surface}>
+          <Kicker>Evidence boundaries</Kicker>
+          <h2>What changed</h2>
+          <p>
+            Case endpoints moved from {prior} to {recent} across equal halves of
+            this window. The last event is a proxy for completion. Cycle time
+            includes unclassified gaps.
+          </p>
+          <div className={css.buttons}>
+            <button
+              className="btn"
+              onClick={() => navigate("Continuous intelligence")}
+            >
+              Continuous
+            </button>
+            <button className="btn" onClick={() => map("twin")}>
+              Operational twin
+            </button>
+            <button className="btn" onClick={() => map("atlas")}>
+              Handoffs
+            </button>
+            <button className="btn" onClick={() => map("topology")}>
+              Topology
+            </button>
+          </div>
+          <h3>Projected impact</h3>
+          <p>
+            Simulate each intervention above.{" "}
+            {signals.scenario
+              ? "Studio compares routing designs on matched cases."
+              : ""}{" "}
+            Staffing, active work logs, budgets and due dates are unavailable
+            for this report.
+          </p>
+          <div className={css.buttons}>
+            <button
+              className="btn"
+              onClick={() => navigate("Intelligence studio")}
+            >
+              Studio history
+            </button>
+            <button
+              className="btn"
+              onClick={() => navigate("Technical blueprint")}
+            >
+              Blueprint
+            </button>
+          </div>
+          <h3>Realised impact</h3>
+          <p>Unknown. No linked post-rollout outcomes or payroll evidence.</p>
+        </aside>
+      </div>
+    </div>
+  );
+}
+
+const views = [
+  "Portfolio",
+  "Evidence",
+  "Simulation",
+  "Execution",
+  "History",
+] as const;
+type View = (typeof views)[number];
+export function Agency({ s, navigate }: Common) {
+  const [runs, setRuns] = useState<Run[]>(() => {
+    try {
+      return portfolio(s);
+    } catch {
+      return [];
+    }
+  });
+  const [selected, select] = useState(runs[0]?.project.id);
+  const [view, setView] = useState<View>("Portfolio"),
+    [error, setError] = useState(""),
+    [busy, setBusy] = useState(false);
+  const [guide, setGuide] = useState(false);
+  const tabs = useRef<HTMLDivElement>(null);
+  if (!runs.length)
+    return (
+      <p role="alert">
+        Cannot read the local agency ledger. Check browser storage and reload.
+      </p>
+    );
+  const run = runs.find((r) => r.project.id === selected)!;
+  const p = run.project,
+    d = discover(p),
+    plan = forecast(run);
+  async function send(cmd: Command | "reset") {
+    setError("");
+    setBusy(true);
+    try {
+      const next = await commit(s, run, cmd);
+      setRuns((all) =>
+        all.map((item) => (item.project.id === selected ? next : item)),
+      );
+      return next;
+    } catch (e) {
+      setError(String(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+  function show(next: View) {
+    setView(next);
+    setError("");
+    if (
+      !guide &&
+      tabs.current &&
+      tabs.current.getBoundingClientRect().top < 60
+    ) {
+      tabs.current.scrollIntoView({ block: "start" });
+    }
+  }
+  const team = teamSummary(runs);
+  const ranked = runs
+    .map((item) => ({ item, plan: forecast(item) }))
+    .sort(
+      (a, b) => b.plan.late - a.plan.late || b.plan.exposure - a.plan.exposure,
+    );
+  const failures = run.log.filter((e) => e.event === "Failed").length,
+    generated = run.log.filter((e) => e.event === "Generated").length;
+  return (
+    <div className={skin.fieldTheme + " " + css.page}>
+      <div className={css.bar}>
+        <div className={css.buttons}>
+          <button
+            className="btn"
+            onClick={() => navigate("Executive intelligence")}
+          >
+            ← Workspace metrics
+          </button>
+          <select
+            className="btn"
+            aria-label="Agency project"
+            value={selected}
+            onChange={(e) => {
+              select(e.target.value);
+              setError("");
+            }}
+          >
+            {runs.map((r) => (
+              <option key={r.project.id} value={r.project.id}>
+                {r.project.client}
+              </option>
+            ))}
+          </select>
+        </div>
+        <button className="btn tour-launch" onClick={() => setGuide(true)}>
+          <Clapperboard size={15} />
+          90-second walkthrough
+        </button>
+      </div>
+      {guide && (
+        <AgencyGuide run={run} close={() => setGuide(false)} visit={show} />
+      )}
+      <div
+        ref={tabs}
+        className={css.tabs}
+        role="group"
+        aria-label="Delivery views"
+      >
+        {views.map((v) => (
+          <button key={v} aria-pressed={view === v} onClick={() => show(v)}>
+            {v}
+          </button>
+        ))}
+      </div>
+      {error && (
+        <p role="alert" className="error">
+          {error}
+        </p>
+      )}
+      <WorkspaceStage motionKey={selected + view}>
+        <div className={css.page} key={selected + view}>
+          <div className={css.bar}>
+            <div>
+              <Kicker>
+                {d.owner} · {d.pages.length} pages · requested {p.requested}
+              </Kicker>
+              {view !== "Portfolio" && <h2>{p.client}</h2>}
+            </div>
+            <span
+              aria-live="polite"
+              className={css.forecast}
+              data-risk={plan.late >= 0}
+            >
+              Projected {plan.date} at {plan.finishTime} · {risk(plan.late)} ·{" "}
+              {plan.elapsed} work h · {money(plan.cost)}
+            </span>
+          </div>
+          {view === "Portfolio" ? (
+            <>
+              <LaunchField
+                run={run}
+                ranked={ranked}
+                choose={select}
+                evidence={() => show("Evidence")}
+                simulate={() => show("Simulation")}
+              />
+              <div>
+                <MetricStrip
+                  metrics={[
+                    {
+                      name: "Approval interval",
+                      value: d.wait === null ? "—" : String(d.wait),
+                      unit: "h",
+                      note: "Measured · brand sign-off",
+                      icon: Timer,
+                      color: "#87d2ea",
+                    },
+                    {
+                      name: "Week one",
+                      value: plan.weekOne + "/" + plan.capacity,
+                      unit: "h",
+                      note: "Projected · available staff",
+                      icon: Users,
+                      color: "#75e3c2",
+                    },
+                    {
+                      name: "Budget exposure",
+                      value: money(plan.exposure),
+                      note: "Above " + money(p.budget) + " · projected",
+                      icon: Wallet,
+                      color: "#f0b27e",
+                    },
+                    {
+                      name: "Draft generation",
+                      value:
+                        generated + failures
+                          ? generated + "/" + (generated + failures)
+                          : "—",
+                      note: failures + " failed attempts · local",
+                      icon: Activity,
+                      color: "#c8b5f4",
+                    },
+                  ]}
+                />
+              </div>
+              <div>
+                <aside className={css.surface}>
+                  <Kicker>
+                    {team.late} of {runs.length} late · {money(team.exposure)}{" "}
+                    portfolio exposure above individual budgets
+                  </Kicker>
+                  <h2>Critical path</h2>
+                  <BlueprintSequence
+                    nodes={plan.critical.map((id) => graph(p)[id].title)}
+                  />
+                  <p>
+                    {plan.active} h active · {plan.waiting} h total review
+                    windows, some overlapping. Staff are allocated to this
+                    project only.
+                  </p>
+
+                  <details>
+                    <summary>Week one across the portfolio</summary>
+                    <p>
+                      Independently scheduled work against 40 hours per named
+                      owner. Reconcile overbooking before committing dates.
+                    </p>
+                    {team.owners.map(([owner, h]) => (
+                      <div key={owner} className={css.bar}>
+                        <span>{owner}</span>
+                        <span className={css.forecast} data-risk={h > 40}>
+                          {h} / 40 h
+                        </span>
+                      </div>
+                    ))}
+                  </details>
+                  <h3>Realised impact</h3>
+                  <p>
+                    Unavailable. These are fictional projects with no live
+                    launches or billing records.
+                  </p>
+                </aside>
+              </div>
+            </>
+          ) : view === "Evidence" ? (
+            <AgencyEvidence run={run} next={() => show("Simulation")} />
+          ) : view === "Simulation" ? (
+            <Delivery
+              run={run}
+              send={send}
+              busy={busy}
+              next={() => show("Execution")}
+            />
+          ) : view === "Execution" ? (
+            <RunDesk
+              model={!!s.agency_model}
+              run={run}
+              send={send}
+              busy={busy}
+              history={() => show("History")}
+            />
+          ) : (
+            <Trace run={run} back={() => show("Execution")} />
+          )}
+        </div>
+      </WorkspaceStage>
+    </div>
+  );
+}
+
+function AgencyEvidence({ run, next }: { run: Run; next: () => void }) {
+  const [system, setSystem] = useState("");
+  const p = run.project,
+    d = discover(p),
+    state = evidenceState(p);
+  return (
+    <>
+      <div className={css.split}>
+        <section className={css.surface}>
+          <Kicker>Gmail · discovery.txt</Kicker>
+          <h2>Discovery transcript</h2>
+          <pre>{p.transcript}</pre>
+          <p>
+            Launch request · {p.requested} · budget {money(p.budget)}
+          </p>
+        </section>
+        <section className={css.surface}>
+          <Kicker>Drive · approved brand files</Kicker>
+          <pre>{d.brand}</pre>
+          <h3>Approval took {d.wait} hours</h3>
+          <p>
+            {p.id}-intake.csv · rows 4–5 · {p.records[3].timestamp} →{" "}
+            {p.records[4].timestamp}. Elapsed time only. No time sheets
+            supplied.
+          </p>
+          <button className="btn primary" onClick={next}>
+            Simulate delivery <ArrowRight size={14} />
+          </button>
+        </section>
+      </div>
+      {system ? (
+        <>
+          <button className="btn" onClick={() => setSystem("")}>
+            Back to handoffs
+          </button>
+          <SystemTopology s={state} selected={system} select={setSystem} />
+        </>
+      ) : (
+        <HandoffAtlas s={state} openSystem={setSystem} />
+      )}
+    </>
+  );
+}

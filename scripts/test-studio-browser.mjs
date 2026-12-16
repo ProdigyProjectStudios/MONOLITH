@@ -133,8 +133,8 @@ async function checkGuidedReplay(page, name, runId) {
     .click();
   const guide = page.getByRole("dialog", { name: "Guided investigation" });
   await guide.waitFor();
-  await guide.getByText("Deterministic run replay", { exact: true }).waitFor();
-  await guide.getByText("Synthetic events", { exact: true }).waitFor();
+  await guide.getByText("Core Engine replay", { exact: true }).waitFor();
+  await guide.getByText("Reference events", { exact: true }).waitFor();
   const navigation = guide.getByRole("navigation", { name: "Replay chapters" });
   assert.equal(await navigation.getByRole("button").count(), 6);
   const scrub = guide.getByRole("slider", { name: "Replay position" });
@@ -166,7 +166,7 @@ async function checkGuidedReplay(page, name, runId) {
   await provenance.locator("summary").click();
   await evidence.locator("details.evidence summary").first().click();
   const source = evidence.locator("details.evidence[open]");
-  await source.getByText(/\.csv · row \d+ · Synthetic/).waitFor();
+  await source.getByText(/\.csv · row \d+ · Reference/).waitFor();
   assert.match(await source.innerText(), /EV-[a-f0-9]+/);
   await checkWidth(page, name + " guided evidence");
   await page.screenshot({
@@ -272,7 +272,7 @@ async function checkFreshWalkthrough(browser) {
     const guide = page.getByRole("dialog", { name: "Guided investigation" });
     await guide.waitFor({ timeout: 60_000 });
     await guide
-      .getByText("Deterministic run replay", { exact: true })
+      .getByText("Core Engine replay", { exact: true })
       .waitFor();
     await guide
       .getByRole("button", { name: "Exit guided investigation" })
@@ -470,7 +470,7 @@ async function checkDevice(browser, name, viewport) {
     await findings.locator("details.evidence summary").first().click();
     await findings
       .locator("details.evidence[open]")
-      .getByText(/(CSV|PDF|Synthetic)/i)
+      .getByText(/(CSV|PDF|Reference)/i)
       .first()
       .waitFor();
     await page.getByRole("button", { name: /^Approaches \d+/ }).click();
@@ -547,7 +547,7 @@ async function checkDevice(browser, name, viewport) {
     await twin.locator("details.evidence summary").first().click();
     await twin
       .locator("details.evidence[open]")
-      .getByText(/Synthetic/i)
+      .getByText(/Reference/i)
       .first()
       .waitFor();
     await checkWidth(page, name + " digital twin");

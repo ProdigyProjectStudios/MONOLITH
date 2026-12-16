@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from starlette.concurrency import run_in_threadpool
 
-from . import store, telemetry
+from . import agency_model, store, telemetry
 from .access import AccessMiddleware, current_principal, require_capability, tenant
 from .continuous_api import continuous_router
 from .continuous_service import Scheduler, consistent_read
@@ -106,10 +106,22 @@ def workspace(t: str = Depends(tenant), include_data: bool = True):
         "revision": revision,
         "audit": store.history(t),
         "ai": "models:run" in current_principal().permissions and openai_configured(),
+        "agency_model": "models:run" in current_principal().permissions and agency_model.available(),
         "hubspot": connection_status(t)["can_sync"],
         "tenant": t,
         "identity": current_principal().public(),
     }
+
+
+@app.post("/api/agency/suggestion")
+async def agency_suggestion(req: agency_model.Suggestion, t: str = Depends(tenant)):
+    require_capability("models:run")
+    if not agency_model.available():
+        raise HTTPException(409, "Local agency drafting is disabled.")
+    try:
+        return await agency_model.suggest(req)
+    except Exception as exc:
+        raise HTTPException(502, "Local drafting failed. The saved version is unchanged.") from exc
 
 
 @app.get("/api/records")

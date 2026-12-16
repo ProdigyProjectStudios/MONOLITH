@@ -33,11 +33,13 @@ const dockSections: { page: Page; label: string; icon: LucideIcon }[] = [
 ];
 /** Remaining destinations sit in the slim top bar. */
 const barLinks: { page: Page; label: string; icon: LucideIcon }[] = [
+  { page: "Executive intelligence", label: "Executive", icon: Layers3 },
   { page: "Continuous intelligence", label: "Continuous", icon: Radio },
   { page: "Agent activity", label: "Agents", icon: Activity },
   { page: "Data sources", label: "Sources", icon: Database },
 ];
 const opportunityLinks: { page: Page; label: string; note: string; icon: LucideIcon }[] = [
+  { page: "Agency operations", label: "Agency operations", note: "Synthetic delivery portfolio", icon: GitFork },
   { page: "Opportunities", label: "Opportunity register", note: "Every measured opportunity", icon: ScanLine },
   { page: "Technical blueprint", label: "Technical blueprint", note: "Architectures and roadmaps", icon: Layers3 },
 ];

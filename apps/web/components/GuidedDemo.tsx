@@ -54,7 +54,7 @@ const chapterIcons = [
 ];
 const nameOf = (v: unknown) =>
   typeof v === "string" ? v.replaceAll("_", " ") : "";
-const timecode = (seconds: number) =>
+export const timecode = (seconds: number) =>
   Math.floor(seconds / 60) +
   ":" +
   String(Math.floor(seconds % 60)).padStart(2, "0");

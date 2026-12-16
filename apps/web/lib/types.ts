@@ -94,10 +94,13 @@ export type State = {
   report: Report;
   audit: Audit[];
   ai: boolean;
+  agency_model?: boolean;
   hubspot: boolean;
   tenant: string;
 };
 export const pages = [
+  "Executive intelligence",
+  "Agency operations",
   "Overview",
   "Business map",
   "Process explorer",
