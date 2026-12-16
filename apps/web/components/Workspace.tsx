@@ -19,6 +19,7 @@ import { AnimatePresence, MotionPanel, WorkspaceStage } from "./WorkspaceMotion"
 import { useCallback, useEffect, useRef, useState } from "react";
 import * as api from "../lib/client";
 import { type Page, pages, type Rec, type State } from "../lib/types";
+import { TeamWorkspace } from "./TeamWorkspace";
 import { Executive, Agency } from "./Executive";
 import { Detail } from "./Detail";
 import HandoffAtlas from "./HandoffAtlas";
@@ -298,8 +299,24 @@ export default function Workspace() {
     setSearch(true);
     setDrawer(null);
   };
+  const [shared, setShared] = useState(false);
+  useEffect(()=>{
+    const sync = () => setShared(new URL(location.href).searchParams.get("agency")==="team");
+    sync();
+    window.addEventListener("popstate", sync);
+    return ()=>window.removeEventListener("popstate", sync);
+  },[]);
+  const switchAgency = (team:boolean) => {
+    const url = new URL(location.href);
+    if(team) url.searchParams.set("agency","team");
+    else url.searchParams.delete("agency");
+    url.hash="agency-operations";
+    history.pushState(null,"",url);
+    setShared(team);
+    navigate("Agency operations");
+  };
   const agency = page === "Agency operations";
-  const org = agency ? "Studio Meridian" : s && s.tenant !== "northstar" ? s.tenant : "Northstar Commerce";
+  const org = agency ? shared ? s?.tenant || "Team workspace" : "Studio Meridian" : s && s.tenant !== "northstar" ? s.tenant : "Northstar Commerce";
   const sources = s?.data.sources ?? [];
   const datasetLabel = !sources.length
     ? "No sources"
@@ -322,7 +339,7 @@ export default function Workspace() {
           navigate={navigate}
           recs={agency ? [] : s?.report.recommendations ?? []}
           openRec={(r) => { setSearch(false); setDrawer(r); }}
-          datasetLabel={agency ? "Synthetic portfolio" : s ? datasetLabel : undefined}
+          datasetLabel={agency ? shared ? "Team workspace" : "Synthetic portfolio" : s ? datasetLabel : undefined}
           org={org}
           openSearch={openSearch}
         />
@@ -496,10 +513,12 @@ export default function Workspace() {
           )}
           {s && (
             <WorkspaceStage key={page} motionKey={page === "Business map" ? mapMode : undefined}>
-              {agency ? (
-                <Agency key={JSON.stringify([s.tenant,s.identity?.actor])} s={s} navigate={navigate} />
+              {agency && shared ? (
+                <TeamWorkspace sandbox={()=>switchAgency(false)} executive={()=>navigate("Executive intelligence")} />
+              ) : agency ? (
+                <Agency teamWorkspace={()=>switchAgency(true)} key={JSON.stringify([s.tenant,s.identity?.actor])} s={s} navigate={navigate} />
               ) : page === "Executive intelligence" ? (
-                <Executive s={s} runs={investigation.runs} navigate={navigate} open={(rec,initialTab)=>setDrawer({...rec,initialTab})}
+                <Executive openAgency={switchAgency} s={s} runs={investigation.runs} navigate={navigate} open={(rec,initialTab)=>setDrawer({...rec,initialTab})}
                   inspect={name=>{setSystem(name);navigate("Business map","topology")}}
                   map={mode=>navigate("Business map",mode)} />
               ) : page === "Overview" ? (
@@ -664,9 +683,9 @@ export default function Workspace() {
             <footer className="page-foot">
               <div>
                 <FlaskConical size={13} />
-                {agency ? "Synthetic portfolio" : datasetLabel}
+                {agency ? shared ? "Team workspace" : "Synthetic portfolio" : datasetLabel}
                 <i> / </i>
-                {agency ? "Local sandbox" : s.report.engine === "Deterministic"
+                {agency ? shared ? "Team workspace" : "Local sandbox" : s.report.engine === "Deterministic"
                   ? (api.server ? "Core Intelligence API" : "Core Intelligence Engine")
                   : "OpenAI Agents SDK"}
               </div>

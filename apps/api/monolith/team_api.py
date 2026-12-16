@@ -1,0 +1,536 @@
+"""Shared agency execution. Remote work never holds a database transaction."""
+
+import asyncio
+import base64
+import hashlib
+import io
+import json
+import time
+import uuid
+from datetime import UTC, date, datetime
+from typing import Literal
+from zipfile import ZIP_DEFLATED, ZipFile
+
+from fastapi import APIRouter, Depends, Form, HTTPException, Response, UploadFile
+from pydantic import Field
+
+from . import store
+from . import team_agents as agents
+from . import team_intake as intake
+from .access import require_capability, tenant
+from .team_planning import (
+    DEPARTMENTS,
+    STEPS,
+    Budget,
+    Capacity,
+    Strict,
+    commercial,
+    defaults,
+    schedule,
+)
+from .team_store import all_of, get, named, now, project, put, record
+
+router = APIRouter(prefix="/api/team")
+LEASE = 150
+
+
+def pool(c, t):
+    return get(
+        c,
+        t,
+        "capacity",
+        "current",
+        {"revision": 0, "people": {"Producer": 6, "Designer": 6}, "review_days": 1},
+    )
+
+
+def approved(p, key):
+    return p["nodes"][key]["state"] == "approved"
+
+
+def editable(p):
+    if approved(p, "launch"):
+        raise HTTPException(
+            409, "Release signed off. Start a new project for additional scope."
+        )
+
+
+def ready(c, t, p, k):
+    if (
+        k == "build"
+        and p["after"]
+        and not approved(project(c, t, p["after"]), "launch")
+    ):
+        return False
+    return all(approved(p, d) for d in STEPS[k][3])
+
+
+@router.get("")
+def workspace(t: str = Depends(tenant)):
+    who = named()
+    with store.engine.connect() as c:
+        projects = all_of(c, t, "project")
+        capacity = pool(c, t)
+        stamp = datetime.now(UTC)
+        for p in projects:
+            p["commercial"] = commercial(p, stamp)
+            for k, n in p["nodes"].items():
+                n["ready"] = ready(c, t, p, k)
+                n["expired"] = n.get("lease", float("inf")) < time.time()
+                n.pop("claim", None)
+    return {
+        "identity": who.public(),
+        "tenant": t,
+        "projects": projects,
+        "capacity": capacity,
+        "schedule": schedule(projects, capacity, stamp.date()),
+        "steps": STEPS,
+        "ai": who.role == "admin" and agents.model_available(),
+    }
+
+
+@router.post("/projects")
+def create(
+    files: list[UploadFile],
+    name: str = Form(max_length=100),
+    owner: str = Form(max_length=100),
+    pages: str = Form(max_length=1200),
+    deadline: date = Form(),  # noqa: B008
+    after: str = Form(""),
+    t: str = Depends(tenant),
+):
+    who = named()
+    labels = [x.strip() for x in pages.split(",")]
+    if (
+        not name.strip()
+        or not owner.strip()
+        or len(labels) > 20
+        or len(set(labels)) != len(labels)
+        or any(not x or len(x) > 80 for x in labels)
+        or any(not x.isprintable() for x in [name, owner, *labels])
+    ):
+        raise HTTPException(
+            422, "Provide a client, owner and up to 20 unique short page names."
+        )
+    items = intake.collect(files)
+    pid = uuid.uuid4().hex
+    p = {
+        "id": pid,
+        "name": name.strip(),
+        "owner": owner.strip(),
+        "deadline": deadline.isoformat(),
+        "after": after,
+        "pages": labels,
+        "revision": 0,
+        "history": [],
+        "sources": {},
+        "time": [],
+        "budget": defaults(len(labels)),
+        "nodes": {
+            k: {"state": "pending", "versions": [], "attempts": 0} for k in STEPS
+        },
+    }
+    with store.locked(t) as c:
+        if after:
+            project(c, t, after)
+        intake.save(c, t, p, "brief", items)
+        record(c, t, p, "Intake", f"{len(items)} documents · {who.actor}")
+    return {"id": pid}
+
+
+def finish(v, result, note=""):
+    v.update(decision=result, until=now(), reviewer=named().actor, note=note)
+
+
+def invalidate(p, root, include=True):
+    """Walk the topologically ordered graph once. In-flight claims become stale."""
+    affected = {root}
+    for k, (_, _, _, deps) in STEPS.items():
+        if affected.intersection(deps):
+            affected.add(k)
+        if k not in affected or (k == root and not include):
+            continue
+        node = p["nodes"][k]
+        if node["state"] == "review":
+            finish(node["versions"][-1], "superseded")
+        node.update(state="pending", claim=None, error="")
+        node.pop("lease", None)
+    return ", ".join(sorted(affected))
+
+
+@router.post("/projects/{pid}/sources")
+def sources(
+    pid: str,
+    files: list[UploadFile],
+    category: str = Form(),
+    revision: int = Form(),
+    t: str = Depends(tenant),
+):
+    named()
+    if category not in intake.SOURCES:
+        raise HTTPException(422, "Unknown material type")
+    items = intake.collect(files)
+    with store.locked(t) as c:
+        p = project(c, t, pid, revision)
+        editable(p)
+        intake.save(c, t, p, category, items)
+        record(
+            c,
+            t,
+            p,
+            "Source revised",
+            category + " → " + invalidate(p, intake.SOURCES[category]),
+        )
+
+
+@router.get("/projects/{pid}/files/{key}")
+def download(pid: str, key: str, t: str = Depends(tenant)):
+    named()
+    with store.engine.connect() as c:
+        item = get(c, t, "file", key)
+        if not item or item["project"] != pid:
+            raise HTTPException(404, "File unavailable")
+        return Response(
+            base64.b64decode(item["data"]),
+            media_type="application/octet-stream",
+            headers={
+                "Content-Disposition": "attachment",
+                "X-Content-Type-Options": "nosniff",
+            },
+        )
+
+
+def site_digest(documents):
+    return hashlib.sha256(json.dumps(documents, sort_keys=True).encode()).hexdigest()
+
+
+def saved_site(c, t, p):
+    build = p["nodes"]["build"]
+    if build["state"] not in ("review", "approved"):
+        raise HTTPException(409, "Produce a current build first.")
+    artifact = build["versions"][-1]
+    documents = get(c, t, "site", p["id"] + "/" + str(artifact["version"]))
+    if not documents or site_digest(documents) != artifact.get("sha256"):
+        raise HTTPException(
+            409, "The saved build is unavailable. Rebuild before release."
+        )
+    return documents
+
+
+@router.get("/projects/{pid}/site")
+def package(pid: str, revision: int, t: str = Depends(tenant)):
+    named()
+    with store.engine.connect() as c:
+        p = project(c, t, pid, revision)
+        documents = saved_site(c, t, p)
+    data = io.BytesIO()
+    with ZipFile(data, "w", ZIP_DEFLATED) as z:
+        for path, html in documents.items():
+            z.writestr(path, html)
+    return Response(
+        data.getvalue(),
+        media_type="application/zip",
+        headers={"Content-Disposition": "attachment"},
+    )
+
+
+class Run(Strict):
+    revision: int
+    provider: Literal["local", "agent"] = "local"
+    retry: str = ""
+
+
+def version(p, k, text, provider, report=None):
+    node = p["nodes"][k]
+    versions = node["versions"]
+    versions.append(
+        {
+            "text": text,
+            "version": len(versions) + 1,
+            "provider": provider,
+            "at": now(),
+            "actor": named().actor,
+            "qa": report,
+            "inputs": {d: len(p["nodes"][d]["versions"]) for d in STEPS[k][3]},
+            "sources": {
+                d: len(s) for d, s in p["sources"].items() if intake.SOURCES[d] == k
+            },
+        }
+    )
+    node.update(
+        state="blocked" if report and report["failures"] else "review", error=""
+    )
+    if node["state"] == "blocked":
+        finish(versions[-1], "QA failed")
+
+
+@router.post("/projects/{pid}/run")
+async def run(pid: str, req: Run, t: str = Depends(tenant)):
+    named()
+    if req.provider == "agent":
+        require_capability("models:run")
+        if not agents.model_available():
+            raise HTTPException(409, "Operator has disabled provider drafts.")
+    with store.locked(t) as c:
+        p = project(c, t, pid, req.revision)
+        editable(p)
+        jobs = {}
+        for k, node in p["nodes"].items():
+            expired = node["state"] == "running" and node["lease"] < time.time()
+            if req.retry:
+                if k != req.retry or (
+                    node["state"] not in ("failed", "blocked", "rejected")
+                    and not expired
+                ):
+                    continue
+            elif node["state"] != "pending":
+                continue
+            if not ready(c, t, p, k):
+                continue
+            claim = uuid.uuid4().hex
+            jobs[k] = claim
+            node.update(
+                state="running",
+                claim=claim,
+                lease=time.time() + LEASE,
+                attempts=node["attempts"] + 1,
+                error="",
+            )
+        if not jobs:
+            raise HTTPException(
+                409, "No ready work. Review dependencies or retry a failed step."
+            )
+        record(c, t, p, "Run started", req.provider + " · " + ", ".join(jobs))
+        if "qa" in jobs:
+            p["_documents"] = saved_site(c, t, p)
+
+    async def execute(k, claim):
+        provider = (
+            agents.AgentProvider()
+            if req.provider == "agent"
+            else agents.LocalProvider()
+        )
+        try:
+            if k == "build":
+                p["_documents"] = agents.site(p)
+            text, report = await agents.generate(p, k, provider)
+            error = ""
+        except Exception:  # noqa: BLE001 - prevent provider data escaping into the run log.
+            error = (
+                "Check Node, Chromium and the QA runner. Retry the check."
+                if k == "qa"
+                else "Generation failed. Check source format and provider configuration, then retry."
+            )
+        with store.locked(t) as c:
+            latest = project(c, t, pid)
+            node = latest["nodes"][k]
+            if node.get("claim") != claim:
+                return
+            node.pop("claim")
+            node.pop("lease")
+            if error:
+                node.update(state="failed", error=error)
+            else:
+                version(
+                    latest,
+                    k,
+                    text,
+                    req.provider if k in agents.INSTRUCTIONS else "system",
+                    report,
+                )
+                if k in ("build", "qa"):
+                    artifact = node["versions"][-1]
+                    artifact["sha256"] = site_digest(p["_documents"])
+                    if k == "build":
+                        put(
+                            c,
+                            t,
+                            "site",
+                            pid + "/" + str(artifact["version"]),
+                            p["_documents"],
+                        )
+                    artifact["text"] += "\nSite SHA-256 · " + artifact["sha256"]
+            record(c, t, latest, node["state"], f"{k} · attempt {node['attempts']}")
+
+    await asyncio.gather(*(execute(k, claim) for k, claim in jobs.items()))
+    return {"steps": list(jobs)}
+
+
+class Review(Strict):
+    revision: int
+    step: str
+    version: int
+    decision: Literal["approve", "reject"]
+    note: str = Field(default="", max_length=1000)
+    checks: list[str] = Field(default_factory=list)
+
+
+@router.post("/projects/{pid}/review")
+def review(pid: str, req: Review, t: str = Depends(tenant)):
+    named()
+    with store.locked(t) as c:
+        p = project(c, t, pid, req.revision)
+        node = p["nodes"].get(req.step)
+        if (
+            not node
+            or node["state"] != "review"
+            or len(node["versions"]) != req.version
+        ):
+            raise HTTPException(409, "Review the current draft version.")
+        v = node["versions"][-1]
+        if req.decision == "approve":
+            if req.step == "launch":
+                documents = saved_site(c, t, p)
+                if site_digest(documents) != p["nodes"]["qa"]["versions"][-1]["sha256"]:
+                    raise HTTPException(
+                        409, "The approved QA report belongs to a different build."
+                    )
+            if req.step == "launch" and set(req.checks) != {
+                "client",
+                "rights",
+                "technical",
+            }:
+                raise HTTPException(422, "Complete all release checks.")
+            node["state"] = "approved"
+            v["checks"] = req.checks
+        else:
+            if not req.note:
+                raise HTTPException(422, "Give the reviewer’s reason.")
+            node["state"] = "rejected"
+        finish(v, node["state"], req.note)
+        record(c, t, p, node["state"], f"{req.step} v{req.version} · {req.note}")
+
+
+class Edit(Strict):
+    revision: int
+    step: str
+    text: str = Field(min_length=1, max_length=16000)
+
+
+@router.post("/projects/{pid}/edit")
+def edit(pid: str, req: Edit, t: str = Depends(tenant)):
+    named()
+    with store.locked(t) as c:
+        p = project(c, t, pid, req.revision)
+        editable(p)
+        key = req.step
+        if key not in (*agents.INSTRUCTIONS, "review") or p["nodes"][key][
+            "state"
+        ] not in ("review", "approved", "rejected"):
+            raise HTTPException(409, "Only current text drafts can be edited.")
+        try:
+            text = agents.validate(p, key, req.text)
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from None
+        affected = invalidate(p, key)
+        version(p, key, text, "editor")
+        record(
+            c,
+            t,
+            p,
+            "Edited",
+            f"{key} v{len(p['nodes'][key]['versions'])} · affected {affected}",
+        )
+
+
+@router.post("/capacity")
+def update_capacity(req: Capacity, t: str = Depends(tenant)):
+    named()
+    if any(
+        not k.strip() or len(k) > 60 or not 1 <= v <= 12 for k, v in req.people.items()
+    ):
+        raise HTTPException(
+            422, "Provide a name and 1–12 hours per day for each person."
+        )
+    with store.locked(t) as c:
+        if pool(c, t)["revision"] != req.revision:
+            raise HTTPException(409, "Capacity changed. Review the new schedule.")
+        put(
+            c,
+            t,
+            "capacity",
+            "current",
+            {**req.model_dump(), "revision": req.revision + 1},
+        )
+        store.log(c, t, "Team capacity", f"Revision {req.revision + 1}")
+
+
+@router.post("/projects/{pid}/budget")
+def budget(pid: str, req: Budget, t: str = Depends(tenant)):
+    named()
+    if (
+        set(req.rates) != set(DEPARTMENTS)
+        or set(req.estimates) != set(STEPS)
+        or not set(req.baseline) <= set(DEPARTMENTS)
+        or any(
+            not 0 <= v <= 10000 for v in [*req.rates.values(), *req.baseline.values()]
+        )
+        or any(not 1 <= v <= 500 for v in req.estimates.values())
+    ):
+        raise HTTPException(
+            422, "Check department rates, baseline and active task hours."
+        )
+    with store.locked(t) as c:
+        p = project(c, t, pid, req.revision)
+        editable(p)
+        new = req.model_dump(exclude={"revision"})
+        if p["time"] and any(
+            new[k] != p["budget"].get(k)
+            for k in ("rates", "baseline", "reference", "baseline_cost")
+        ):
+            raise HTTPException(
+                409,
+                "Rates and comparison evidence are locked after the first time entry.",
+            )
+        if new == p["budget"]:
+            return
+        cost_change = any(
+            p["budget"][k] != new[k] for k in ("fee", "extras", "rates", "estimates")
+        )
+        p.setdefault("budgets", []).append(p["budget"])
+        p["budget"] = new
+        record(
+            c,
+            t,
+            p,
+            "Estimate revised",
+            invalidate(p, "cost") if cost_change else "Comparison evidence only",
+        )
+
+
+class TimeEntry(Strict):
+    revision: int
+    department: str
+    hours: float = Field(gt=0, le=24, multiple_of=0.01)
+    evidence: str = Field(min_length=1, max_length=250)
+
+
+@router.post("/projects/{pid}/hours")
+def hours(pid: str, req: TimeEntry, t: str = Depends(tenant)):
+    who = named()
+    with store.locked(t) as c:
+        p = project(c, t, pid, req.revision)
+        if p.get("closed") or req.department not in DEPARTMENTS:
+            raise HTTPException(409, "Select an active department.")
+        p["time"].append(dict(**req.model_dump(), actor=who.actor, at=now()))
+        record(c, t, p, "Active effort", f"{req.department} · {req.hours}h")
+
+
+class Close(Strict):
+    revision: int
+    revenue: float = Field(ge=0, le=1e9)
+    extras: float = Field(ge=0, le=1e8)
+    evidence: str = Field(min_length=1, max_length=250)
+
+
+@router.post("/projects/{pid}/close")
+def close(pid: str, req: Close, t: str = Depends(tenant)):
+    who = named()
+    with store.locked(t) as c:
+        p = project(c, t, pid, req.revision)
+        if not approved(p, "launch") or not p["time"] or p.get("closed"):
+            raise HTTPException(
+                409, "Reconcile time and approve launch before closing the ledger."
+            )
+        p["closed"] = dict(**req.model_dump(), actor=who.actor, at=now())
+        record(c, t, p, "Actuals reconciled")

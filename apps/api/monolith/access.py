@@ -32,6 +32,9 @@ ROUTES = {
     "models:run": {"POST": ["agency/suggestion"]},
     "workspace:read": {
         "GET": [
+            "team",
+            "team/projects/{pid}/site",
+            "team/projects/{pid}/files/{key}",
             "workspace",
             "records",
             "jobs/{id}",
@@ -68,14 +71,38 @@ ROUTES = {
             "investigations/{id}/repeat",
         ]
     },
-    "sources:write": {"POST": ["upload", "events", "continuous/fixtures/{wave}"]},
+    "sources:write": {
+        "POST": [
+            "team/projects",
+            "team/projects/{pid}/sources",
+            "team/projects/{pid}/run",
+            "team/projects/{pid}/edit",
+            "team/projects/{pid}/budget",
+            "team/projects/{pid}/hours",
+            "team/projects/{pid}/proposals",
+            "upload",
+            "events",
+            "continuous/fixtures/{wave}",
+        ]
+    },
     "monitor:manage": {
         "POST": ["continuous/refresh", "continuous/investigations/{id}/resume"]
     },
-    "decisions:approve": {"POST": ["review", "investigations/{id}/approve"]},
-    "connectors:manage": {
-        "GET": ["connectors/hubspot/status"],
+    "decisions:approve": {
         "POST": [
+            "team/projects/{pid}/review",
+            "team/projects/{pid}/close",
+            "team/projects/{pid}/proposals/{key}",
+            "review",
+            "investigations/{id}/approve",
+        ]
+    },
+    "connectors:manage": {
+        "GET": ["team/connections", "connectors/hubspot/status"],
+        "POST": [
+            "team/connections/{service}/start",
+            "team/connections/{service}/sync",
+            "team/connections/{service}/disconnect",
             "connectors/hubspot/oauth/start",
             "connectors/hubspot/sync",
             "connectors/hubspot/enable",
@@ -83,7 +110,7 @@ ROUTES = {
             "connectors/hubspot/revoke",
         ],
     },
-    "operations:manage": {"GET": ["runtime/readiness"]},
+    "operations:manage": {"POST": ["team/capacity"], "GET": ["runtime/readiness"]},
 }
 POLICIES = [
     (method, compile_path("/api/" + route)[0], permission)
@@ -92,6 +119,7 @@ POLICIES = [
     for route in paths
 ]
 PUBLIC = {
+    ("GET", "/api/team/oauth/callback"),
     ("GET", "/api/health"),
     ("GET", "/api/health/ready"),
     ("GET", "/api/connectors/hubspot/oauth/launch"),

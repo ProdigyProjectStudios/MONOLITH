@@ -10,7 +10,7 @@ import type { FieldLink, FieldSystem } from "./Topology";
 import atlas from "./HandoffAtlas.module.css";
 import css from "./Executive.module.css";
 
-function Field({
+export function Field({
   label,
   title,
   systems,

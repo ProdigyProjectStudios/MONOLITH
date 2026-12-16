@@ -1,6 +1,70 @@
 # Executive Intelligence and Agency Operations
 
-## Run the branch
+## Shared workspace and temporary preview
+
+The feature branch extends the existing Next export, FastAPI service, SQLAlchemy record store and role middleware. Use Executive intelligence → Team workspace for the shared path. **Agency portfolio** opens the original fictional rehearsal. Both run inside the v9.6 workspace.
+
+Use Node 24, Python 3.12 or 3.13, uv, npm and Chromium. Run from the repository root. Set CHROMIUM_PATH if Chromium is outside /usr/bin/chromium.
+
+```sh
+npm ci
+(cd apps/api && uv sync --frozen)
+npm run typecheck
+npm run build
+MONOLITH_TEAM_DEMO=1 DATABASE_URL=sqlite:///./team-demo.db apps/api/.venv/bin/python scripts/preview-team.py
+```
+
+In a second terminal, optionally run `apps/api/.venv/bin/python scripts/seed-team-demo.py` on an empty local demo. It creates three fictional projects and two initial drafts. No sign-offs or actual savings are seeded. The preview serves the static export with the same runtime flag as the existing production gateway. Open the root with the fragment `#executive-intelligence`. Use `?agency=team#agency-operations` for direct access. This helper is for temporary testing. Keep demo databases separate from authenticated data.
+
+### Named users
+
+Disable MONOLITH_TEAM_DEMO, set MONOLITH_ENV=production, set MONOLITH_SEED_DEMO=0 for an empty organisation, configure DATABASE_URL for a durable store and inject TENANT_IDENTITIES as JSON. Each tenant key maps distinct actor names to objects with a unique random token and a role. Never commit actual credentials. Use the existing workspace login. The bearer is kept for the tab session. The team API rejects legacy shared tokens.
+
+| Role | Authority |
+| --- | --- |
+| viewer | Read the tenant portfolio, evidence, versions and packages |
+| analyst | Upload, estimate, record time, run local steps, edit and propose |
+| approver | Review current drafts, authorise release, reconcile time and decide proposals |
+| admin | All of the above plus pool settings, accounts and enabled model calls |
+
+Any named role can read all projects within its tenant. Project-level secrecy requires separate tenants. A proposal author cannot authorise their own external action. A newer revision rejects stale edits. Other devices check for updates every 12 seconds and prompt before replacing an open form. Authenticated use requires HTTPS and secure secret injection. Provide encrypted database storage and backups for client files. Only connector secrets are encrypted inside the application.
+
+### End-to-end use
+
+1. **Intake** accepts up to six documents per set, 4 MiB each. Use readable PDF (60 pages maximum), DOCX, Markdown, plain text, CSV, JSON, SRT or VTT. Scanned documents need OCR first. Preserve originals and SHA-256 digests. Source sets contribute up to 6,000 characters apiece. **Evidence** lets you replace a brief, brand set, transcript or SEO research.
+2. **Schedule** uses the shared weekday pool. Administrators set people, daily hours and review windows. Deadlines prioritise work. The scheduler reserves active hours once, backfills gaps and prefers earliest finish then lighter load. It assumes generalists and no holidays. A project can require an earlier project's release before its build. A review consumes calendar capacity only. Dates are estimates.
+3. **Commercial value** starts with planning assumptions. Set fees, active hours by task, departmental labour rates, other delivery costs, comparative hours and an optional total delivery cost baseline. Enter a completed comparison reference only when measured. Rates and baselines lock when the first time entry posts. Forecast hours are the greater of planned hours and logged hours plus outstanding work per department. Logged time requires a work reference. After release, reconcile revenue, expenses and all effort, including any zero-hour departments. This closes the ledger.
+4. Saved hours equal comparison hours less projected or reconciled active hours. Labour reduction uses the same rate on each side. Total delivery cost reduction uses the supplied comparison cost less labour and other costs. These two monetary measures overlap. Project profit equals revenue less delivery cost. A zero fee has no margin ratio. Missing inputs remain blank. Elapsed approval time includes nights and weekends. Actuals are operator-reconciled, without accounting-system verification or causal attribution.
+5. **Execution** runs each ready wave in parallel. Approve saved versions separately. Reject with a reason, edit, or retry. Replacing positioning retains the independent sitemap and SEO versions. Earlier drafts, evidence and actor history remain visible. Attempt claims survive restart. Interrupted attempts become manually retryable after 150 seconds. The API executes during requests, so set appropriate timeouts. It has no separate unattended team worker.
+6. Website production generates escaped static HTML from approved copy, search metadata and creative colour. Inspect the preview ZIP. Chromium runs offline against those saved pages. QA checks axe WCAG A/AA rules, three widths, links, metadata, form constraints, local load and byte budgets. A failed report blocks release. Fix inputs and regenerate. QA and launch must match the saved build digest. Forms are inert. Verify real submit destinations, public performance, consent, content, DNS, TLS and rollback separately. Release approval only authorises the ZIP.
+
+### Provider configuration
+
+Keep all credentials server-side. Set MONOLITH_OAUTH_ORIGIN to the exact HTTPS origin hosting both frontend and API. Register that origin plus `/api/team/oauth/callback` for each application. Provide MONOLITH_CONNECTOR_KEY using a separately stored Fernet key. Preserve it across restarts. Configure MONOLITH_GMAIL_CLIENT_ID and MONOLITH_GMAIL_CLIENT_SECRET, and the equivalent MONOLITH_DRIVE and MONOLITH_ASANA pairs. Use separate Google grants for mail and files. Keep callback query parameters out of proxy logs.
+
+- Connections shows configuration and grants. Gmail uses gmail.metadata and gmail.send. Sync reads up to 25 message/thread identifiers. Drive uses drive.file and lists up to 25 app-visible files. Asana uses workspaces:read, tasks:read and tasks:write and reads up to 25 assigned tasks from each of the first five workspaces. Manual sync replaces the snapshot and deduplicates IDs. Disconnect deletes local access and cached metadata. Revoke the grant at the provider too.
+- Approve the artifact, propose the exact Gmail recipient, Drive folder ID or Asana project ID, then have a different approver confirm delivery. Gmail only sends approved client communication. Only metadata reads retry automatically. Explicit refusals require a new proposal. Never replay a dispatching or unknown receipt. Verify with the provider before any further action. No external actions are possible in demo mode.
+- Deterministic generation is the default. For a future authorised Replit connection, set MONOLITH_TEAM_AI=1, MONOLITH_MODEL_CALLS_ENABLED=1, OPENAI_MODEL and OPENAI_API_KEY or OPENAI_API_KEY_FILE in server secrets. Leave OPENAI_BASE_URL unset for the standard OpenAI endpoint. An administrator explicitly chooses the provider and confirms sharing selected excerpts and approved dependencies. The provider interface in team_agents.py wraps the existing bounded Agents SDK with tools and tracing off.
+- For a container-based setup, add `-f compose.team.yaml` last to the existing Compose configuration. The optional API build inherits the worker's Python image and adds Chromium, Node and local QA dependencies. The ordinary Python-only image lacks the browser runner and fails QA closed. Check resource limits before use.
+
+### Verification and code map
+
+Run `(cd apps/api && uv run --frozen pytest -q)`, `node --test scripts/test-agency.mjs`, `MONOLITH_2D=1 node scripts/test-agency-browser.mjs` and the normal build. For the authenticated browser test, use these **loopback-only test values** with a fresh disposable database, then run `node scripts/test-team-browser.mjs` from another terminal.
+
+```sh
+PORT=9016 MONOLITH_ENV=production DATABASE_URL=sqlite:///./team-test.db \
+TENANT_IDENTITIES='{"northstar":{"analyst":{"role":"analyst","token":"local-test-analysis"},"ops":{"role":"admin","token":"local-test-operations"}}}' \
+apps/api/.venv/bin/python scripts/preview-team.py
+```
+
+- apps/api/monolith/team_store.py, team_api.py and team_intake.py implement the project lifecycle and evidence. access.py, settings.py and main.py integrate policy and routing.
+- team_planning.py, team_agents.py, team_connectors.py and scripts/qa-agency.mjs implement planning, commercial calculations, providers, integrations and browser checks.
+- apps/web/components/Workspace.tsx, Executive.tsx, ExecutiveField.tsx, Executive.module.css, TeamWorkspace.tsx, TeamExecution.tsx and TeamCommercial.tsx share the existing field and navigation. apps/web/lib/team.ts and client.ts bind the service.
+- apps/api/tests/test_team.py, scripts/test-team-browser.mjs, scripts/preview-team.py and scripts/seed-team-demo.py cover verification and local use. compose.team.yaml and deploy/team-api.Dockerfile with its ignore file describe optional packaging.
+
+## Original fictional workflow
+
+### Run the standalone pilot
 
 Use Node 24, npm, Chromium and Python 3.12 or 3.13 with uv. From the repository root run
 

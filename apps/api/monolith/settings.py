@@ -127,7 +127,7 @@ def redact_oauth_access_logs():
             args = record.args
             if isinstance(args, tuple) and len(args) == 5 and isinstance(args[2], str):
                 path, separator, _ = args[2].partition("?")
-                if separator and "/connectors/hubspot/oauth/" in path:
+                if separator and ("/connectors/hubspot/oauth/" in path or "/team/oauth/" in path):
                     record.args = (*args[:2], path, *args[3:])
             return True
 

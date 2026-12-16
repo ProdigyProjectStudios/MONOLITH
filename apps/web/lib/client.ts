@@ -80,7 +80,7 @@ export async function response(path: string, opts: RequestInit = {}) {
   const res = await fetch(server + "/api/" + path, {
     ...opts,
     redirect: "error",
-    credentials: "omit",
+    credentials: path.startsWith("team/connections/") && path.endsWith("/start") ? "same-origin" : "omit",
     headers: {
       ...(token ? { Authorization: "Bearer " + token } : {}),
       ...opts.headers,

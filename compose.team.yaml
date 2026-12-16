@@ -1,0 +1,19 @@
+# Optional overlay. Include after compose.yaml and any hosted overlay.
+services:
+  api:
+    image: ${MONOLITH_TEAM_API_IMAGE:-monolith-team-api:local}
+    build:
+      context: .
+      dockerfile: deploy/team-api.Dockerfile
+      additional_contexts:
+        monolith_base: service:worker
+    environment:
+      MONOLITH_TEAM_AI: ${MONOLITH_TEAM_AI:-0}
+      MONOLITH_CONNECTOR_KEY: ${MONOLITH_CONNECTOR_KEY:-}
+      MONOLITH_OAUTH_ORIGIN: ${MONOLITH_OAUTH_ORIGIN:-}
+      MONOLITH_GMAIL_CLIENT_ID: ${MONOLITH_GMAIL_CLIENT_ID:-}
+      MONOLITH_GMAIL_CLIENT_SECRET: ${MONOLITH_GMAIL_CLIENT_SECRET:-}
+      MONOLITH_DRIVE_CLIENT_ID: ${MONOLITH_DRIVE_CLIENT_ID:-}
+      MONOLITH_DRIVE_CLIENT_SECRET: ${MONOLITH_DRIVE_CLIENT_SECRET:-}
+      MONOLITH_ASANA_CLIENT_ID: ${MONOLITH_ASANA_CLIENT_ID:-}
+      MONOLITH_ASANA_CLIENT_SECRET: ${MONOLITH_ASANA_CLIENT_SECRET:-}

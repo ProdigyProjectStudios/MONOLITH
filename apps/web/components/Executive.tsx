@@ -1,4 +1,5 @@
 "use client";
+import { ValueSummary } from "./TeamCommercial";
 import { useRef, useState } from "react";
 import {
   Activity,
@@ -47,7 +48,9 @@ export function Executive({
   map,
   runs,
   inspect,
+  openAgency,
 }: Common & {
+  openAgency: (shared: boolean) => void;
   inspect: (system: string) => void;
   open: (r: Rec, tab?: "Evidence" | "Scenario") => void;
   map: (mode: "atlas" | "twin" | "topology") => void;
@@ -64,13 +67,15 @@ export function Executive({
         <Kicker>
           Measured · {r.days} days · {s.tenant}
         </Kicker>
-        <button
-          className="btn primary"
-          onClick={() => navigate("Agency operations")}
-        >
-          <BriefcaseBusiness size={15} /> Agency portfolio{" "}
-          <ArrowRight size={15} />
-        </button>
+        <div className={css.buttons}>
+          <button className="btn" onClick={() => openAgency(true)}>
+            <Users size={15} /> Team workspace
+          </button>
+          <button className="btn primary" onClick={() => openAgency(false)}>
+            <BriefcaseBusiness size={15} /> Agency portfolio{" "}
+            <ArrowRight size={15} />
+          </button>
+        </div>
       </div>
       <OperationsField s={s} actions={actions} open={open} inspect={inspect} />
       <div>
@@ -111,6 +116,7 @@ export function Executive({
           ]}
         />
       </div>
+      <ValueSummary open={() => openAgency(true)} />
       <div>
         <aside className={css.surface}>
           <Kicker>Evidence boundaries</Kicker>
@@ -176,7 +182,11 @@ const views = [
   "History",
 ] as const;
 type View = (typeof views)[number];
-export function Agency({ s, navigate }: Common) {
+export function Agency({
+  s,
+  navigate,
+  teamWorkspace,
+}: Common & { teamWorkspace: () => void }) {
   const [runs, setRuns] = useState<Run[]>(() => {
     try {
       return portfolio(s);
@@ -243,6 +253,9 @@ export function Agency({ s, navigate }: Common) {
             onClick={() => navigate("Executive intelligence")}
           >
             ← Workspace metrics
+          </button>
+          <button className="btn" onClick={teamWorkspace}>
+            Team workspace
           </button>
           <select
             className="btn"

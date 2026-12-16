@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from starlette.concurrency import run_in_threadpool
 
-from . import agency_model, store, telemetry
+from . import agency_model, store, telemetry, team_api, team_connectors
 from .access import AccessMiddleware, current_principal, require_capability, tenant
 from .continuous_api import continuous_router
 from .continuous_service import Scheduler, consistent_read
@@ -73,6 +73,8 @@ app.add_middleware(
 )
 
 
+app.include_router(team_api.router)
+app.include_router(team_connectors.router)
 app.include_router(operations_router(tenant))
 app.include_router(make_router(tenant))
 app.include_router(readiness_router(tenant))
