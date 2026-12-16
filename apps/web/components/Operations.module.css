@@ -563,3 +563,8 @@
     justify-self: start;
   }
 }
+
+/* Keep small portfolios in the page flow, including on narrow screens. */
+.rows:not(:has(.project:nth-child(4))) {
+  max-height: none;
+}

@@ -4,7 +4,7 @@
 
 The portfolio compares release buffers, projected costs against baseline, forecast profit and review queues. Open a project’s review count to see outstanding inputs and direct dependants in My Work. Specialty, project scope and queue survive reload and browser Back. The spotlight uses existing role-aware action labels. No API or provider changes.
 
-TypeScript, production build and 19 Node checks passed. The seeded read-only operations test passed at 1440, 1024, 768, 390 and 320 px including sorting, project filtering, handoff navigation and Back. The first mobile comparison scrolls within the panel and partly hides the third row. Refine that layout and confirm the isolated four-role run before moving to Execution. No deployment, real accounts or paid AI calls.
+TypeScript, production build and 19 Node checks passed. The seeded read-only operations test passed at 1440, 1024, 768, 390 and 320 px including sorting, project filtering, handoff navigation and Back. The isolated four-role test passed including QA recovery and signed ZIP. The follow-up CSS removes the scroll limit for up to three projects. Rerun node scripts/test-operations.mjs on a seeded preview to confirm mobile layout before the next Execution pass. No deployment, real accounts or paid AI calls.
 
 ## Executive Intelligence · Project outlook after cd1ef79
 

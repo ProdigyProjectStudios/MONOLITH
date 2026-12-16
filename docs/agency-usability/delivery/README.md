@@ -13,6 +13,14 @@ In the seeded team demo, open Executive Intelligence. The four buttons in Projec
 
 These are fictional forecasts. The slider adds up to 40 whole hours at one department’s rate, holding the fee and other costs constant. No hours are logged. The original portfolio totals, schedule and approvals stay in place.
 
+## From the portfolio to an approval
+
+1. Open Team workspace, then [Portfolio](operations-portfolio.webp). Each row compares the release forecast with its own deadline. Order by Cost overrun to see Eastmere rise above Birch. Select the row to inspect the project below.
+2. Select Birch’s review count to open [My Work](operations-queue.webp). The spotlight links the Discovery brief to the cost limit, positioning and sitemap. Inspect the remaining prerequisites before deciding whether work can start. Follow Positioning and use browser Back to return to the queue.
+3. Switch to All projects or select another project in the header. The active queue stays in place. Compare Reviews and Blocked to see the direction of dependencies change.
+
+The captures use the existing fictional demo with Birch’s brand already approved. A freshly seeded demo can show an additional pending review. Nothing in this walkthrough requires approval.
+
 ## A short owner demonstration
 
 1. Switch between [Birch & Reed Law](executive-risk.webp) and [Eastmere Arts](executive-healthy.webp). Birch is forecast late but below its cost baseline. Eastmere has time to spare yet costs more than its baseline. Select the cost to investigate the difference. These are separate schedule and financial signals.

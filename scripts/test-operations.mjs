@@ -51,6 +51,18 @@ try {
         ),
         label + " overflow " + width,
       );
+      if (label === "portfolio") {
+        assert.ok(
+          await board
+            .getByRole("button", { name: /^Show project details/ })
+            .last()
+            .evaluate((el) => {
+              const list = el.parentElement.parentElement;
+              return list.scrollHeight <= list.clientHeight + 1;
+            }),
+          "Small portfolio is clipped at " + width,
+        );
+      }
       if (out)
         await page.screenshot({
           path: path.join(out, width + "-" + label + ".png"),

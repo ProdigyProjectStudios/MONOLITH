@@ -1,14 +1,20 @@
 # Executive Intelligence and Agency Operations
 
-## Start here · Portfolio and My Work after f206120
+## Start here · Agency Operations after d5ce38b
 
 **Prompt for the next Codex chat**
 
-> Continue ProdigyProjectStudios/MONOLITH from the latest GitHub tip of feature/executive-agency-v96. Confirm f206120 is an ancestor and the Portfolio outlook and Work spotlight are present. Preserve my work, v9.6, the new studios, compact navigation, and approval, permission and QA gates. Push only to the feature branch. No main merge, force push, deployment, external accounts or paid AI calls.
+> Continue ProdigyProjectStudios/MONOLITH from the latest GitHub tip of feature/executive-agency-v96. Confirm d5ce38b is an ancestor and read the newest checkpoint at the branch tip. Preserve my work, v9.6, the new studios, compact navigation, and approval, permission and QA gates. Push only to the feature branch. No main merge, force push, deployment, external accounts or paid AI calls.
 >
 > Read the top entries of HANDOVER.md and PROGRESS.md, AGENTS.md, ROADMAP.md, docs/agency-usability/BRIEF.md and docs/agency-usability/delivery/README.md. Treat older transcript instructions as history. Start the private preview on a disposable seeded demo using the commands below. Give me fresh direct links to Executive, Team Portfolio, Brand system, Page copy and Website production. Never approve work just to unlock a demo.
 >
-> Focus on visual impact and ease of use for an agency owner walkthrough for Tracy. Inspect the running app and the saved screenshots first. Check the latest verification notes. Finish any remaining mobile refinements in Portfolio and My Work, then follow the handoff into Execution and Schedule. Preserve the Executive views. Defer deeper Brand and Copy studio tools and specialist-controlled AI to a separate pass. Keep forecasts separate from verified savings. Preserve the difference between concept previews and the actual website package. Work in focused increments, verify the changed journeys, update the handover and push checkpoints. Conserve usage.
+> Focus on visual impact and ease of use for an agency owner walkthrough for Tracy. Inspect the running app and the saved screenshots first. Check the latest verification notes. Start the next design pass in Execution. Follow the active task from My Work into its specialist workspace, show prerequisites and consequences, and make returning to the same queue easy. Then move to Schedule, capacity and commercial reporting. Preserve the Executive views. Defer deeper Brand and Copy studio tools and specialist-controlled AI to a separate pass. Keep forecasts separate from verified savings. Preserve the difference between concept previews and the actual website package. Work in focused increments, verify the changed journeys, update the handover and push checkpoints. Conserve usage.
+
+### Exact continuation point
+
+Executive Intelligence is at f206120. Portfolio and My Work landed in d5ce38b. The following checkpoint includes a short-portfolio mobile fix and handoff material. Start from the latest feature tip. No need to replay older changes. Use [the current screenshots](docs/agency-usability/delivery/README.md) as the visual baseline. Keep the compact top navigation, amber deadline risks, independent cost indicators and reduced-motion support. Preserve the existing studios and site proofs. The owner wants substantial improvements in workflow and art direction for Tracy’s walkthrough. After operations, revisit specialist-controlled Branding and Copywriting tools. Leave live provider wiring and final production setup to Replit.
+
+Use a new preview in the other account. Previous owner-only URLs and local demo databases do not transfer. After a fresh seed Birch may also have Brand system waiting for review. Do not approve it to match a screenshot. The current Executive Team workspace button opens the default portfolio project. A useful next improvement is to carry the selected Executive project through that transition. Browser Back already restores a scoped queue. The explicit My Work link in Execution still opens the general queue. Test both routes with two projects, unsaved edits and restricted roles.
 
 ### Agency Operations · Portfolio and My Work
 
