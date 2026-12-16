@@ -1,5 +1,9 @@
 # Executive Intelligence and Agency Operations
 
+## Project records checkpoint after 831a731
+
+The ledger, commercial drilldowns, cross-year dates, searchable documents and history, intake preview, account controls and guest entry are in the branch. See ProjectRecords, CommercialLedger, Records.module.css and Ledger.module.css. The user wants a much stronger visual pass through direct reuse of the existing Overview, field and navigation code. Follow that direction throughout Executive and Agency only. The specialist path and role protections stay. Rerun acceptance against the final export.
+
 ## Specialist workflow checkpoint after c02c23c
 
 Codex owns both redesigns. Keep the executive decision board, layered stage diagram and agency navigation. Execution now pairs a stage navigator and draft with its expert tools, history, version comparison and sign-off. See SpecialistPath.tsx, Specialist.module.css, TeamExecution.tsx, WorkContext.tsx and ExpertDesk.tsx. The next work covers financial analysis, remaining agency views and full regression. Preserve the nine other screens and continue on the feature branch only. The build and guest check below apply to this checkpoint.

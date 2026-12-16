@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { confirmTeamExit, markTeamEdit, useTeamHistory } from "./teamEdits";
 import { DeliveryTimeline } from "./DeliveryTimeline";
+import { AuditTrail, Evidence, Intake } from "./ProjectRecords";
 import { MyWork } from "./MyWork";
 import { DemoInvitations } from "./DemoInvitations";
 import { Priorities, ProjectProgress } from "./TeamPriorities";
@@ -45,7 +46,6 @@ import {
   type Project,
   readTeam,
   postTeam,
-  when,
   currency,
 } from "../lib/team";
 import { Kicker } from "./UI";
@@ -58,18 +58,6 @@ import skin from "./Overview.module.css";
 import atlas from "./HandoffAtlas.module.css";
 import css from "./Executive.module.css";
 
-const files = (
-  <label>
-    Materials · up to six documents, 4 MiB each
-    <input
-      type="file"
-      name="files"
-      multiple
-      required
-      accept=".docx,.pdf,.txt,.md,.csv,.srt,.vtt,.json"
-    />
-  </label>
-);
 function Portfolio({
   desk,
   select,
@@ -394,69 +382,6 @@ function Schedule({
         )}
       </section>
     </div>
-  );
-}
-
-function Evidence({ p, send, busy, canWrite, download }: Desk) {
-  return (
-    <section className={css.surface}>
-      <Kicker>Source history · {p.name}</Kicker>
-      <h2>Project evidence</h2>
-      <p>{p.pages.join(" / ")}</p>
-      {Object.entries(p.sources).map(([kind, versions]) => (
-        <div key={kind} className={css.receipt}>
-          <h3>{kind}</h3>
-          {[...versions].reverse().map((v) => (
-            <details key={v.version}>
-              <summary>
-                v{v.version} · {when(v.at)} ·{" "}
-                {v.files.map((f) => f.name).join(", ")}
-              </summary>
-              <pre>{v.text}</pre>
-              {v.files.map((f) => (
-                <div key={f.id}>
-                  <button
-                    className="btn"
-                    onClick={() => download("files/" + f.id, f.name)}
-                  >
-                    {f.name} · {f.size} B
-                  </button>
-                  <p>SHA-256 · {f.sha256}</p>
-                </div>
-              ))}
-            </details>
-          ))}
-        </div>
-      ))}
-      {canWrite && p.nodes.launch.state !== "approved" && (
-        <form
-          key={p.revision}
-          className={css.form}
-          onSubmit={(e) => {
-            e.preventDefault();
-            void send("sources", new FormData(e.currentTarget));
-          }}
-        >
-          <label>
-            Replace or add a source set
-            <select name="category">
-              <option value="brief">Project brief</option>
-              <option value="brand">Brand materials</option>
-              <option value="transcript">Discovery transcript</option>
-              <option value="seo">Search research</option>
-            </select>
-          </label>
-          {files}
-          <p>
-            Drafts use excerpts up to 6,000 characters per source set. Replacing
-            a set reopens only affected work. Prior versions remain available.
-          </p>
-          <button className="btn primary" disabled={busy}>
-            Save source version
-          </button>
-        </form>
-      )}
-    </section>
   );
 }
 
@@ -841,77 +766,11 @@ export function TeamWorkspace({
                 <WorkspaceStage key={reset} motionKey={view + selected}>
                   {view === "Intake" &&
                     (canWrite ? (
-                      <section className={css.surface}>
-                        <Kicker>Project intake</Kicker>
-                        <h2>Start a shared project</h2>
-                        <form
-                          className={css.form}
-                          onSubmit={(e) => {
-                            e.preventDefault();
-                            void save(
-                              "projects",
-                              new FormData(e.currentTarget),
-                            );
-                          }}
-                        >
-                          <div className={css.fields}>
-                            <label>
-                              Project or client
-                              <input
-                                type="text"
-                                name="name"
-                                required
-                                maxLength={100}
-                              />
-                            </label>
-                            <label>
-                              Project owner
-                              <input
-                                type="text"
-                                name="owner"
-                                required
-                                maxLength={100}
-                              />
-                            </label>
-                            <label>
-                              Requested deadline
-                              <input type="date" name="deadline" required />
-                            </label>
-                          </div>
-                          <label>
-                            Pages in order, comma separated
-                            <input
-                              type="text"
-                              name="pages"
-                              required
-                              defaultValue="Home, About, Services, Contact"
-                            />
-                          </label>
-                          {p && (
-                            <label>
-                              Website depends on release of
-                              <select name="after">
-                                <option value="">No prerequisite</option>
-                                {team.projects.map((x) => (
-                                  <option key={x.id} value={x.id}>
-                                    {x.name}
-                                  </option>
-                                ))}
-                              </select>
-                            </label>
-                          )}
-                          {files}
-                          <p>
-                            Upload an initial brief, transcript or related
-                            materials in TXT, Markdown, CSV, JSON, SRT, VTT,
-                            text PDF or DOCX. Add separate brand and SEO inputs
-                            in Evidence.
-                          </p>
-                          <button className="btn primary" disabled={busy}>
-                            Create project
-                          </button>
-                        </form>
-                      </section>
+                      <Intake
+                        team={team}
+                        busy={busy}
+                        create={(data) => void save("projects", data)}
+                      />
                     ) : (
                       <p>Waiting for a project from a team analyst.</p>
                     ))}
@@ -931,9 +790,9 @@ export function TeamWorkspace({
                       {view === "Execution" && (
                         <Execution {...desk} step={target.step} visit={go} />
                       )}
-                      {view === "Evidence" && <Evidence {...desk} />}
+                      {view === "Evidence" && <Evidence {...desk} go={go} />}
                       {view === "Commercial value" && (
-                        <CommercialView {...desk} />
+                        <CommercialView {...desk} go={go} />
                       )}
                       {view === "Schedule" && (
                         <Schedule
@@ -946,20 +805,7 @@ export function TeamWorkspace({
                         />
                       )}
                       {view === "Connections" && <Actions {...desk} />}
-                      {view === "History" && (
-                        <section className={css.surface}>
-                          <Kicker>Audit history</Kicker>
-                          <h2>{p.name}</h2>
-                          {[...p.history].reverse().map((h) => (
-                            <div className={css.receipt} key={h.revision}>
-                              r{h.revision} · {h.event} · {h.actor}
-                              <p>
-                                {when(h.at)} · {h.detail}
-                              </p>
-                            </div>
-                          ))}
-                        </section>
-                      )}
+                      {view === "History" && <AuditTrail p={p} />}
                     </div>
                   )}
                   {view === "Connections" &&

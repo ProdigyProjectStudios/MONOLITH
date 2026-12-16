@@ -3,6 +3,8 @@ import { useEffect, useState } from "react";
 import * as api from "../lib/client";
 import { when } from "../lib/team";
 import { TeamWorkspace } from "./TeamWorkspace";
+import { DeliveryStack } from "./DeliveryStack";
+import rec from "./Records.module.css";
 import { Kicker } from "./UI";
 import css from "./Executive.module.css";
 import skin from "./Overview.module.css";
@@ -110,59 +112,67 @@ export function GuestWorkspace() {
             <p role="status">Verifying invitation…</p>
           ) : (
             !api.guestSession() && (
-              <section className={css.surface + " " + css.entry}>
-                <span className={css.eyebrow}>Private demonstration</span>
-                <h1>Agency demonstration</h1>
-                <span className={css.entryPath} aria-hidden="true">
-                  {Array.from({ length: 12 }, (_, i) => (
-                    <i key={i} style={{ animationDelay: i * 70 + "ms" }} />
-                  ))}
-                </span>
-                <p className={css.lede}>
-                  Enter the single-use code from your host. This workspace is
-                  for fictional projects only. Keep this tab open to retain
-                  access.
-                </p>
-                <form
-                  className={css.form + " " + css.entryForm}
-                  onSubmit={async (e) => {
-                    e.preventDefault();
-                    const code = String(
-                      new FormData(e.currentTarget).get("code"),
-                    ).trim();
-                    working(true);
-                    setError("");
-                    try {
-                      const result = await api.request("team/demo/redeem", {
-                        method: "POST",
-                        headers: { Authorization: "Invite " + code },
-                      });
-                      api.setAccessToken(result.token);
-                      show(result.expires);
-                    } catch (e) {
-                      setError(String(e));
-                    } finally {
-                      working(false);
-                    }
-                  }}
-                >
-                  <label>
-                    Invitation code
-                    <input
-                      type="password"
-                      autoComplete="off"
-                      name="code"
-                      required
-                      maxLength={100}
-                    />
-                  </label>
-                  <button className="btn primary">Enter demonstration</button>
-                </form>
-                <ul className={css.entryFacts}>
-                  <li>Single-use invitation</li>
-                  <li>Fictional projects</li>
-                  <li>No model calls or external actions</li>
-                </ul>
+              <section className={rec.entry}>
+                <div className={rec.intro}>
+                  <span className={css.eyebrow}>Private demonstration</span>
+                  <h1>Inside the agency</h1>
+                  <p>
+                    Follow a fictional website launch from the first brief to a
+                    human release decision.
+                  </p>
+                  <DeliveryStack
+                    states={Array.from({ length: 12 }, () => "pending")}
+                  />
+                  <small>12 stages · A separate workspace for each guest</small>
+                </div>
+                <div className={rec.redeem}>
+                  <Kicker>Invitation required</Kicker>
+                  <h2>Agency demonstration</h2>
+                  <p>
+                    Use the code from your host. Keep this tab open to retain
+                    access.
+                  </p>
+                  <form
+                    className={css.form + " " + css.entryForm}
+                    onSubmit={async (e) => {
+                      e.preventDefault();
+                      const code = String(
+                        new FormData(e.currentTarget).get("code"),
+                      ).trim();
+                      working(true);
+                      setError("");
+                      try {
+                        const result = await api.request("team/demo/redeem", {
+                          method: "POST",
+                          headers: { Authorization: "Invite " + code },
+                        });
+                        api.setAccessToken(result.token);
+                        show(result.expires);
+                      } catch (e) {
+                        setError(String(e));
+                      } finally {
+                        working(false);
+                      }
+                    }}
+                  >
+                    <label>
+                      Invitation code
+                      <input
+                        type="password"
+                        autoComplete="off"
+                        name="code"
+                        required
+                        maxLength={100}
+                      />
+                    </label>
+                    <button className="btn primary">Enter demonstration</button>
+                  </form>
+                  <ul className={css.entryFacts}>
+                    <li>Single use · expires 24 hours after issue</li>
+                    <li>Fictional projects</li>
+                    <li>No model calls or external actions</li>
+                  </ul>
+                </div>
               </section>
             )
           )}

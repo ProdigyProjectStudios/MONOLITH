@@ -1,5 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
+import { CommercialLedger } from "./CommercialLedger";
+import l from "./Ledger.module.css";
 import { Priorities } from "./TeamPriorities";
 import { type Visit } from "../lib/teamWork";
 import { server } from "../lib/client";
@@ -78,6 +80,42 @@ export function ValueSummary({ open }: { open: Visit }) {
         <summary>
           <span>Delivery economics</span> · forecast and reconciled savings
         </summary>
+        <div className={l.compare}>
+          {list.map((p) => (
+            <button
+              key={p.id}
+              onClick={() => open({ view: "Commercial value", project: p.id })}
+            >
+              <span>
+                {p.name}
+                <small>View commercial value →</small>
+              </span>
+              <span>
+                {currency(p.commercial.forecast.profit)}
+                <small>Forecast profit</small>
+              </span>
+              <span>
+                {currency(p.commercial.actual?.profit ?? null)}
+                <small>Reconciled profit</small>
+              </span>
+            </button>
+          ))}
+        </div>
+        {oldest && (
+          <button
+            className={css.inline}
+            onClick={() =>
+              open({
+                view: "Execution",
+                project: oldest.p.id,
+                step: oldest.step,
+              })
+            }
+          >
+            Review longest wait · {oldest.p.name} / {team.steps[oldest.step][0]}{" "}
+            →
+          </button>
+        )}
         <div className={css.table}>
           <table>
             <thead>
@@ -221,80 +259,83 @@ export function CommercialView({
   canWrite,
   canReview,
   busy,
-}: Desk) {
+  go,
+}: Desk & { go: Visit }) {
   const { budget: b, commercial: c } = p;
   const launched = p.nodes.launch.state === "approved";
   const depts = Object.keys(b.rates);
   return (
     <div className={css.page}>
-      <section className={css.surface}>
-        <Kicker>Commercial value · {p.name}</Kicker>
-        <h2>Project profitability</h2>
-        <div className={css.table}>
-          <table>
-            <thead>
-              <tr>
-                <th>Impact</th>
-                <th>Delivery cost</th>
-                <th>Labour reduction</th>
-                <th>Delivery cost reduction</th>
-                <th>Profit</th>
-                <th>Margin</th>
-              </tr>
-            </thead>
-            <tbody>
-              <Result title="Forecast" value={c.forecast} />
-              <Result title="Reconciled actual" value={c.actual} />
-            </tbody>
-          </table>
-        </div>
-        <p>
-          Profit uses fee less active labour and other delivery costs. Forecast
-          hours use the greater of planned hours or logged plus remaining work
-          in each department. Review waits are excluded.
-        </p>
-        <div className={css.table}>
-          <table>
-            <thead>
-              <tr>
-                <th>Department</th>
-                <th>Cost / h</th>
-                <th>Baseline</th>
-                <th>Forecast</th>
-                <th>Logged</th>
-                <th>Forecast saved</th>
-                <th>Actual saved</th>
-                <th>Forecast labour reduction</th>
-                <th>Actual labour reduction</th>
-              </tr>
-            </thead>
-            <tbody>
-              {c.rows.map((r) => (
-                <tr key={r.department}>
-                  <td>{r.department}</td>
-                  <td>{currency(r.rate)}</td>
-                  <td>{hours(b.baseline[r.department])}</td>
-                  <td>{hours(r.projected)}</td>
-                  <td>{hours(r.logged)}</td>
-                  <td>{hours(r.forecast_saved)}</td>
-                  <td>{hours(r.actual_saved)}</td>
-                  <td>
-                    {currency(
-                      r.forecast_saved == null
-                        ? null
-                        : r.forecast_saved * r.rate,
-                    )}
-                  </td>
-                  <td>
-                    {currency(
-                      r.actual_saved == null ? null : r.actual_saved * r.rate,
-                    )}
-                  </td>
+      <CommercialLedger p={p} />
+      <section className={css.surface + " " + l.audit}>
+        <details>
+          <summary>Cost, savings and margin breakdown</summary>
+          <div className={css.table}>
+            <table>
+              <thead>
+                <tr>
+                  <th>Impact</th>
+                  <th>Delivery cost</th>
+                  <th>Labour reduction</th>
+                  <th>Delivery cost reduction</th>
+                  <th>Profit</th>
+                  <th>Margin</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                <Result title="Forecast" value={c.forecast} />
+                <Result title="Reconciled actual" value={c.actual} />
+              </tbody>
+            </table>
+          </div>
+          <p>
+            Profit uses fee less active labour and other delivery costs.
+            Forecast hours use the greater of planned hours or logged plus
+            remaining work in each department. Review waits are excluded.
+          </p>
+          <div className={css.table}>
+            <table>
+              <thead>
+                <tr>
+                  <th>Department</th>
+                  <th>Cost / h</th>
+                  <th>Baseline</th>
+                  <th>Forecast</th>
+                  <th>Logged</th>
+                  <th>Forecast saved</th>
+                  <th>Actual saved</th>
+                  <th>Forecast labour reduction</th>
+                  <th>Actual labour reduction</th>
+                </tr>
+              </thead>
+              <tbody>
+                {c.rows.map((r) => (
+                  <tr key={r.department}>
+                    <td>{r.department}</td>
+                    <td>{currency(r.rate)}</td>
+                    <td>{hours(b.baseline[r.department])}</td>
+                    <td>{hours(r.projected)}</td>
+                    <td>{hours(r.logged)}</td>
+                    <td>{hours(r.forecast_saved)}</td>
+                    <td>{hours(r.actual_saved)}</td>
+                    <td>
+                      {currency(
+                        r.forecast_saved == null
+                          ? null
+                          : r.forecast_saved * r.rate,
+                      )}
+                    </td>
+                    <td>
+                      {currency(
+                        r.actual_saved == null ? null : r.actual_saved * r.rate,
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </details>
         <p>
           Labour reductions use equal rates. Delivery reduction compares total
           cost with the supplied baseline of {currency(b.baseline_cost ?? null)}
@@ -310,7 +351,9 @@ export function CommercialView({
       <div className={css.split}>
         <section className={css.surface}>
           <Kicker>Commercial assumptions</Kicker>
-          <h2>Estimate &amp; evidence</h2>
+          <h2 id="estimate-terms" tabIndex={-1} className={l.anchor}>
+            Estimate &amp; evidence
+          </h2>
           {canWrite && !launched ? (
             <form
               className={css.form}
@@ -548,11 +591,28 @@ export function CommercialView({
           )}
           <h3>Approval bottlenecks</h3>
           <p>Longest elapsed review windows, including nights and weekends.</p>
+          {!c.waits.length && (
+            <small>Review times appear after the first draft.</small>
+          )}
           {c.waits.map((w) => (
-            <div key={w.step + w.version} className={css.receipt}>
-              {team.steps[w.step][0]} v{w.version} · {hours(w.hours)}
-              <p>{w.result}</p>
-            </div>
+            <button
+              key={w.step + w.version}
+              className={l.delay}
+              onClick={() =>
+                go({ view: "Execution", project: p.id, step: w.step })
+              }
+            >
+              <span>
+                {team.steps[w.step][0]} v{w.version} · {hours(w.hours)}
+              </span>
+              <small>{w.result} →</small>
+              <i
+                style={{
+                  width:
+                    (100 * w.hours) / Math.max(0.01, c.waits[0].hours) + "%",
+                }}
+              />
+            </button>
           ))}
         </section>
       </div>

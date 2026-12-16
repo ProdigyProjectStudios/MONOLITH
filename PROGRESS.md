@@ -1,5 +1,9 @@
 # Implementation progress
 
+## Delivery records and finance
+
+The updated build and four-role journey passed through editing, lost-update protection, QA recovery and release. Fixed duplicate feedback labelling and distinguished the intake preview from the created project's heading. Guest and authentication regressions passed. The three-width batch passed on the commercial checkpoint. Further art direction and combined checks remain.
+
 ## Specialist workflow
 
 Rebuilt and visually checked the transferred c02c23c branch on a fresh three-project demo. Added responsive stage navigation, draft comparison, visible quality and human review controls, expert discussion with citations, memory status and downstream links. The production build passed. Chromium exercised isolated guest access, saved conversations, propagation, approval blocking, corrections and revocation. Screen captures checked desktop, tablet and phone dimensions. All 234 API tests and 13 Node checks passed on the unchanged backend and logic. Full post-redesign verification remains open.

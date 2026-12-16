@@ -7,6 +7,8 @@ import { confirmTeamExit } from "./teamEdits";
 import { SpecialistPath, RevisionCompare } from "./SpecialistPath";
 import { FileText, ShieldCheck, History } from "lucide-react";
 import s from "./Specialist.module.css";
+import rec from "./Records.module.css";
+import { Mail, Folder, ListChecks, Shield, ArrowRight } from "lucide-react";
 import { ExpertDesk } from "./ExpertDesk";
 import { WorkContext } from "./WorkContext";
 import { Kicker } from "./UI";
@@ -89,7 +91,9 @@ export function Execution(desk: Desk & { step?: string; visit: Visit }) {
           <div className={s.signal} data-state={item.state}>
             <i />
             {item.status}
-            {v && node.state !== "pending" ? " · v" + v.version : ""}
+            {v && node.state !== "pending" && node.state !== "rejected"
+              ? " · v" + v.version
+              : ""}
           </div>
         </div>
         <SpecialistPath desk={desk} selected={key} visit={visit} />
@@ -534,18 +538,39 @@ export function Accounts() {
     }
   }
   return (
-    <section className={css.surface}>
+    <section className={css.surface + " " + rec.links}>
       <Kicker>Administrator · account access</Kicker>
       <h2>Connected accounts</h2>
       <p>
         Sync reads a limited metadata snapshot. Disconnect removes local access.
         Revoke the grant separately with the provider.
       </p>
-      {error && <p role="alert">{error}</p>}
+      {!data && !error && <p role="status">Checking account access…</p>}
+      {error && (
+        <p role="alert">
+          {error}{" "}
+          <button
+            className={css.inline}
+            onClick={() => {
+              setError("");
+              void update();
+            }}
+          >
+            Retry connection status
+          </button>
+        </p>
+      )}
       {Object.entries(data || {}).map(([k, s]) => (
-        <div key={k} className={css.receipt}>
+        <div key={k} className={rec.service} data-connected={s.connected}>
           <div className={css.bar}>
             <h3>
+              {k === "gmail" ? (
+                <Mail size={19} />
+              ) : k === "drive" ? (
+                <Folder size={19} />
+              ) : (
+                <ListChecks size={19} />
+              )}
               {{ gmail: "Gmail", drive: "Google Drive", asana: "Asana" }[k]}
             </h3>
             <div className={css.buttons}>
@@ -577,14 +602,17 @@ export function Accounts() {
               )}
             </div>
           </div>
-          <p>
+          <p className={rec.state}>
             {s.connected
               ? "Connected " + when(s.at)
               : s.configured
                 ? "Ready for consent"
                 : "OAuth configuration needed"}{" "}
-            · {s.scopes}
           </p>
+          <details>
+            <summary>Authorised scope requested</summary>
+            <p>{s.scopes}</p>
+          </details>
           {s.error && <p role="alert">{s.error}</p>}
           {s.sync && (
             <details>
@@ -613,9 +641,31 @@ export function Actions({ team, p, send, canReview, canWrite, busy }: Desk) {
       (service !== "gmail" || k === "review"),
   );
   return (
-    <section className={css.surface}>
+    <section className={css.surface + " " + rec.links}>
       <Kicker>External actions · {p.name}</Kicker>
       <h2>Delivery approvals</h2>
+      <div className={rec.route}>
+        <span>
+          <FileText size={17} /> Saved version
+        </span>
+        <ArrowRight size={16} />
+        <span>
+          <Shield size={17} /> Second reviewer
+        </span>
+        <ArrowRight size={16} />
+        <span>
+          <Mail size={17} /> External delivery
+        </span>
+      </div>
+      {["demo", "guest"].includes(team.identity.role) && (
+        <p className={css.notice}>
+          This fictional workspace is isolated. You can review deliverables in
+          Execution. No connected accounts or external actions are available.
+        </p>
+      )}
+      {!Object.keys(p.proposals ?? {}).length && (
+        <small>No delivery proposals for this project.</small>
+      )}
       <p>
         Each proposal freezes the exact text and destination. A different
         approver must authorise delivery. Gmail requires approved client
@@ -647,6 +697,13 @@ export function Actions({ team, p, send, canReview, canWrite, busy }: Desk) {
               <option value="asana">Asana task</option>
             </select>
           </label>
+          {!approved.length && (
+            <p role="status">
+              {service === "gmail"
+                ? "Approve a client communication in Execution first."
+                : "Approve a deliverable before preparing this proposal."}
+            </p>
+          )}
           <label>
             Approved text
             <select name="step" required>
@@ -663,7 +720,7 @@ export function Actions({ team, p, send, canReview, canWrite, busy }: Desk) {
               : service === "drive"
                 ? "Drive folder ID"
                 : "Asana project ID"}
-            <input name="target" type="text" required />
+            <input key={service} name="target" type="text" required />
           </label>
           <label>
             Subject or title

@@ -2,11 +2,13 @@ import type { Team, Project } from "../lib/team";
 import type { Visit } from "../lib/teamWork";
 import css from "./Delivery.module.css";
 
-const date = new Intl.DateTimeFormat("en-GB", {
-  day: "numeric",
-  month: "short",
-  timeZone: "UTC",
-});
+const formatter = (years: boolean) =>
+  new Intl.DateTimeFormat("en-GB", {
+    year: years ? "numeric" : undefined,
+    day: "numeric",
+    month: "short",
+    timeZone: "UTC",
+  });
 const day = (s: string) => Date.parse(s + "T00:00:00Z") / 86400000;
 
 export function DeliveryTimeline({
@@ -24,6 +26,13 @@ export function DeliveryTimeline({
   const end = Math.max(...tasks.map((t) => day(t.finish)));
   const span = end - start + 1;
   const due = day(p.deadline);
+  const date = formatter(
+    new Set(
+      tasks
+        .flatMap((t) => [t.start.slice(0, 4), t.finish.slice(0, 4)])
+        .concat(p.deadline.slice(0, 4)),
+    ).size > 1,
+  );
   const position = (d: number) => ((d - start) / span) * 100 + "%";
   return (
     <div className={css.timeline}>
