@@ -1,5 +1,11 @@
 # Implementation progress
 
+## Shared planning and commercial reporting after d732f4a
+
+Schedule now exposes exact active booking slots and the scheduler’s UTC business-day origin. The read-only scenario endpoint accepts a versioned pool index and daily hours alongside review days. Results include affected project forecasts. Changed projects, capacity revisions and rolling date windows invalidate comparisons. The saved schedule and admin form remain separate. The project ledger adds a delivery-cost diagram, department selection, margin ordering and local CSV exports. Open forecasts and reconciled work remain distinct. Exports contain project names and financial figures, so treat them as internal.
+
+TypeScript, production build, 246 API and 25 Node checks passed. Read-only Chromium checks passed at 1440, 1024, 768, 390 and 320 px on synthetic records, covering date paging, trial/reset, department selection, a three-project CSV and switching projects back into Schedule. The API tests compare a simulation to a subsequently saved disposable plan and cover invalid capacity, stale revisions and tenant isolation. No live integrations, deployment, verified productivity claims or paid calls.
+
 ## Execution and departmental handoffs · ad2b734 after 1b5c552
 
 - Executive opens the project selected in the active lens, including the default first result. My Work preserves the task, filters and original project through stage changes, reload, browser Back and the explicit return. Browser history stores only navigation identifiers. No drafts, source excerpts or credentials are saved there.

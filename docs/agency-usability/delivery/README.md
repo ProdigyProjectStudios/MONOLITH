@@ -2,6 +2,13 @@
 
 These Chromium captures show the running production export on fictional data. Dates and approval ages depend on when you seed the database. [Run the seeded workspace and browser checks](../../../HANDOVER.md).
 
+## Shared capacity and delivery costs
+
+1. Open [Schedule](shared-capacity.webp) from Team workspace. Mint shows active hours for this project, blue shows other bookings and the dark portion is available. Pick a day to inspect the actual assignments in the forecast. Weekends are skipped. The available figure covers the visible weekdays.
+2. Select a contributor, move daily capacity and test a different review window. Compare release dates for every open project. Reset plan returns the calendar to the saved forecast. The administrator form below remains separate.
+3. In [Commercial value](shared-commercial.webp) select Production. Inspect the hours, frozen or proposed rate and share of delivery cost. Compare projects sorts by margin. Export the current project or comparison as CSV. Revenue, costs, profit and savings appear once per project total. The hours and departmental labour amounts appear on their individual rows.
+4. Approval waits never count as labour. Reconciled comparisons require a closed ledger and a measured baseline reference. These demonstration records only support forecast claims.
+
 ## Executive Intelligence · The cost of one more revision
 
 In the seeded team demo, open Executive Intelligence. The four buttons in Project outlook rank the same open projects by different measures. Select a row on desktop or use the project picker on a phone. The centre ticks mark zero on each desktop comparison. Amber extends left for an unfavourable difference. Mint extends right for a favourable one.

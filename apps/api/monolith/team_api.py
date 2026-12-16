@@ -106,8 +106,14 @@ def workspace(t: str = Depends(tenant)):
 
 
 @router.get("/scenario")
-def scenario(review_days: int, t: str = Depends(tenant)):
-    """Compare approval windows with the same work, people and UTC day."""
+def scenario(
+    review_days: int,
+    t: str = Depends(tenant),
+    member: int | None = None,
+    hours: int | None = None,
+    revision: int | None = None,
+):
+    """Test a review window and optionally one existing pool member, without writes."""
     named()
     if not 0 <= review_days <= 30:
         raise HTTPException(422, "Choose a review window of 0–30 weekdays.")
@@ -115,8 +121,19 @@ def scenario(review_days: int, t: str = Depends(tenant)):
         projects = all_of(c, t, "project")
         capacity = pool(c, t)
     today = datetime.now(UTC).date()
-    plans = schedule(projects, {**capacity, "review_days": review_days}, today)["plans"]
+    people = dict(capacity["people"])
+    simulate = member is not None or hours is not None
+    if simulate:
+        if member is None or not 0 <= member < len(people) or hours is None or not 1 <= hours <= 12:
+            raise HTTPException(422, "Choose an existing contributor and 1–12 hours per day.")
+        if revision != capacity["revision"]:
+            raise HTTPException(409, "Capacity changed. Refresh the schedule before testing.")
+        # Indices refer to the versioned pool order. No names in the request URL.
+        people[list(people)[member]] = hours
+    trial = schedule(projects, {"people": people, "review_days": review_days}, today)
+    plans = trial["plans"]
     return {
+        **({"schedule": trial} if simulate else {}),
         "capacity": capacity["revision"],
         "projects": {
             p["id"]: {

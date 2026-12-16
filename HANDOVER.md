@@ -1,6 +1,12 @@
 # Executive Intelligence and Agency Operations
 
-## Start here · Execution and departmental handoffs at ad2b734
+## Start here · shared planning and reporting after d732f4a
+
+Continue ProdigyProjectStudios/MONOLITH from the latest feature/executive-agency-v96 tip. Verify d732f4a is an ancestor. Preserve v9.6, existing work, role checks and all approval gates. Push only to this feature branch. No merge, force push, deployment, paid AI calls or live accounts. Read AGENTS.md, PROGRESS.md, ROADMAP.md, docs/agency-usability/BRIEF.md and the delivery walkthrough. Use the private preview instructions below with a disposable team database. Restart the API along with the updated production export.
+
+Open `?agency=team&view=Schedule#agency-operations` for the shared capacity calendar and `?agency=team&view=Commercial%20value#agency-operations` for project economics. Use `node scripts/test-planning-browser.mjs` on a fresh seeded demo. Tests and caveats are recorded in PROGRESS.md. Continue into advanced Brand and Copy controls. Keep the website package and the concept previews distinct.
+
+## Earlier · Execution and departmental handoffs at ad2b734
 
 The feature commit follows 1b5c552. Its final production export passed both the WebGL and 2D delivery checks down to 320 px, the four-role journey including cross-project return, and the original Studio and fictional agency regressions. See [the full verification record](PROGRESS.md).
 

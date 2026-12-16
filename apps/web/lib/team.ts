@@ -136,6 +136,8 @@ export type Team = {
     revision: number;
   };
   schedule: {
+    origin: string;
+    members: string[];
     loads: Record<string, number>;
     plans: Record<
       string,
@@ -149,6 +151,7 @@ export type Team = {
           department: string;
           owner: string;
           hours: number;
+          slots: [number, number][];
           capacity_wait: number;
           start: string;
           finish: string;

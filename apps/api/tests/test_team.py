@@ -505,3 +505,46 @@ def test_review_trial_is_tenant_scoped_read_only_and_uses_scheduler(client):
         assert plans[pid]["eta"] == trial["projects"][pid]["eta"]
         assert plans[pid]["late"] == trial["projects"][pid]["late"]
         assert plans[pid]["hours"] == before["schedule"]["plans"][pid]["hours"]
+
+
+def test_capacity_trial_matches_saved_plan_without_writing_or_booking_reviews(client):
+    pid = create(client)
+    post(client, pid, "run", step="scope")
+    create(client, name="Another", after=pid)
+    before = snapshot(client)
+    cap = before["capacity"]
+    route = ROOT + "/scenario?review_days=2&member=0&hours=3"
+    url = route + "&revision=" + str(cap["revision"])
+    assert client.get(route).status_code == 401
+    assert client.get(route, headers=ADMIN).status_code == 409
+    assert client.get(route + "&revision=99", headers=ADMIN).status_code == 409
+    trial = client.get(url, headers=as_role("viewer")).json()["schedule"]
+    assert snapshot(client) == before
+    owner = before["schedule"]["members"][0]
+    people = {**cap["people"], owner: 3}
+    booked = {}
+    for key, plan in trial["plans"].items():
+        assert plan["hours"] == before["schedule"]["plans"][key]["hours"]
+        for task in plan["tasks"]:
+            assert sum(h for _, h in task["slots"]) == task["hours"]
+            for day, h in task["slots"]:
+                slot = task["owner"], day
+                booked[slot] = booked.get(slot, 0) + h
+                assert booked[slot] <= people[task["owner"]]
+    review = next(t for t in trial["plans"][pid]["tasks"] if t["step"] == "scope")
+    assert review["hours"] == 0 and not review["slots"]
+    other = {"Authorization": "Bearer unit-other-admin"}
+    assert not client.get(route + "&revision=0", headers=other).json()["schedule"]["plans"]
+    client.post(
+        ROOT + "/capacity", headers=ADMIN,
+        json={**cap, "review_days": 2, "people": people},
+    ).raise_for_status()
+    assert snapshot(client)["schedule"] == trial
+    assert client.get(url, headers=ADMIN).status_code == 409
+
+
+@pytest.mark.parametrize("args", ["member=0", "hours=2", "member=-1&hours=4",
+                                  "member=2&hours=2", "member=0&hours=0", "member=0&hours=13"])
+def test_capacity_trial_rejects_invalid_input(client, args):
+    route = ROOT + "/scenario?review_days=1&revision=0&" + args
+    assert client.get(route, headers=ADMIN).status_code == 422

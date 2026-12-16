@@ -8,6 +8,7 @@ import {
 } from "react";
 import { confirmTeamExit, markTeamEdit, useTeamHistory } from "./teamEdits";
 import { DeliveryTimeline } from "./DeliveryTimeline";
+import { CapacityCalendar } from "./CapacityCalendar";
 import { AuditTrail, Evidence, Intake } from "./ProjectRecords";
 import { PortfolioOutlook } from "./PortfolioOutlook";
 import { MyWork } from "./MyWork";
@@ -207,227 +208,233 @@ function Schedule({
   const plan = team.schedule.plans[p.id];
   const [pool, setPool] = useState(Object.entries(capacity.people));
   return (
-    <div className={ds.calendar}>
-      <section className={css.surface}>
-        <header className={skin.fieldHeader + " " + ds.planHeading}>
-          <FieldTitle icon={CalendarRange} title={p.name + " · " + plan.eta}>
-            {p.owner} · requested {p.deadline}
-          </FieldTitle>
-          {plan.late > 0 && <FocusStream />}
-        </header>
-        <p
-          className={css.forecast + " " + css.projection}
-          data-risk={plan.late > 0}
-        >
-          <Basis kind={plan.delivered ? "measured" : "forecast"} />
-          {plan.delivered
-            ? "Release authorised"
-            : plan.late > 0
-              ? plan.late + " calendar days late"
-              : -plan.late + " days of buffer"}
-        </p>
-        {p.after && (
-          <p>
-            Build follows release of{" "}
-            {team.projects.find((x) => x.id === p.after)?.name}.
-          </p>
-        )}
-        <DeliveryTimeline team={team} p={p} go={go} />
-        <details>
-          <summary>How the forecast works</summary>
-          <p>
-            {capacity.review_days}{" "}
-            {capacity.review_days === 1 ? "weekday" : "weekdays"} per review.{" "}
-            Weekdays from today in UTC. Earlier deadlines and their
-            prerequisites take priority. Extra weekdays show the effect of other
-            bookings on each task, excluding review time. An assigned
-            contributor is reserved when their account name matches a pool
-            member. Otherwise the forecast uses the available person who can
-            finish soonest, with lighter workloads breaking ties. The pool
-            assumes interchangeable staff, no holidays and one working-day
-            boundary between dependent tasks. Each open review reserves the full
-            window without using labour hours.
-          </p>
-        </details>
-      </section>
-      <section className={css.surface}>
-        <header className={skin.fieldHeader}>
-          <FieldTitle title="Team workload">
-            All projects · shared hours
-          </FieldTitle>
-        </header>
-        <p>
-          Contributors available for matching ·{" "}
-          {team.writers.join(", ") || "None"}
-        </p>
-        {Object.entries(team.schedule.loads).map(([name, value]) => {
-          const allocations = rankProjects(team)
-            .map((project) => ({
-              project,
-              tasks: team.schedule.plans[project.id].tasks.filter(
-                (t) => t.owner === name && t.hours > 0,
-              ),
-            }))
-            .map(({ project, tasks }) => ({
-              project,
-              tasks,
-              hours: tasks.reduce((sum, t) => sum + t.hours, 0),
-            }))
-            .filter((a) => a.hours);
-          return (
-            <details key={name} className={ds.load}>
-              <summary>
-                <div className={css.bar}>
-                  <strong>{name}</strong>
-                  <small>
-                    {value} h planned · {capacity.people[name]} h/day
-                  </small>
-                </div>
-                <div className={ds.loadline} aria-hidden="true">
-                  {allocations.map(({ project, hours }) => (
-                    <i
-                      key={project.id}
-                      data-current={project.id === p.id}
-                      style={{
-                        width:
-                          (hours /
-                            Math.max(
-                              1,
-                              ...Object.values(team.schedule.loads),
-                            )) *
-                            100 +
-                          "%",
-                      }}
-                    />
-                  ))}
-                </div>
-              </summary>
-              {allocations.map(({ project, hours, tasks }) => (
-                <button
-                  key={project.id}
-                  onClick={() => go({ view: "Schedule", project: project.id })}
-                >
-                  <span>
-                    {project.name}
-                    <small>
-                      {tasks.length}{" "}
-                      {tasks.length === 1 ? "assignment" : "assignments"}
-                    </small>
-                  </span>
-                  {Number(hours.toFixed(2))} h →
-                </button>
-              ))}
-              {!allocations.length && <small>No booked effort.</small>}
-            </details>
-          );
-        })}
-        <small>
-          Mint marks this project. Expand a person to see their bookings across
-          the portfolio.
-        </small>
-        {team.identity.role === "admin" ? (
-          <form
-            className={css.form}
-            onSubmit={(e) => {
-              e.preventDefault();
-              save({
-                revision: capacity.revision,
-                review_days: Number(
-                  new FormData(e.currentTarget).get("review"),
-                ),
-                people: Object.fromEntries(pool),
-              });
-            }}
+    <>
+      {team.schedule.members && <CapacityCalendar team={team} p={p} go={go} />}
+      <div className={ds.calendar}>
+        <section className={css.surface}>
+          <header className={skin.fieldHeader + " " + ds.planHeading}>
+            <FieldTitle icon={CalendarRange} title={p.name + " · " + plan.eta}>
+              {p.owner} · requested {p.deadline}
+            </FieldTitle>
+            {plan.late > 0 && <FocusStream />}
+          </header>
+          <p
+            className={css.forecast + " " + css.projection}
+            data-risk={plan.late > 0}
           >
-            <datalist id="contributors">
-              {team.writers.map((name) => (
-                <option key={name} value={name} />
-              ))}
-            </datalist>
-            {pool.map(([name, value], i) => (
-              <div className={css.fields} key={i}>
-                <label>
-                  Team member
-                  <input
-                    type="text"
-                    list="contributors"
-                    required
-                    value={name}
-                    onChange={(e) =>
-                      setPool(
-                        pool.map((v, j) =>
-                          j === i ? [e.target.value, value] : v,
-                        ),
-                      )
+            <Basis kind={plan.delivered ? "measured" : "forecast"} />
+            {plan.delivered
+              ? "Release authorised"
+              : plan.late > 0
+                ? plan.late + " calendar days late"
+                : -plan.late + " days of buffer"}
+          </p>
+          {p.after && (
+            <p>
+              Build follows release of{" "}
+              {team.projects.find((x) => x.id === p.after)?.name}.
+            </p>
+          )}
+          <DeliveryTimeline team={team} p={p} go={go} />
+          <details>
+            <summary>How the forecast works</summary>
+            <p>
+              {capacity.review_days}{" "}
+              {capacity.review_days === 1 ? "weekday" : "weekdays"} per review.{" "}
+              Weekdays from today in UTC. Earlier deadlines and their
+              prerequisites take priority. Extra weekdays show the effect of
+              other bookings on each task, excluding review time. An assigned
+              contributor is reserved when their account name matches a pool
+              member. Otherwise the forecast uses the available person who can
+              finish soonest, with lighter workloads breaking ties. The pool
+              assumes interchangeable staff, no holidays and one working-day
+              boundary between dependent tasks. Each open review reserves the
+              full window without using labour hours.
+            </p>
+          </details>
+        </section>
+        <section className={css.surface}>
+          <header className={skin.fieldHeader}>
+            <FieldTitle title="Team workload">
+              All projects · shared hours
+            </FieldTitle>
+          </header>
+          <p>
+            Contributors available for matching ·{" "}
+            {team.writers.join(", ") || "None"}
+          </p>
+          {Object.entries(team.schedule.loads).map(([name, value]) => {
+            const allocations = rankProjects(team)
+              .map((project) => ({
+                project,
+                tasks: team.schedule.plans[project.id].tasks.filter(
+                  (t) => t.owner === name && t.hours > 0,
+                ),
+              }))
+              .map(({ project, tasks }) => ({
+                project,
+                tasks,
+                hours: tasks.reduce((sum, t) => sum + t.hours, 0),
+              }))
+              .filter((a) => a.hours);
+            return (
+              <details key={name} className={ds.load}>
+                <summary>
+                  <div className={css.bar}>
+                    <strong>{name}</strong>
+                    <small>
+                      {value} h planned · {capacity.people[name]} h/day
+                    </small>
+                  </div>
+                  <div className={ds.loadline} aria-hidden="true">
+                    {allocations.map(({ project, hours }) => (
+                      <i
+                        key={project.id}
+                        data-current={project.id === p.id}
+                        style={{
+                          width:
+                            (hours /
+                              Math.max(
+                                1,
+                                ...Object.values(team.schedule.loads),
+                              )) *
+                              100 +
+                            "%",
+                        }}
+                      />
+                    ))}
+                  </div>
+                </summary>
+                {allocations.map(({ project, hours, tasks }) => (
+                  <button
+                    key={project.id}
+                    onClick={() =>
+                      go({ view: "Schedule", project: project.id })
                     }
-                  />
-                </label>
-                <label>
-                  Hours / day
-                  <input
-                    type="number"
-                    required
-                    min="1"
-                    max="12"
-                    value={value || ""}
-                    onChange={(e) =>
-                      setPool(
-                        pool.map((v, j) =>
-                          j === i ? [name, Number(e.target.value)] : v,
-                        ),
-                      )
-                    }
-                  />
-                </label>
-                <button
-                  type="button"
-                  className="btn"
-                  disabled={pool.length === 1}
-                  onClick={(event) => {
-                    markTeamEdit(event);
-                    setPool(pool.filter((v, j) => j !== i));
-                  }}
-                >
-                  Remove
-                </button>
-              </div>
-            ))}
-            <button
-              type="button"
-              className="btn"
-              onClick={(event) => {
-                markTeamEdit(event);
-                setPool([...pool, ["", 6]]);
+                  >
+                    <span>
+                      {project.name}
+                      <small>
+                        {tasks.length}{" "}
+                        {tasks.length === 1 ? "assignment" : "assignments"}
+                      </small>
+                    </span>
+                    {Number(hours.toFixed(2))} h →
+                  </button>
+                ))}
+                {!allocations.length && <small>No booked effort.</small>}
+              </details>
+            );
+          })}
+          <small>
+            Mint marks this project. Expand a person to see their bookings
+            across the portfolio.
+          </small>
+          {team.identity.role === "admin" ? (
+            <form
+              className={css.form}
+              onSubmit={(e) => {
+                e.preventDefault();
+                save({
+                  revision: capacity.revision,
+                  review_days: Number(
+                    new FormData(e.currentTarget).get("review"),
+                  ),
+                  people: Object.fromEntries(pool),
+                });
               }}
             >
-              Add person
-            </button>
-            <label>
-              Review window · weekdays
-              <input
-                type="number"
-                name="review"
-                min="0"
-                max="30"
-                required
-                defaultValue={capacity.review_days}
-              />
-            </label>
-            <button
-              className="btn primary"
-              disabled={
-                busy ||
-                new Set(pool.map(([name]) => name.trim())).size !== pool.length
-              }
-            >
-              Recalculate portfolio
-            </button>
-          </form>
-        ) : (
-          <p>Administrators manage capacity.</p>
-        )}
-      </section>
-    </div>
+              <datalist id="contributors">
+                {team.writers.map((name) => (
+                  <option key={name} value={name} />
+                ))}
+              </datalist>
+              {pool.map(([name, value], i) => (
+                <div className={css.fields} key={i}>
+                  <label>
+                    Team member
+                    <input
+                      type="text"
+                      list="contributors"
+                      required
+                      value={name}
+                      onChange={(e) =>
+                        setPool(
+                          pool.map((v, j) =>
+                            j === i ? [e.target.value, value] : v,
+                          ),
+                        )
+                      }
+                    />
+                  </label>
+                  <label>
+                    Hours / day
+                    <input
+                      type="number"
+                      required
+                      min="1"
+                      max="12"
+                      value={value || ""}
+                      onChange={(e) =>
+                        setPool(
+                          pool.map((v, j) =>
+                            j === i ? [name, Number(e.target.value)] : v,
+                          ),
+                        )
+                      }
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    className="btn"
+                    disabled={pool.length === 1}
+                    onClick={(event) => {
+                      markTeamEdit(event);
+                      setPool(pool.filter((v, j) => j !== i));
+                    }}
+                  >
+                    Remove
+                  </button>
+                </div>
+              ))}
+              <button
+                type="button"
+                className="btn"
+                onClick={(event) => {
+                  markTeamEdit(event);
+                  setPool([...pool, ["", 6]]);
+                }}
+              >
+                Add person
+              </button>
+              <label>
+                Review window · weekdays
+                <input
+                  type="number"
+                  name="review"
+                  min="0"
+                  max="30"
+                  required
+                  defaultValue={capacity.review_days}
+                />
+              </label>
+              <button
+                className="btn primary"
+                disabled={
+                  busy ||
+                  new Set(pool.map(([name]) => name.trim())).size !==
+                    pool.length
+                }
+              >
+                Recalculate portfolio
+              </button>
+            </form>
+          ) : (
+            <p>Administrators manage capacity.</p>
+          )}
+        </section>
+      </div>
+    </>
   );
 }
 

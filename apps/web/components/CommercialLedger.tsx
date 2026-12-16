@@ -1,7 +1,8 @@
 "use client";
 import { useState } from "react";
 import { ArrowUpRight } from "lucide-react";
-import { FocusStream, FieldTitle } from "./Overview";
+import { CommercialReport } from "./CommercialReport";
+import { FieldTitle } from "./Overview";
 import { Wallet } from "lucide-react";
 import { items, type Visit } from "../lib/teamWork";
 import { type Project, type Team, currency } from "../lib/team";
@@ -24,8 +25,6 @@ export function CommercialLedger({
   const { commercial: c, budget } = p;
   const actual = reconciled && !!c.actual;
   const value = actual && c.actual ? c.actual : c.forecast;
-  const { cost, profit, margin } = value;
-  const revenue = actual ? (p.closed?.revenue ?? null) : budget.fee;
   const basis = actual ? "Reconciled" : "Forecast";
   const row = c.rows.find((r) => r.department === picked) ?? c.rows[0];
   const scale = Math.max(
@@ -40,7 +39,6 @@ export function CommercialLedger({
     (w) => team.steps[w.key][1] === row.department,
   );
   const delta = actual ? row.actual_saved : row.forecast_saved;
-  const ratio = cost / Math.max(1, cost, revenue ?? 0);
   const baselineComplete =
     c.rows.length > 0 &&
     c.rows.every((r) => (actual ? r.actual_saved : r.forecast_saved) != null);
@@ -90,48 +88,15 @@ export function CommercialLedger({
           </button>
         </div>
       </div>
-      <div
-        className={s.finance}
-        data-loss={profit != null && profit < 0}
-        aria-live="polite"
-      >
-        <div className={s.profit}>
-          <FocusStream />
-          <Kicker>
-            {basis} {profit != null && profit < 0 ? "loss" : "profit"}
-          </Kicker>
-          <strong>{currency(profit)}</strong>
-          <p>
-            {margin == null
-              ? revenue == null
-                ? "Enter a fee to estimate margin."
-                : "No margin on zero revenue."
-              : margin + "% margin"}
-          </p>
-        </div>
-        <div className={s.flow}>
-          <div>
-            <span>{actual ? "Revenue" : "Agreed fee"}</span>
-            <b>{currency(revenue)}</b>
-          </div>
-          <div
-            className={s.band}
-            aria-hidden="true"
-            data-missing={revenue == null}
-          >
-            <i style={{ width: ratio * 100 + "%" }} />
-            <i />
-          </div>
-          <div>
-            <span>Delivery cost</span>
-            <b>{currency(cost)}</b>
-          </div>
-          <small>
-            {basis} delivery reduction · {currency(value.delivery_reduction)}
-            {!c.actual && " · Actuals await reconciliation"}
-          </small>
-        </div>
-      </div>
+      <CommercialReport
+        key={basis}
+        team={team}
+        p={p}
+        actual={actual}
+        selected={row.department}
+        pick={pick}
+        go={go}
+      />
       <div className={s.benchmark} aria-label="Project comparison" role="group">
         <div>
           <Kicker>Against baseline</Kicker>

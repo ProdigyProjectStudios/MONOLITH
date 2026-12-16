@@ -197,6 +197,8 @@ def schedule(projects, capacity, today: date):
                     "step": k,
                     "department": dept,
                     "owner": owner if hours else "Reviewer",
+                    # Offsets are weekdays from the same UTC origin for every task.
+                    "slots": slots,
                     "capacity_wait": end - start - duration,
                     "hours": hours,
                     "start": business(slots[0][0] if slots else start).isoformat(),
@@ -221,4 +223,10 @@ def schedule(projects, capacity, today: date):
 
     for p in sorted(projects, key=lambda p: (p["deadline"], p["id"])):
         plan(p)
-    return {"plans": plans, "loads": dict(loads), "booked": booked}
+    return {
+        "plans": plans,
+        "loads": dict(loads),
+        "booked": booked,
+        "origin": today.isoformat(),
+        "members": list(people),
+    }
