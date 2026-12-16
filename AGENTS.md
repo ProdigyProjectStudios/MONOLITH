@@ -14,3 +14,9 @@
 - Never grant approvals through generation, a seed, a walkthrough or a retry. Require a second actor before external delivery. Keep unresolved writes blocked until checked at the provider. Keep model access opt-in. Never use live accounts in tests.
 - Compute commercial results from supplied costs, paid effort and supporting records. Keep labour and total cost comparisons separate. Gate actual comparisons on a measured reference and reconciliation. Preserve signed site contents and verify the QA digest before release.
 - Run the team API tests, scripts/test-team-browser.mjs and existing regression suites. See HANDOVER.md for isolated test identities and runtime prerequisites.
+
+## Specialist work and browser checks
+
+- Keep disciplines separate from identity permissions. Assignment records ownership. Only a matching name in the shared pool reserves that contributor. Keep approval waits out of labour totals.
+- Use current signed input versions for specialist context. Keep raw source excerpts separate, preserve superseded versions in history and check the originating project on every link.
+- Exercise navigation with unsaved edits, stale devices and invalid links. Use the isolated journey and field tests in HANDOVER.md. Test the owner preview separately from the local session regression. Retain only synthetic, credential-free captures.

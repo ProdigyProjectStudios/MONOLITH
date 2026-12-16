@@ -1,17 +1,22 @@
 # Executive Intelligence and Agency Operations
 
-## Resume here · agency usability checkpoint
+## Resume here · agency usability
 
-The user paused development for a GitHub handoff. Continue on **feature/executive-agency-v96** only. Fetch and verify the latest remote HEAD, preserve any newer work, and read AGENTS.md, [the current brief](docs/agency-usability/BRIEF.md) and [the eight first-use walkthroughs](docs/agency-usability/README.md). The starting point for this pass was f9686c4, including the private preview session fix and the earlier production expansion. Main remained at 8967b124. No merge, permanent deployment, DSP data, paid calls or real external actions.
+Continue on **feature/executive-agency-v96**. The usability pass extends checkpoint `bf28dac`, keeping the v9.6 workspace, production extension and `f9686c4` same-origin session fix. Fetch and check the branch before editing. See [the brief](docs/agency-usability/BRIEF.md), [eight walkthroughs and captures](docs/agency-usability/README.md), AGENTS.md and [verification results](PROGRESS.md). Keep main separate. No permanent deployment, DSP data, live accounts, paid calls or real external actions.
 
-**Current state is work in progress.** The new experience is implemented in source and has yet to pass release checks. The old running preview may still serve an earlier build. A fresh chat should rebuild and restart both frontend and API on a disposable database using the commands below. Never transfer session cookies, API credentials or project data via Git. No sign-in is needed to pick up the code.
+The [Replit handoff](docs/agency-usability/REPLIT.md) covers AI wiring and visual refinement only. Codex retains the Expert Intelligence product layer and all other engineering work.
 
-1. Re-run typecheck and the build. The first typecheck flagged TS2345 for the team tab name. A View cast was applied in TeamWorkspace.tsx after that run. Verify it and prefer a typed tab list. The API suite and build were still in progress at the pause. Run the full suites in Verification and code map, the preview session test and the archive reader regression. Confirm the new assignment tests in apps/api/tests/test_team.py.
-2. Start the synthetic demo and separate authenticated test server. Inspect the new UI at desktop, tablet and phone widths with keyboard, WebGL and fallback rendering. Test every journey in the brief, add browser regression coverage and capture representative screenshots. Previous test results below apply to earlier commits. No post-change screenshots were captured before this checkpoint.
-3. Check project-specific URL restoration and back navigation, stale project links, assignment across named accounts, edit protection when switching tabs, visible feedback after save or rejection, approval sequencing and reload. Watch for duplicate project headings in the portfolio and check existing strict Playwright locators. Confirm calculated capacity delays and forecast assumptions. Close any gaps found in the eight-role audit.
-4. For final verification create a new temporary owner preview, check the workspace and team API requests in an authenticated browser, then both Executive Intelligence and Agency Operations. The earlier external check stopped at the OpenAI sign-in screen. Do not rely on a previous preview URL, an old authenticated session or a local cookie regression alone. Live provider and real-user validation remain outstanding.
+### What changed after the checkpoint
 
-**New code map** · apps/web/lib/teamWork.ts derives readiness, dependencies, URL targets, specialist methods and versioned approved inputs. MyWork.tsx, TeamPriorities.tsx and WorkContext.tsx share them with TeamWorkspace.tsx and TeamExecution.tsx. Assignment is stored per node, audited under a project revision and distinct from access control. Only a pool name matching an assignee reserves that operator. Other work uses generalist capacity. The optional step on the run request selects one ready deliverable. Existing batch and retry paths remain. No expert chat or model responses are simulated.
+- In Executive intelligence, choose a project by deadline risk. The selected decision survives Back. The phone selector puts the action above the longer explanations. Check the margin, delivery cost and forecast label before opening **Review commercial value**. Departmental labour reductions and total delivery reductions overlap.
+- **My Work** uses named identity, role and assignment across projects. Choose a discipline and queue, then open a deliverable. **Working brief** separates uploaded material from approved decisions. It follows the version references stored in the signed inputs. Rejected, superseded or mismatched versions are excluded. The execution API still consumes the original dependencies. No expert conversations or provider results are simulated.
+- In **Schedule**, compare the assigned contributor with the pool reservation. An administrator can match a named account, change hours and review windows, and recalculate. An unmatched name uses available generalist capacity. Extra weekdays measure a task's additional duration from bookings on its selected operator, excluding review time. Do not sum those delays across parallel tasks.
+- Draft and form changes prompt before leaving. Refreshing after another person's edit requires a choice to discard local changes. Keep a separate copy before refreshing if merging by hand. No automatic merging or local persistence of team documents. A stale write retains the local draft. Review feedback, affected outputs and the new forecast appear with the work.
+- For a failed QA report, follow its input links, save and approve corrections, and regenerate each reopened version. Check the preview and release ZIP against the site SHA-256. A release only authorises the package.
+
+### Code map for this pass
+
+`apps/web/lib/teamWork.ts` derives readiness, role-aware suggestions, URLs, standards and signed input lineage. `team.ts` describes the saved checks and digests. `TeamWorkspace.tsx`, `Workspace.tsx` and `teamEdits.ts` handle selection, form protection, refresh and feedback. `TeamPriorities.tsx`, `TeamCommercial.tsx`, `TeamExecution.tsx`, `WorkContext.tsx` and `Executive.module.css` implement the decision and delivery experience. `AgencyRun.tsx` locks rehearsal feedback during a pending decision. The existing `MyWork.tsx`, field engines and server endpoints remain in use.
 
 ## Shared workspace and temporary preview
 
@@ -31,7 +36,7 @@ In a second terminal, optionally run `apps/api/.venv/bin/python scripts/seed-tea
 
 ### Checking a private preview
 
-With the demo running, run `node scripts/test-preview-session.mjs` from the repository root. This Chromium regression puts the existing app behind a local gateway that requires an HttpOnly session cookie for HTML, static assets and API reads. It covers every workspace, the Northstar replay catalog, team mode, reloads and recovery after a simulated gateway 401. A direct request to port 3000 alone cannot test this constraint. The real hosted link also requires the owner's active preview session.
+With the demo running, run `node scripts/test-preview-session.mjs` from the repository root. This Chromium regression puts the existing app behind a local gateway that requires an HttpOnly session cookie for HTML, static assets and API reads. It covers every workspace, the Northstar replay catalog, team mode, reloads and recovery after a simulated gateway 401. A direct request to port 3000 alone cannot test this constraint. The real hosted link also requires the owner's active preview session. Signing in to OpenAI authorises the private Cloud link. It supplies no MONOLITH bearer or model key. Use the current owner-only HTTPS URL for port 3000 with `HOST=0.0.0.0` on the temporary demo. Check workspace, records, report and team reads plus rendered projects and navigation. Never copy a cookie between sessions or put a preview URL in Git.
 
 Keep Fetch credentials set to `same-origin` for the workspace client. The host can authenticate the preview session while MONOLITH still checks its own named bearer separately. Cross-origin API requests must never inherit these cookies. Static archives must never receive the workspace bearer. If updating a running preview, reopen the link to fetch the latest client bundle.
 
@@ -68,7 +73,21 @@ Keep all credentials server-side. Set MONOLITH_OAUTH_ORIGIN to the exact HTTPS o
 
 ### Verification and code map
 
-Run `(cd apps/api && uv run --frozen pytest -q)`, `node --test scripts/test-agency.mjs`, `MONOLITH_2D=1 node scripts/test-agency-browser.mjs` and the normal build. For the authenticated browser test, use these **loopback-only test values** with a fresh disposable database, then run `node scripts/test-team-browser.mjs` from another terminal.
+After the production build, run these from the root. The field checks require a fresh seeded demo on port 3000 with the three fictional projects. The journey suite starts its own loopback API on an ephemeral port with four synthetic roles, uses a disposable database and needs `unzip`. Set `MONOLITH_QA_OUTPUT` to an external directory to retain captures. Run browser suites sequentially on small machines.
+
+```sh
+(cd apps/api && uv run --frozen pytest -q)
+node --test scripts/test-agency.mjs scripts/test-live-archive-reader.mjs scripts/test-team-work.mjs
+node scripts/test-team-journeys.mjs
+node scripts/test-preview-session.mjs
+MONOLITH_2D=1 node scripts/test-team-fields.mjs
+node scripts/test-team-fields.mjs
+MONOLITH_2D=1 node scripts/test-agency-browser.mjs
+node scripts/test-agency-browser.mjs
+npm run test:browser
+```
+
+For the additional three-width batch release test, use these **loopback-only test values** with a fresh disposable database, then run `node scripts/test-team-browser.mjs` from another terminal.
 
 ```sh
 PORT=9016 MONOLITH_ENV=production DATABASE_URL=sqlite:///./team-test.db \
@@ -131,4 +150,4 @@ Standalone browser mode always uses the deterministic generator. In a connected 
 
 A reviewer with `models:run` may request a draft alternative before approving positioning, creative, SEO or copy. No workspace records, edited text, agency receipts or previous drafts are sent by the control. The model has no tools and a one-call budget. A failure keeps the current draft. An alternative is an unapproved version with a trace. No live provider was used for verification.
 
-See PROGRESS.md for outcomes and limitations. The next extension is capacity balancing across simultaneous projects. Keep external effects disabled in the demo.
+See PROGRESS.md for outcomes and limitations. The shared scheduler now covers cross-project capacity. The standalone rehearsal still schedules projects independently. Keep external effects disabled in the demo.

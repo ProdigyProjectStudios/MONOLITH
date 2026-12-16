@@ -1,8 +1,19 @@
 # Executive Intelligence and Agency Operations
 
-## Current phase · specialist delivery and usability
+## Specialist delivery and usability
 
-Follow [the full phase brief](docs/agency-usability/BRIEF.md) and [audit findings](docs/agency-usability/README.md). Source changes are checkpointed. Remaining acceptance work includes the eight specialist journeys, executive decision through release, role and tenant checks, navigation and recovery, keyboard and responsive layouts, visualisation fallback and full exploration, screenshots and owner-authenticated preview verification. Test future expert guidance against real approved version context before enabling any conversational provider.
+The [phase brief](docs/agency-usability/BRIEF.md) and [walkthroughs](docs/agency-usability/README.md) cover executive decisions, My Work, specialist context, assignment, capacity, recovery and release. The v9.6 interface now connects these to the same team projects and review records. See [progress and validation limits](PROGRESS.md).
+
+## Engineering ownership
+
+[Replit](docs/agency-usability/REPLIT.md) connects the existing provider and refines the v9.6 visuals. Codex retains the product workflows and the Expert Intelligence layer. The next engineering milestone is an authorised server context for each discipline with signed citations, project revision checks and evaluation against synthetic cases. Conversation history, expert review and suggestions require their own permission and retention checks. Any suggested change must enter the existing draft and approval flow.
+
+## Next phase · observed pilot and operational validation
+
+1. Observe real directors and specialists working with fictional briefs. Measure time to first useful action, wrong-project selections, lost edits, handoff delays and comprehension of estimates versus actuals. Repeat on touch devices and with assistive technology.
+2. Validate alternative staffing and revision assumptions against authorised time records. Compare predictions with reconciled ledgers before claiming commercial impact.
+3. Before enabling expert guidance, test approved references, missing evidence, revocation and tenant isolation. A controlled provider trial needs separate approval and server-side credentials. Keep deterministic work usable on its own.
+4. Complete the production checks in item 12 before live delivery.
 
 ## Platform scope
 

@@ -1,10 +1,18 @@
 # Implementation progress
 
-## Agency usability · paused for handoff
+## Agency usability · feature branch checkpoint
 
-- Inspected the running f9686c4 interface through eight role scenarios. See [the audit](docs/agency-usability/README.md). These are browser task walkthroughs, without real-user testing.
-- Added decision-first project ranking, labelled economics, links to individual project views, My Work filters, eight specialist contexts, assignment and single-step generation, progress and blocker links, a readable field selector, expanded visualisation mode and guided chapters. Changes are saved for further testing.
-- Added API coverage for role and revision checks, targeted execution and capacity delay. Initial TypeScript failure in the tab handler was edited. Typecheck, build, full API suite, browser acceptance, screenshots and authenticated external checks still need confirmation. Do not use prior passing results as evidence for this checkpoint. See [HANDOVER.md](HANDOVER.md) for restart instructions.
+Resumed from `bf28dac`. Implementation and regression tests are in `ed5bcaa`. See [the eight role walkthroughs and screenshots](docs/agency-usability/README.md), [restart instructions](HANDOVER.md) and [Replit scope](docs/agency-usability/REPLIT.md). The v9.6 workspace is preserved. Main remains separate.
+
+- Executive decisions retain the selected project. My Work connects assignments, capacity, approved dependencies, evidence and specialist methods. Stale writes retain local edits. Failed QA links back to the affected work. See the [roadmap](ROADMAP.md) for the remaining Expert Intelligence service, citations, recommendations and evaluation work. Replit owns provider wiring and visual refinement only.
+- Production build and TypeScript passed. All 219 API tests and 13 Node tests passed. The isolated four-role journey passed from staffing and commercial decisions through concurrent editing, rejection, a genuine QA failure, correction, a fresh check and approved ZIP comparison.
+- The 2D team field and keyboard checks passed at 1440, 1024, 768, 390 and 320 px. The role journey also covered 1366 px. The local session gate passed all 11 routes, team reload and expiry recovery. Studio passed desktop and mobile with WebGL disabled.
+- The temporary HTTPS preview required owner authentication. The server recorded successful workspace, team, records and report requests during the owner session. Browser checks ran locally against the demo and a cookie gate. Independent visual confirmation through the external gateway remains open.
+- No live model call, real provider connection, external delivery, production deployment or human usability study was performed.
+
+### Resume verification
+
+Check the final WebGL field and agency runs and the repeated release checks before closing acceptance. The earlier team release run passed at 1440, 768 and 390 px. The earlier 2D agency run passed at 1440, 390, 1024 and 320 px. Repeat any unconfirmed runs using HANDOVER.md. Then continue the Codex-owned Expert Intelligence milestone on this branch.
 
 ## Private preview session fix
 
