@@ -1,6 +1,16 @@
 # Executive Intelligence and Agency Operations
 
-## Creative studios and delivery risk
+## Start here · visual checkpoint c82f436
+
+**Prompt for the next Codex chat**
+
+> Continue ProdigyProjectStudios/MONOLITH from the latest GitHub tip of feature/executive-agency-v96. Confirm c82f436 is an ancestor. Preserve my work, v9.6, the new studios, compact navigation, and approval, permission and QA gates. Push only to the feature branch. No main merge, force push, deployment, external accounts or paid AI calls.
+>
+> Read the top entries of HANDOVER.md and PROGRESS.md, AGENTS.md, ROADMAP.md, docs/agency-usability/BRIEF.md and docs/agency-usability/delivery/README.md. Treat older transcript instructions as history. Start the private preview on a disposable seeded demo using the commands below. Give me fresh direct links to Executive, Team Portfolio, Brand system and Page copy. Never approve work just to unlock a demo.
+>
+> Focus on visual impact and ease of use for an agency owner walkthrough for Tracy. Inspect the running app and the saved screenshots first. Continue from the verification notes. Prioritise the highest-impact gaps in the branding workshop, editorial workflow and visual explanation of project risk, cost and hours. Keep forecasts separate from verified savings. Preserve the difference between concept previews and the actual website package. Work in focused increments, verify the changed journeys, update the handover and push checkpoints. Conserve usage.
+
+### What changed
 
 Continue on feature/executive-agency-v96. [Visual walkthrough and captures](docs/agency-usability/delivery/README.md). Refresh the private preview after rebuilding. In the shared team demo choose Execution, Birch & Reed Law, then Brand system or Page copy. The separate Agency portfolio opens the browser simulation.
 
@@ -8,8 +18,7 @@ StudioProof and CreativeStudio render local concepts and an editable page proof.
 
 The Willow exercise appears only to the demo role with blocked, never-drafted copy. It has no project data, save callback or approvals. For a real draft, follow the approval path. Run `node scripts/test-creative-studios.mjs` on a fresh seeded demo and `node scripts/test-team-journeys.mjs` against its own disposable identities. Optional MONOLITH_QA_OUTPUT saves synthetic captures. See PROGRESS.md for verification scope.
 
-
-## Resume here · creative studios and project economics
+## Earlier checkpoint · creative studios and project economics
 
 Continue from the remote head of feature/executive-agency-v96. The work follows the navigation checkpoint ba8fce4 and the prior account's df76cb2. The owner wants substantial improvements in each workflow and is conserving usage. Keep the compact Team views menu, project switcher, current review gates and the other v9.6 screens intact. No merge to main, deployment, paid AI calls or real accounts.
 

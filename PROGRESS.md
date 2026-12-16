@@ -1,5 +1,13 @@
 # Implementation progress
 
+## Visual checkpoint c82f436
+
+Start with the copyable prompt in HANDOVER.md. GitHub has the full-width brand, copy and search studios, eight new walkthrough captures, and separate schedule and financial indicators for Executive, the shared portfolio and the fictional agency simulation. No API, model, OAuth, release package or main branch changes.
+
+Production build, TypeScript, 235 API tests and 13 Node checks passed. The seeded compatibility-renderer delivery review passed through 320 px. The final creative studio regression passed brand and writing layouts at 1440, 1024, 768, 390 and 320 px, plus stationery, comparison, claim selection, phone proof and reset. The test rejects external requests and writes to the team API. The four-role test initially expected the previous combined loss label. Its updated assertion checks the loss amount and negative margin together.
+
+This pass does not certify WebGL, external integration, production infrastructure, guest and session reruns or measured productivity. The visual concepts use local reference photographs and preset marks. The copy checks are deterministic. Next visual review should compare the proofs against the generated site, check the review experience on phones and test the complete owner walkthrough. Real model work needs separate authorisation.
+
 ## Specialist design and commercial comparisons
 
 Executive decisions now name affected work. The approval trial reports the selected project's change in calendar days and remaining deadline buffer. Commercial value separates project hours and delivery costs from individual department changes. The creative workspace adds identity studies and contrast checks, versioned art direction text, per-page SEO and copy editing, desktop and phone layouts, approved search and brand references, claim cues, comparison and single-page restore. The dependency map remains available on demand.
