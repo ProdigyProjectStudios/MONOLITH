@@ -14,7 +14,15 @@ type Trial = {
   projects: Record<string, { revision: number; eta: string; late: number }>;
 };
 const day = (s: string) => Date.parse(s) / 86400000;
-export function ApprovalTrial({ team, visit }: { team: Team; visit: Visit }) {
+export function ApprovalTrial({
+  team,
+  visit,
+  selected,
+}: {
+  team: Team;
+  visit: Visit;
+  selected: string;
+}) {
   const live = team.capacity.review_days;
   const [days, setDays] = useState(live ? live - 1 : 1);
   const [last, receive] = useState<{ team: Team; days: number; data: Trial }>();
@@ -68,6 +76,11 @@ export function ApprovalTrial({ team, visit }: { team: Team; visit: Visit }) {
   const after = active.filter(
     (p) => (result?.projects[p.id]?.late ?? 0) > 0,
   ).length;
+  const project = active.find((p) => p.id === selected);
+  const outcome = !updating && project ? result?.projects[selected] : undefined;
+  const change = outcome
+    ? day(team.schedule.plans[selected].eta) - day(outcome.eta)
+    : 0;
   return (
     <div className={ds.trial}>
       <div>
@@ -127,6 +140,29 @@ export function ApprovalTrial({ team, visit }: { team: Team; visit: Visit }) {
               </h3>
               <small>│ Requested date · calendar days</small>
             </div>
+            {project && outcome && change !== 0 && (
+              <p className={ds.finding} data-late={outcome.late > 0}>
+                <strong>{project.name}</strong> could finish {Math.abs(change)}{" "}
+                calendar {Math.abs(change) === 1 ? "day" : "days"}{" "}
+                {change > 0 ? "earlier" : "later"} with{" "}
+                {days === 0
+                  ? "same-day reviews"
+                  : days === 1
+                    ? "one weekday per review"
+                    : days + " weekdays per review"}
+                .{" "}
+                {outcome.late > 0
+                  ? "The forecast misses the deadline by " +
+                    outcome.late +
+                    (outcome.late === 1 ? " day." : " days.")
+                  : outcome.late === 0
+                    ? "That meets the deadline exactly."
+                    : "That leaves " +
+                      -outcome.late +
+                      (outcome.late === -1 ? " day" : " days") +
+                      " to spare."}
+              </p>
+            )}
             {active.map((p) => {
               const previous = team.schedule.plans[p.id].eta;
               const now = result.projects[p.id];

@@ -923,3 +923,28 @@
     opacity: 0.44;
   }
 }
+.board .briefing {
+  max-width: 48ch;
+  color: #ccded9;
+  font-size: 15px;
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+.briefing strong,
+.finding strong {
+  font-weight: 550;
+  color: #f0fffa;
+}
+.results .finding {
+  border-left: 2px solid currentColor;
+  padding: 6px 16px;
+  font-size: 16px;
+  line-height: 1.5;
+  color: #a6eacf;
+  background: linear-gradient(90deg, #8decc410, transparent);
+}
+@media (max-width: 620px) {
+  .board .briefing {
+    font-size: 14px;
+  }
+}

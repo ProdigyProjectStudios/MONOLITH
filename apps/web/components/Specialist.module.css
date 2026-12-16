@@ -561,3 +561,46 @@
 .map[data-dense="true"] {
   height: clamp(355px, 32vw, 460px);
 }
+.stageLead[data-compact="true"] {
+  grid-template-columns: minmax(0, 1fr);
+}
+.stageLead[data-compact="true"] .name > div:nth-child(2) {
+  display: flex;
+  justify-content: start;
+  gap: 20px;
+}
+.stageLead[data-compact="true"] .name button {
+  justify-self: start;
+}
+.plan {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.plan div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 9px;
+  border: 1px solid #ffffff20;
+  background: #ffffff06;
+}
+.plan span {
+  color: #8edfc1;
+  font: 11px var(--mono);
+}
+@media (min-width: 900px) {
+  .stageLead[data-compact="true"] .name {
+    grid-template-columns: 1.6fr 1fr;
+    align-items: center;
+    gap: 8px 18px;
+    padding-bottom: 8px;
+  }
+  .stageLead[data-compact="true"] .name .line {
+    grid-column: 1/-1;
+  }
+  .stageLead[data-compact="true"] .name > div:nth-child(2) {
+    grid-row: 2/4;
+  }
+}

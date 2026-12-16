@@ -1,5 +1,11 @@
 # Implementation progress
 
+## Specialist design and commercial comparisons
+
+Executive decisions now name affected work. The approval trial reports the selected project's change in calendar days and remaining deadline buffer. Commercial value separates project hours and delivery costs from individual department changes. The creative workspace adds identity studies and contrast checks, versioned art direction text, per-page SEO and copy editing, desktop and phone layouts, approved search and brand references, claim cues, comparison and single-page restore. The dependency map remains available on demand.
+
+Production build, TypeScript and 13 Node checks passed. The first 2D browser review and four-role journey passed, including modifying creative direction, undoing edits, isolated copy changes, rejected drafts, QA repair and signed release ZIP. A separate narrow review checked the brand board at 320 px. No backend, deployment or provider changes. This pass does not certify external accounts, WebGL or measured savings. The prior screenshots show the old sidebar.
+
 ## Agency navigation
 
 The project and active view controls now sit together beneath WorkspaceNav on desktop and phone. The delivery review checks arrow navigation, End, Escape and focus return. The first run exposed delayed focus on route changes. TeamWorkspace now sets focus at layout time. The large server-demo warning has been removed. Server enforcement is unchanged. The production build, typecheck and four-role journey through QA recovery and signed ZIP passed. The preview session regression passed before the focus timing fix. The delivery review now chooses Reviews explicitly because a demo actor may have personal assignments.

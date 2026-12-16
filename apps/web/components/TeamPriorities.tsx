@@ -60,6 +60,17 @@ export function Priorities({ team, visit }: { team: Team; visit: Visit }) {
   const show = (view: "Schedule" | "Evidence" | "Commercial value") =>
     visit({ view, project: p.id });
   const stages = items(team, p);
+  const dependent = stages.filter((w) =>
+    w.blockers.some((b) => b.p.id === p.id && b.key === next.key),
+  );
+  const blockedByNext = dependent.map((w) => w.title);
+  const consequence =
+    blockedByNext.length > 0
+      ? new Intl.ListFormat("en-GB", { type: "conjunction" }).format(
+          blockedByNext,
+        )
+      : "";
+
   function toggleLayers() {
     highlight(undefined);
     expose(!layers);
@@ -145,6 +156,12 @@ export function Priorities({ team, visit }: { team: Team; visit: Visit }) {
           <small>
             {p.owner} · due {p.deadline}
           </small>
+          {consequence && (
+            <p className={ds.briefing}>
+              <strong>{next.title}</strong> needs approval before {consequence}{" "}
+              can begin.
+            </p>
+          )}
           {wait && (
             <button
               className={css.inline}
@@ -152,9 +169,12 @@ export function Priorities({ team, visit }: { team: Team; visit: Visit }) {
                 visit({ view: "Execution", project: p.id, step: wait.step })
               }
             >
-              <Clock3 size={15} /> {team.steps[wait.step][0]} waiting{" "}
-              {wait.hours < 0.1 ? "<0.1" : Number(wait.hours.toFixed(1))} h for
-              approval
+              <Clock3 size={15} /> {team.steps[wait.step][0]} ·{" "}
+              {wait.hours < 1
+                ? wait.hours < 1 / 60
+                  ? "Just submitted"
+                  : Math.round(wait.hours * 60) + " min in review"
+                : Number(wait.hours.toFixed(1)) + " h in review"}
             </button>
           )}
           {before && <p>Build waits for {before.name} to release.</p>}
@@ -261,7 +281,7 @@ export function Priorities({ team, visit }: { team: Team; visit: Visit }) {
       {(trial || layers) && (
         <div className={ds.reveal}>
           {trial ? (
-            <ApprovalTrial team={team} visit={visit} />
+            <ApprovalTrial team={team} visit={visit} selected={p.id} />
           ) : (
             <>
               <div className={css.bar}>

@@ -41,6 +41,36 @@ export function CommercialLedger({
   );
   const delta = actual ? row.actual_saved : row.forecast_saved;
   const ratio = cost / Math.max(1, cost, revenue ?? 0);
+  const baselineComplete =
+    c.rows.length > 0 &&
+    c.rows.every((r) => (actual ? r.actual_saved : r.forecast_saved) != null);
+  const effort = c.rows.reduce(
+    (total, r) => total + (actual ? r.logged : r.projected),
+    0,
+  );
+  const benchmark = baselineComplete
+    ? c.rows.reduce((total, r) => total + budget.baseline[r.department], 0)
+    : null;
+  const difference =
+    benchmark == null ? null : Number((benchmark - effort).toFixed(2));
+  const baselineCost =
+    value.delivery_reduction == null ? null : budget.baseline_cost;
+  const comparison = [
+    {
+      label: "Active hours",
+      base: hours(benchmark),
+      now: hours(effort),
+      delta: difference,
+      format: hours,
+    },
+    {
+      label: "Delivery cost",
+      base: currency(baselineCost ?? null),
+      now: currency(value.cost),
+      delta: value.delivery_reduction,
+      format: currency,
+    },
+  ];
   return (
     <section className={s.sheet} aria-label="Project economics">
       <div className={s.toolbar}>
@@ -102,6 +132,40 @@ export function CommercialLedger({
           </small>
         </div>
       </div>
+      <div className={s.benchmark} aria-label="Project comparison" role="group">
+        <div>
+          <Kicker>Against baseline</Kicker>
+          <h3>
+            {difference == null
+              ? "Comparison incomplete"
+              : difference === 0
+                ? "Same active hours"
+                : hours(Math.abs(difference)) +
+                  (difference > 0 ? " fewer" : " extra")}
+          </h3>
+          <small>
+            {actual ? "Reconciled hours" : "Forecast · active work only"}
+          </small>
+        </div>
+        {comparison.map((metric) => (
+          <div key={metric.label}>
+            <Kicker>{metric.label}</Kicker>
+            <div className={s.numbers}>
+              <span>{metric.base}</span>
+              <span aria-hidden="true">→</span>
+              <strong>{metric.now}</strong>
+            </div>
+            <small data-over={metric.delta != null && metric.delta < 0}>
+              {metric.delta == null
+                ? "No comparable baseline"
+                : metric.delta === 0
+                  ? "At baseline"
+                  : metric.format(Math.abs(metric.delta)) +
+                    (metric.delta < 0 ? " above baseline" : " below baseline")}
+            </small>
+          </div>
+        ))}
+      </div>
       <div className={s.effort}>
         <div className={s.chart} role="group" aria-label="Department effort">
           <div className={s.toolbar}>
@@ -151,10 +215,12 @@ export function CommercialLedger({
           <h3>
             {delta == null
               ? "No comparison"
-              : basis +
-                " · " +
-                hours(Math.abs(delta)) +
-                (delta < 0 ? " above baseline" : " saved")}
+              : delta === 0
+                ? basis + " · At baseline"
+                : basis +
+                  " · " +
+                  hours(Math.abs(delta)) +
+                  (delta < 0 ? " above baseline" : " saved")}
           </h3>
           <p>
             {basis} labour reduction ·{" "}

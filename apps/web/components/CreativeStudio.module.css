@@ -1,0 +1,332 @@
+.studio {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  width: 100%;
+  padding-bottom: 18px;
+  border-bottom: 1px solid #ffffff20;
+  min-width: 0;
+}
+.studio header,
+.choices,
+.checks,
+.devices,
+.pages,
+.note,
+.apply {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.studio header {
+  justify-content: space-between;
+}
+.studio header h3 {
+  font-size: 22px;
+  letter-spacing: -0.04em;
+}
+.studio header > span {
+  font: 11px var(--mono);
+  letter-spacing: 0.07em;
+  color: #aac6bc;
+  text-transform: uppercase;
+}
+.choices button,
+.devices button,
+.pages button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 9px 12px;
+  color: #c0d3ce;
+  font-size: 13px;
+  border: 1px solid #ffffff20;
+  border-radius: 9px;
+  min-height: 40px;
+}
+.choices button {
+  flex: 1;
+}
+.studio button[aria-pressed="true"],
+.studio button:hover {
+  border-color: #a9f6d692;
+  background: #19463677;
+  color: #d2ffed;
+}
+.choices button span {
+  display: flex;
+  gap: 2px;
+  border-radius: 4px;
+  padding: 3px 4px 3px 8px;
+  box-shadow: 0 0 0 1px #ffffff38;
+}
+.choices i {
+  width: 7px;
+  height: 12px;
+  border-radius: 1px;
+}
+.board {
+  display: grid;
+  grid-template-columns: minmax(0, 1.56fr) minmax(0, 1fr);
+  border-radius: 14px;
+  overflow: hidden;
+  isolation: isolate;
+}
+.poster,
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 22px;
+  padding: clamp(16px, 2vw, 32px);
+  min-height: 230px;
+  isolation: isolate;
+}
+.poster {
+  background: var(--paper);
+  color: #161916;
+}
+.poster > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 12px;
+}
+.poster strong,
+.card b,
+.paper strong {
+  font-family: var(--face, Georgia, serif);
+  font-style: var(--slant, normal);
+  font-weight: 500;
+  line-height: 1.04;
+  font-size: clamp(32px, 3.8vw, 60px);
+  text-wrap: balance;
+  letter-spacing: -0.055em;
+}
+.card {
+  background: var(--ink);
+  color: var(--on-ink);
+  text-align: center;
+  justify-content: center;
+  gap: 12px;
+}
+.card svg {
+  width: 100%;
+  max-height: 162px;
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1;
+}
+.card b {
+  font-size: clamp(19px, 1.8vw, 30px);
+}
+.swatches {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-column: 1/-1;
+}
+.swatches span {
+  padding: 18px 4px;
+  font: 12px var(--mono);
+  text-align: center;
+}
+.studio label {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.studio label input {
+  width: 100%;
+  min-width: 0;
+  font:
+    14px "DM Sans Variable",
+    sans-serif;
+}
+.studio label textarea {
+  font:
+    16px/1.6 "DM Sans Variable",
+    sans-serif;
+  min-height: 120px;
+  letter-spacing: normal;
+  text-transform: none;
+}
+.studio .apply {
+  justify-self: start;
+  border-radius: 9px;
+  border: 1px solid #90e9c955;
+  padding: 10px 14px;
+  color: #9cf3d2;
+}
+.note {
+  gap: 12px;
+  flex-wrap: nowrap;
+  align-items: start;
+}
+.note svg {
+  flex: none;
+}
+.note p {
+  margin: 5px 0;
+}
+.note .apply {
+  margin-top: 8px;
+}
+.studio .paper {
+  display: grid;
+  gap: 16px;
+  justify-self: center;
+  width: 100%;
+  background: #faf6ed;
+  color: #153a34;
+  border-radius: 12px;
+  padding: clamp(20px, 3vw, 44px);
+}
+.paper[data-phone="true"] {
+  max-width: 330px;
+}
+.paper span {
+  opacity: 0.7;
+}
+.paper b {
+  justify-self: start;
+  border-bottom: 1px solid currentColor;
+  padding-bottom: 4px;
+}
+.studio .paper p {
+  font-size: 17px;
+  color: #263832;
+  text-wrap: pretty;
+  line-height: 1.6;
+}
+.checks span {
+  color: #ffcb98;
+  font-size: 12px;
+  margin-right: 8px;
+}
+.checks span[data-pass="true"] {
+  color: #a7e9d4;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .card,
+  .poster,
+  .swatches span {
+    transition: background-color 0.3s ease;
+  }
+  .paper {
+    transition: max-width 0.25s ease;
+    max-width: 100%;
+  }
+}
+@media (max-width: 620px) {
+  .board {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .poster {
+    min-height: 170px;
+  }
+  .card {
+    min-height: 100px;
+    flex-direction: row;
+    align-items: center;
+  }
+  .card svg {
+    width: 40%;
+    height: 90px;
+  }
+  .choices button {
+    padding: 8px 6px;
+    font-size: 12px;
+    flex-direction: column;
+  }
+  .swatches span {
+    font-size: 10px;
+  }
+  .pages {
+    gap: 4px;
+  }
+  .pages button {
+    font-size: 12px;
+    padding: 7px;
+  }
+}
+.custom {
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr);
+  align-items: end;
+  gap: 12px;
+}
+.custom label input[type="color"] {
+  height: 42px;
+  width: 100%;
+  padding: 3px;
+  border-radius: 8px;
+  border: 1px solid #85c7b370;
+  cursor: pointer;
+  background: #0b211d;
+}
+.caution {
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: #d18c3514;
+  color: #ffddbb;
+  line-height: 1.75;
+}
+.caution mark {
+  color: #ffd5ab;
+  background: #ffbc7930;
+  padding: 2px 6px;
+  border-radius: 4px;
+  margin-right: 5px;
+}
+.samples {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+}
+.samples button {
+  display: grid;
+  align-content: space-between;
+  gap: 14px;
+  padding: 14px;
+  min-width: 0;
+  text-align: left;
+  border-radius: 10px;
+  font-size: 12px;
+  line-height: 1.55;
+  border: 2px solid transparent;
+}
+.samples button[aria-pressed="true"] {
+  outline: 2px solid #8cebc5;
+  outline-offset: 1px;
+}
+.samples button:hover {
+  transform: translateY(-2px);
+}
+.samples strong {
+  font-size: clamp(21px, 2.1vw, 36px);
+  line-height: 1.1;
+  letter-spacing: -0.045em;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.samples i {
+  height: 5px;
+  border-radius: 3px;
+}
+.before {
+  padding: 14px;
+  border: 1px solid #769d933d;
+  border-radius: 10px;
+}
+.before p {
+  margin-block: 10px;
+}
+@media (max-width: 720px) {
+  .samples {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

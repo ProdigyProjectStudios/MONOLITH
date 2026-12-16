@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import * as api from "../lib/client";
 import { type Desk, type Connections, when } from "../lib/team";
 import { affected, nextStep, work, type Visit } from "../lib/teamWork";
@@ -13,6 +13,7 @@ import { FileText, ShieldCheck, History } from "lucide-react";
 import s from "./Specialist.module.css";
 import rec from "./Records.module.css";
 import { Mail, Folder, ListChecks, Shield, ArrowRight } from "lucide-react";
+import { CreativeStudio } from "./CreativeStudio";
 import { ExpertDesk } from "./ExpertDesk";
 import { WorkContext } from "./WorkContext";
 import { Kicker } from "./UI";
@@ -33,6 +34,19 @@ export function Execution(desk: Desk & { step?: string; visit: Visit }) {
     [title, dept] = team.steps[key];
   const [draft, setDraft] = useState<string>();
   useEffect(() => setDraft(undefined), [key, v?.version]);
+  const field = useRef<HTMLTextAreaElement>(null);
+  const [expanded, expand] = useState(false);
+  const studio = ["brand", "creative", "seo", "copy"].includes(key);
+  function updateDraft(text: string) {
+    const editor = field.current;
+    if (!editor || busy || !canWrite || !editable) return;
+    editor.value = text;
+    editor.form?.toggleAttribute(
+      "data-team-edited",
+      editor.value !== editor.defaultValue,
+    );
+    setDraft(text);
+  }
   const dirty = draft !== undefined && draft !== v?.text;
   const lines = (draft ?? v?.text ?? "").trim().split(/\r?\n/);
   const pageDraft = key === "seo" || key === "copy";
@@ -79,7 +93,7 @@ export function Execution(desk: Desk & { step?: string; visit: Visit }) {
   return (
     <div className={s.studio}>
       <header className={s.hero}>
-        <div className={s.stageLead}>
+        <div className={s.stageLead} data-compact={studio && !expanded}>
           <div className={s.name}>
             <div className={s.line}>
               <button onClick={() => visit({ view: "My Work", project: p.id })}>
@@ -103,8 +117,24 @@ export function Execution(desk: Desk & { step?: string; visit: Visit }) {
               </div>
             </div>
             <small>{item.practice?.method}</small>
+            {studio && (
+              <button
+                className={css.inline}
+                onClick={() => expand(!expanded)}
+                aria-expanded={expanded}
+              >
+                {expanded ? "Hide dependency map" : "Show dependency map"}
+              </button>
+            )}
           </div>
-          <SpecialistField desk={desk} key={key} selected={key} visit={visit} />
+          {(!studio || expanded) && (
+            <SpecialistField
+              desk={desk}
+              key={key}
+              selected={key}
+              visit={visit}
+            />
+          )}
         </div>
         <SpecialistPath desk={desk} selected={key} visit={visit} />
       </header>
@@ -185,6 +215,16 @@ export function Execution(desk: Desk & { step?: string; visit: Visit }) {
           {(!v || node.state === "pending") && (
             <div className={s.empty}>
               <FileText size={24} />
+              {pageDraft && (
+                <div className={s.plan} aria-label="Planned pages">
+                  {p.pages.map((page, i) => (
+                    <div key={i}>
+                      <span>{String(i + 1).padStart(2, "0")}</span>
+                      {page}
+                    </div>
+                  ))}
+                </div>
+              )}
               <h3>
                 {item.state === "ready"
                   ? "Ready to prepare"
@@ -221,6 +261,14 @@ export function Execution(desk: Desk & { step?: string; visit: Visit }) {
                     {when(v.at)} · {v.actor}
                   </small>
                 </div>
+                {studio && (
+                  <CreativeStudio
+                    desk={desk}
+                    step={key}
+                    text={draft ?? v.text}
+                    write={editable && canWrite ? updateDraft : undefined}
+                  />
+                )}
                 {editable && canWrite ? (
                   <form
                     className={css.form + " " + css.editor}
@@ -243,6 +291,7 @@ export function Execution(desk: Desk & { step?: string; visit: Visit }) {
                     <label>
                       Editable draft
                       <textarea
+                        ref={field}
                         name="draft"
                         required
                         maxLength={16000}
@@ -295,6 +344,11 @@ export function Execution(desk: Desk & { step?: string; visit: Visit }) {
                         : "No downstream drafts will reopen."}{" "}
                       Save or undo edits before approval.
                     </small>
+                    {(draft?.length ?? 0) > 16000 && (
+                      <p role="alert">
+                        Shorten the draft to 16,000 characters before saving.
+                      </p>
+                    )}
                     {dirty && (
                       <button className="btn" type="reset">
                         Undo edits
@@ -302,7 +356,12 @@ export function Execution(desk: Desk & { step?: string; visit: Visit }) {
                     )}
                     <button
                       className="btn"
-                      disabled={busy || !dirty || invalid}
+                      disabled={
+                        busy ||
+                        !dirty ||
+                        invalid ||
+                        (draft?.length ?? 0) > 16000
+                      }
                     >
                       Save new version
                     </button>

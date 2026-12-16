@@ -319,6 +319,18 @@ try {
   await inbox(ops, "Identity & creative direction", "Creative direction");
   await brief(ops, ["Positioning v2", "Brand system v1", "Source · brand v1"]);
   await prepare(ops, "Creative direction");
+  await click(ops, "Compare directions");
+  await click(ops, "Preview Modern");
+  await click(ops, "Single preview");
+  await ops.getByLabel("Try a headline").fill("Advice you can act on");
+  await click(ops, "Use direction in draft");
+  assert.match(
+    await draft(ops).inputValue(),
+    /#202248.*Advice you can act on/s,
+  );
+  assert.ok(await button(ops, "Approve Creative direction v1").isDisabled());
+  await check(ops, "identity-board");
+  await click(ops, "Undo edits");
   await approve(ops, "Creative direction");
   await inbox(ops, "SEO", "Search strategy");
   await brief(ops, ["Sitemap v1", "Source · seo v1"]);
@@ -341,6 +353,31 @@ try {
   ]);
   await check(ops, "copy-brief");
   await prepare(ops, "Page copy");
+  const originalCopy = await draft(ops).inputValue();
+  const sitemap = ops.getByRole("group", { name: "Sitemap pages" });
+  await button(sitemap, "Contact").click();
+  await click(ops, "Phone preview");
+  await click(ops, "Use description as draft");
+  assert.equal(
+    (await draft(ops).inputValue()).split("\n")[1],
+    "Contact the practice",
+  );
+  await ops.getByLabel("Edit page 2").fill("Book an appointment today.");
+  assert.equal(
+    await draft(ops).inputValue(),
+    originalCopy.split("\n")[0] + "\nBook an appointment today.",
+  );
+  await click(ops, "Compare v1");
+  await ops
+    .getByRole("heading", { name: "Page studio" })
+    .evaluate((el) => window.scrollBy(0, el.getBoundingClientRect().top - 135));
+  await check(ops, "page-studio");
+  await click(ops, "Restore this page in draft");
+  assert.equal(await draft(ops).inputValue(), originalCopy);
+  await ops.getByLabel("Edit page 2").fill("100% guaranteed");
+  await ops.getByText("guaranteed", { exact: true }).waitFor();
+  await click(ops, "Undo edits");
+  assert.equal(await draft(ops).inputValue(), originalCopy);
   await click(ops, "Reject");
   await ops
     .getByRole("alert")

@@ -2,6 +2,14 @@
 
 These Chromium captures show the running production export on fictional data. Dates and approval ages depend on when you seed the database. [Run the seeded workspace and browser checks](../../../HANDOVER.md).
 
+## Brand and content walkthrough
+
+In Team workspace, open the active view menu just below the main header. Choose Execution, select Birch & Reed Law, and open Brand system from All stages. [Compare directions](identity-studies.png), try a headline, then change the primary ink and check the contrast against white. Use direction in draft to review the resulting text. Undo edits to leave the demo record unchanged. Saving creates a new review.
+
+Page copy requires approved positioning and search strategy. A freshly seeded demo deliberately stops before these approvals. When the draft exists, select a page, compare its approved search description and brand voice where available, edit the copy, and switch between phone and desktop. Compare against the saved version and restore a single page. Check any flagged claims manually. The signed release remains behind the existing build, QA and human approvals.
+
+Commercial value shows a forecast of 57 baseline hours versus 47 projected hours for the default Birch & Reed budget. The 10-hour difference covers the whole project. Content alone is at its baseline. These figures are fictional assumptions. A faster review can move the delivery date without reducing paid effort.
+
 ## Director walkthrough
 
 1. Open [Executive intelligence](executive.webp) on the seeded demo. Select Birch & Reed Law. Read its requested date, forecast release, forecast margin and waiting review.

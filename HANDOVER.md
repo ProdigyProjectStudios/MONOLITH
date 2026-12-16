@@ -1,5 +1,16 @@
 # Executive Intelligence and Agency Operations
 
+## Resume here · creative studios and project economics
+
+Continue from the remote head of feature/executive-agency-v96. The work follows the navigation checkpoint ba8fce4 and the prior account's df76cb2. The owner wants substantial improvements in each workflow and is conserving usage. Keep the compact Team views menu, project switcher, current review gates and the other v9.6 screens intact. No merge to main, deployment, paid AI calls or real accounts.
+
+**Where to look.** Use the seeded team server below. The bare Agency route is a separate fictional rehearsal. Choose Team workspace or use `?agency=team&view=Execution&step=brand#agency-operations`. See [the updated walkthrough](docs/agency-usability/delivery/README.md). Local demo dates change with seeding. Leave any existing user demo data alone.
+
+- TeamPriorities and ApprovalTrial explain which dependent steps a review affects and how a selected project's date changes. CommercialLedger compares active hours and total delivery cost separately with the supplied baselines. Only complete comparisons show a project hours delta. Actual reductions still need reconciliation and a reference.
+- CreativeStudio provides three art directions, adjustable primary ink, headline previews, a white-on-ink contrast readout and a page editor for copy and SEO. These are local design aids. Direction choices enter the existing draft only on request. The approved creative direction's first hex colour is used by the existing build. Typography, the illustrative motif and the preview layout are studies. They do not automatically become website assets.
+- Each copy page uses the existing one-line contract with per-page comparison and restore, compatible with the original editor. Voice and metadata use specialistContext for approved inputs. Phrase alerts are lexical suggestions, never factual verification. Review, version, approval and QA constraints remain server-owned.
+- Remaining work includes richer project-derived creative concepts and collateral, evidence-backed alternatives and rewrites, richer brand and claim evaluation, and measured real-world productivity validation. Model-backed work requires a separately authorised test workspace. Full visual signoff, real integrations and deployment are separate. See PROGRESS.md for verification limits.
+
 ## Team workspace navigation after df76cb2
 
 The agency sidebar and persistent temporary-server message have been removed at the owner's request. Open the current view button under the global header to switch views. The adjacent selector changes the active project. Access remains role-filtered. The compact Demo identity is informational. Guest expiry and demo restrictions remain in force. See TeamMenu.tsx, TeamMenu.module.css, TeamWorkspace.tsx and scripts/team-menu.mjs. The captures in docs/agency-usability/delivery predate this change.
