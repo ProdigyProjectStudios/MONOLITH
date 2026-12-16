@@ -66,13 +66,7 @@ export function Executive({
   return (
     <div className={skin.fieldTheme + " " + css.page + " " + css.command}>
       <header className={css.commandHead}>
-        <div>
-          <span className={css.eyebrow}>Command centre · {s.tenant}</span>
-          <p className={css.lede}>
-            Decide what moves next. Measured records are solid; forecasts and
-            simulations are dashed.
-          </p>
-        </div>
+        <span className={css.eyebrow}>Delivery decisions</span>
         <nav
           className={css.buttons + " " + css.commandNav}
           aria-label="Delivery workspaces"

@@ -837,12 +837,12 @@
 }
 .commandHead {
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
   gap: 18px;
   flex-wrap: wrap;
-  padding-bottom: 18px;
-  border-bottom: 1px solid #ffffff12;
+  padding-bottom: 0;
+  border-bottom: 0;
 }
 .commandHead > div {
   display: grid;

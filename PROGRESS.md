@@ -1,5 +1,9 @@
 # Implementation progress
 
+## Executive and Agency redesign · first checkpoint
+
+From Replit commit `3cd575f`, the decision view, stage graphic, navigation and grouped queues are implemented. Build, typecheck, 13 Node checks and the five-width 2D team fields run passed before the mobile spacing and scroll anchor fixes. Further checks are pending. See HANDOVER.md for scope and resumption instructions.
+
 ## Expert Intelligence and guest demonstrations
 
 Implementation `4df0e10` follows usability checkpoint `a8a5c90` on `feature/executive-agency-v96`. The branch retains the v9.6 workspace and prior agency work from `bf28dac` and `ed5bcaa`. Main stays separate.

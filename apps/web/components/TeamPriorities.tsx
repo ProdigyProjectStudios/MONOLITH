@@ -6,6 +6,8 @@ import { type Visit, items, nextStep, ranked } from "../lib/teamWork";
 import { Kicker } from "./UI";
 import css from "./Executive.module.css";
 import { Basis } from "./Basis";
+import ds from "./Delivery.module.css";
+import { DeliveryStack } from "./DeliveryStack";
 
 function variance(team: Team, p: Project) {
   const plan = team.schedule.plans[p.id];
@@ -44,38 +46,21 @@ export function Priorities({ team, visit }: { team: Team; visit: Visit }) {
   );
   const show = (view: "Schedule" | "Evidence" | "Commercial value") =>
     visit({ view, project: p.id });
+  const stages = items(team, p);
+  const approved = stages.filter((w) => w.state === "approved").length;
   return (
-    <section
-      className={css.surface + " " + css.decisionDesk}
-      aria-label="Delivery decisions"
-    >
-      <div className={css.bar}>
-        <div>
-          <Kicker>
-            {["demo", "guest"].includes(team.identity.role)
-              ? "Fictional team projects"
-              : "Team projects"}{" "}
-            · by deadline risk
-          </Kicker>
+    <section className={ds.board} aria-label="Delivery decisions">
+      <aside className={ds.index}>
+        <div className={ds.row}>
           <h2>
-            {risk.length
-              ? risk.length + " at risk"
-              : open.length
-                ? "On schedule"
-                : "All releases authorised"}{" "}
-            · {reviews.length} awaiting approval
+            {["demo", "guest"].includes(team.identity.role)
+              ? "Fictional projects"
+              : "Team projects"}
           </h2>
+          <span>{risk.length} at risk</span>
         </div>
-        <button
-          className="btn"
-          onClick={() => visit({ view: "My Work", queue: "Reviews" })}
-        >
-          All reviews <ArrowRight size={14} />
-        </button>
-      </div>
-      <div className={css.decisions}>
         <select
-          className={css.projectMenu}
+          className={ds.picker}
           aria-label="Projects by deadline risk"
           value={p.id}
           onChange={(e) => select(e.target.value)}
@@ -87,147 +72,123 @@ export function Priorities({ team, visit }: { team: Team; visit: Visit }) {
           ))}
         </select>
         <div
-          className={css.rank}
+          className={ds.list}
           role="group"
           aria-label="Projects by deadline risk"
         >
-          {projects.map((x) => (
+          {projects.map((x, i) => (
             <button
               type="button"
               key={x.id}
               aria-pressed={x === p}
               onClick={() => select(x.id)}
             >
+              <span aria-hidden="true">{String(i + 1).padStart(2, "0")}</span>
               <span>
                 {x.name}
                 <small>
                   {x.owner} · due {x.deadline}
                 </small>
               </span>
-              <span
-                className={css.forecast}
-                data-risk={
+              <em
+                data-late={
                   !team.schedule.plans[x.id].delivered &&
                   team.schedule.plans[x.id].late > 0
                 }
               >
                 {variance(team, x)}
-              </span>
-              <Slack team={team} p={x} />
+              </em>
             </button>
           ))}
         </div>
-        <div className={css.reason} aria-live="polite">
-          <div className={css.reasonBody} key={p.id}>
-            <div className={css.bar}>
-              <h3 className={css.activeName}>{p.name}</h3>
-              <small className={css.activeOwner}>
-                {p.owner} · due {p.deadline}
-              </small>
-              <span
-                className={css.forecast + " " + css.projection}
-                data-measured={!!p.commercial.actual}
-                data-risk={(value.profit ?? 0) < 0}
-              >
-                <Basis kind={p.commercial.actual ? "reconciled" : "forecast"} />
-                {value.profit == null
-                  ? "Fee missing"
-                  : currency(Math.abs(value.profit)) +
-                    (value.profit < 0 ? " loss" : " profit")}
-                {value.margin != null && " · " + value.margin + "% margin"}
-              </span>
-            </div>
-            <Stages team={team} p={p} />
-            <p>
-              {plan.delivered
-                ? "Authorised " + plan.eta + "."
-                : "Forecast " +
-                  plan.eta +
-                  " · " +
-                  plan.hours +
-                  " h remaining and " +
-                  team.capacity.review_days +
-                  (team.capacity.review_days === 1
-                    ? " weekday per review."
-                    : " weekdays per review.")}{" "}
-              {currency(value.cost)}{" "}
-              {p.commercial.actual ? "reconciled" : "forecast"} delivery cost.{" "}
-              {before ? "Build waits for " + before.name + " to release." : ""}
-            </p>
-            {wait && (
-              <button
-                className={css.inline}
-                onClick={() =>
-                  visit({ view: "Execution", project: p.id, step: wait.step })
-                }
-              >
-                <Clock3 size={14} /> {team.steps[wait.step][0]} waiting{" "}
-                {wait.hours < 0.1 ? "<0.1" : Number(wait.hours.toFixed(1))} h
-                for approval
-              </button>
-            )}
-            {pressure && (
-              <button className={css.inline} onClick={() => show("Schedule")}>
-                {pressure.owner} has overlapping demand ·{" "}
-                {team.steps[pressure.step][0]} needs {pressure.capacity_wait}{" "}
-                extra {pressure.capacity_wait === 1 ? "weekday" : "weekdays"}
-              </button>
-            )}
-            <div className={css.buttons}>
-              <button
-                className="btn primary"
-                onClick={() => visit(next.target)}
-              >
-                {next.action} {next.title} <ArrowRight size={14} />
-              </button>
-              <button className="btn" onClick={() => show("Schedule")}>
-                Forecast & assumptions
-              </button>
-              <button className="btn" onClick={() => show("Evidence")}>
-                Project evidence
-              </button>
-              <button className="btn" onClick={() => show("Commercial value")}>
-                Review commercial value
-              </button>
-            </div>
+        <button
+          className={ds.link}
+          onClick={() => visit({ view: "My Work", queue: "Reviews" })}
+        >
+          All reviews <span>{reviews.length} awaiting approval</span>
+          <ArrowRight size={16} />
+        </button>
+      </aside>
+      <div className={ds.focus} aria-live="polite">
+        <div className={ds.copy}>
+          <div
+            className={ds.label}
+            data-late={!plan.delivered && plan.late > 0}
+          >
+            {plan.delivered ? "Release" : "Delivery forecast"}　/　
+            {variance(team, p)}
           </div>
+          <h3>{p.name}</h3>
+          <small>
+            {p.owner} · due {p.deadline}
+          </small>
+          {wait && (
+            <button
+              className={css.inline}
+              onClick={() =>
+                visit({ view: "Execution", project: p.id, step: wait.step })
+              }
+            >
+              <Clock3 size={15} /> {team.steps[wait.step][0]} waiting{" "}
+              {wait.hours < 0.1 ? "<0.1" : Number(wait.hours.toFixed(1))} h for
+              approval
+            </button>
+          )}
+          {before && <p>Build waits for {before.name} to release.</p>}
+          {pressure && (
+            <button className={css.inline} onClick={() => show("Schedule")}>
+              {pressure.owner} has overlapping demand ·{" "}
+              {team.steps[pressure.step][0]} needs {pressure.capacity_wait}{" "}
+              extra {pressure.capacity_wait === 1 ? "weekday" : "weekdays"}
+            </button>
+          )}
+          <button className="btn primary" onClick={() => visit(next.target)}>
+            {next.action} {next.title} <ArrowRight size={16} />
+          </button>
+        </div>
+        <figure key={p.id} className={ds.object}>
+          <DeliveryStack states={stages.map((w) => w.state)} />
+          <figcaption>
+            {approved} of {stages.length} stages approved
+          </figcaption>
+        </figure>
+        <div className={ds.facts}>
+          <button onClick={() => show("Schedule")}>
+            <span>{plan.delivered ? "Authorised" : "Forecast release"}</span>
+            <strong>{plan.eta}</strong>
+            <small>
+              {plan.hours} h remaining · {team.capacity.review_days}{" "}
+              {team.capacity.review_days === 1 ? "weekday" : "weekdays"} per
+              review
+            </small>
+          </button>
+          <button onClick={() => show("Commercial value")}>
+            <span>
+              {p.commercial.actual ? "Reconciled" : "Forecast"}{" "}
+              {value.profit != null && value.profit < 0 ? "loss" : "profit"}
+            </span>
+            <strong data-late={(value.profit ?? 0) < 0}>
+              {value.profit == null
+                ? "Fee missing"
+                : currency(Math.abs(value.profit))}
+            </strong>
+            <small>
+              {value.margin != null && value.margin + "% margin · "}
+              {currency(value.cost)} cost
+            </small>
+          </button>
+        </div>
+        <div className={ds.actions}>
+          <button onClick={() => show("Schedule")}>
+            Forecast & assumptions
+          </button>
+          <button onClick={() => show("Evidence")}>Project evidence</button>
+          <button onClick={() => show("Commercial value")}>
+            Review commercial value
+          </button>
         </div>
       </div>
     </section>
-  );
-}
-
-/** Deadline slack as a quiet bar: amber past the deadline, teal with buffer. */
-function Slack({ team, p }: { team: Team; p: Project }) {
-  const plan = team.schedule.plans[p.id];
-  const span = Math.min(Math.abs(plan.late), 14) / 14;
-  return (
-    <i
-      className={css.slack}
-      aria-hidden="true"
-      data-state={plan.delivered ? "done" : plan.late > 0 ? "late" : "spare"}
-      style={{
-        ["--slack" as string]: plan.delivered ? 1 : Math.max(span, 0.06),
-      }}
-    />
-  );
-}
-
-/** Read-only stage strip for the decision panel (the interactive one lives in Project progress). */
-function Stages({ team, p }: { team: Team; p: Project }) {
-  const steps = items(team, p);
-  const n = steps.filter((x) => x.state === "approved").length;
-  return (
-    <div className={css.stages}>
-      <span className={css.stageTrack} aria-hidden="true">
-        {steps.map((w) => (
-          <span key={w.key} data-state={w.state} />
-        ))}
-      </span>
-      <small>
-        {n} of {steps.length} stages approved
-      </small>
-    </div>
   );
 }
 

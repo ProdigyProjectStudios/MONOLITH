@@ -9,6 +9,7 @@ import {
   practices,
   ranked,
 } from "../lib/teamWork";
+import ds from "./Delivery.module.css";
 import { Kicker } from "./UI";
 import css from "./Executive.module.css";
 
@@ -57,12 +58,39 @@ export function MyWork({
         a.p.deadline.localeCompare(b.p.deadline) ||
         Number(a.state === "approved") - Number(b.state === "approved"),
     );
+  const groups = [
+    {
+      name: "Needs correction",
+      entries: rows.filter((w) =>
+        ["failed", "qa", "rejected", "expired"].includes(w.state),
+      ),
+    },
+    {
+      name: reviewer ? "Ready for your review" : "With approvers",
+      entries: rows.filter((w) => w.state === "review"),
+    },
+    {
+      name: "Ready to begin",
+      entries: rows.filter((w) => w.state === "ready"),
+    },
+    { name: "In progress", entries: rows.filter((w) => w.state === "running") },
+    {
+      name: "Waiting on other work",
+      entries: rows.filter((w) => w.state === "blocked"),
+      fold: true,
+    },
+    {
+      name: "Completed",
+      entries: rows.filter((w) => w.state === "approved"),
+      fold: true,
+    },
+  ];
   const events = projects
     .flatMap((p) => p.history.slice(-5).map((h) => ({ p, h })))
     .sort((a, b) => b.h.at.localeCompare(a.h.at))
     .slice(0, 5);
   return (
-    <section className={css.surface} aria-label="My Work">
+    <section className={css.surface + " " + ds.work} aria-label="My Work">
       <div className={css.bar + " " + css.workHead}>
         <div>
           <Kicker>
@@ -101,7 +129,7 @@ export function MyWork({
           </p>
         </div>
       )}
-      <div className={css.tabs} role="group" aria-label="Work filters">
+      <div className={ds.filters} role="group" aria-label="Work filters">
         {Object.entries(filters).map(([name, test]) => (
           <button
             key={name}
@@ -127,49 +155,70 @@ export function MyWork({
           </button>
         </div>
       )}
-      <div className={css.inbox}>
-        {rows.map((w) => (
-          <button
-            key={w.p.id + w.key}
-            data-state={w.state}
-            onClick={() => visit(w.target)}
-          >
-            <span>
-              {w.title}
-              <small>
-                {w.p.name} · {w.assignee || "Unassigned"}
-              </small>
-            </span>
-            <span
-              className={css.forecast}
-              data-risk={["rejected", "qa", "expired", "failed"].includes(
-                w.state,
-              )}
-            >
-              {w.status}
-              <small>
-                {w.blockers.length
-                  ? "Needs " +
-                    w.blockers
-                      .map(
-                        (b) =>
-                          (b.p === w.p ? "" : b.p.name + " / ") +
-                          team.steps[b.key][0],
-                      )
-                      .join(", ")
-                  : w.practice?.name}
-              </small>
-            </span>
-            <span>
-              {w.task ? "Plan " + w.task.finish : "Signed off"}
-              <small>Due {w.p.deadline}</small>
-            </span>
-            <span>
-              {w.action} <ArrowRight size={14} />
-            </span>
-          </button>
-        ))}
-      </div>
+      {groups.map(({ name, entries, fold }) => {
+        if (!entries.length) return null;
+        const list = (
+          <div className={css.inbox}>
+            {entries.map((w) => (
+              <button
+                key={w.p.id + w.key}
+                data-state={w.state}
+                onClick={() => visit(w.target)}
+              >
+                <span>
+                  {w.title}
+                  <small>
+                    {w.p.name} · {w.assignee || "Unassigned"}
+                  </small>
+                </span>
+                <span
+                  className={css.forecast}
+                  data-risk={["rejected", "qa", "expired", "failed"].includes(
+                    w.state,
+                  )}
+                >
+                  {w.status}
+                  <small>
+                    {w.blockers.length
+                      ? "Needs " +
+                        w.blockers
+                          .map(
+                            (b) =>
+                              (b.p === w.p ? "" : b.p.name + " / ") +
+                              team.steps[b.key][0],
+                          )
+                          .join(", ")
+                      : w.practice?.name}
+                  </small>
+                </span>
+                <span>
+                  {w.task ? "Plan " + w.task.finish : "Signed off"}
+                  <small>Due {w.p.deadline}</small>
+                </span>
+                <span>
+                  {w.action} <ArrowRight size={14} />
+                </span>
+              </button>
+            ))}
+          </div>
+        );
+        const label = (
+          <>
+            {name} <span>{entries.length}</span>
+          </>
+        );
+        return fold && groups.some((g) => !g.fold && g.entries.length) ? (
+          <details className={ds.batch} key={active + name + discipline?.name}>
+            <summary>{label}</summary>
+            {list}
+          </details>
+        ) : (
+          <section className={ds.batch} key={name}>
+            <h3>{label}</h3>
+            {list}
+          </section>
+        );
+      })}
       <details className={css.receipt}>
         <summary>Recent updates · all projects</summary>
         {events.map(({ p, h }) => (

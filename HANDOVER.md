@@ -1,5 +1,13 @@
 # Executive Intelligence and Agency Operations
 
+## Current checkpoint · Executive and Agency redesign
+
+Resume from the remote tip of `feature/executive-agency-v96` in ProdigyProjectStudios/MONOLITH. The Replit preservation commit `3cd575f` is the visual baseline. Replit is stopped. The owner has asked Codex to lead a substantial front-end redesign here. This supersedes older design ownership notes. Preserve all prior functionality, the other nine screens, workspace navigation, type, field engines and the v9.6 identity. No merge to main, deployment, paid calls or real accounts. Push clean checkpoints only to this feature branch.
+
+Read AGENTS.md, PROGRESS.md, ROADMAP.md, docs/agency-usability/BRIEF.md and REPLIT.md in that directory. The goal is a director who can resolve a risk and a specialist who can find, edit and review a deliverable without hunting through tables. Keep manual decisions, role checks, edit protection, project provenance and all model controls intact. Use the synthetic local preview instructions below. Test the UI at 1440, 1024, 768, 390 and 320 px. Save a verified commit and update this note before transferring again.
+
+The first pass covers Executive project selection and commercial impact, an SVG layer per delivery stage, responsive Agency navigation and a My Work queue that separates actionable work from waiting and completed items. See Delivery.module.css, DeliveryStack.tsx, TeamPriorities.tsx, TeamWorkspace.tsx and MyWork.tsx. Next address Schedule, Execution and Expert guidance, then the remaining agency views and guest journey. Check the actual running screens, including narrow layouts, before signoff. The prior verification record below predates this redesign.
+
 ## Resume here · Expert Intelligence and guest demonstrations
 
 Continue on **feature/executive-agency-v96**. The expert and guest workflows extend the usability checkpoint `a8a5c90` from `bf28dac`, keeping the v9.6 workspace, production extension and `f9686c4` same-origin session fix. Fetch and check the branch before editing. See [the brief](docs/agency-usability/BRIEF.md), [eight walkthroughs and captures](docs/agency-usability/README.md), AGENTS.md and [verification results](PROGRESS.md). Keep main separate. No permanent deployment, DSP data, live accounts, paid calls or real external actions.
