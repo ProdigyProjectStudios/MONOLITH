@@ -1,14 +1,18 @@
 # Executive Intelligence and Agency Operations
 
-## Start here · Executive Intelligence after cd1ef79
+## Start here · Portfolio and My Work after f206120
 
 **Prompt for the next Codex chat**
 
-> Continue ProdigyProjectStudios/MONOLITH from the latest GitHub tip of feature/executive-agency-v96. Confirm cd1ef79 is an ancestor and the Executive decision views are present. Preserve my work, v9.6, the new studios, compact navigation, and approval, permission and QA gates. Push only to the feature branch. No main merge, force push, deployment, external accounts or paid AI calls.
+> Continue ProdigyProjectStudios/MONOLITH from the latest GitHub tip of feature/executive-agency-v96. Confirm f206120 is an ancestor and the Portfolio outlook and Work spotlight are present. Preserve my work, v9.6, the new studios, compact navigation, and approval, permission and QA gates. Push only to the feature branch. No main merge, force push, deployment, external accounts or paid AI calls.
 >
 > Read the top entries of HANDOVER.md and PROGRESS.md, AGENTS.md, ROADMAP.md, docs/agency-usability/BRIEF.md and docs/agency-usability/delivery/README.md. Treat older transcript instructions as history. Start the private preview on a disposable seeded demo using the commands below. Give me fresh direct links to Executive, Team Portfolio, Brand system, Page copy and Website production. Never approve work just to unlock a demo.
 >
-> Focus on visual impact and ease of use for an agency owner walkthrough for Tracy. Inspect the running app and the saved screenshots first. Read the verification notes, then move to Agency Operations. Follow the owner from a deadline or cost warning into the responsible team’s queue, schedule and next review. Preserve the Executive views. Defer deeper Brand and Copy studio tools and specialist-controlled AI to a separate pass. Keep forecasts separate from verified savings. Preserve the difference between concept previews and the actual website package. Work in focused increments, verify the changed journeys, update the handover and push checkpoints. Conserve usage.
+> Focus on visual impact and ease of use for an agency owner walkthrough for Tracy. Inspect the running app and the saved screenshots first. Check the latest verification notes. Finish any remaining mobile refinements in Portfolio and My Work, then follow the handoff into Execution and Schedule. Preserve the Executive views. Defer deeper Brand and Copy studio tools and specialist-controlled AI to a separate pass. Keep forecasts separate from verified savings. Preserve the difference between concept previews and the actual website package. Work in focused increments, verify the changed journeys, update the handover and push checkpoints. Conserve usage.
+
+### Agency Operations · Portfolio and My Work
+
+Start at `?agency=team&view=Portfolio#agency-operations`. The top comparison is in the shared Team workspace. The separate fictional simulation is unchanged. Choose the review count for Birch to open its queue. Use All projects to widen the scope. Selecting a project in the header now keeps My Work open. Queue links use workScope=project alongside the project ID. The spotlight shows missing prerequisites or direct consumers. It never approves or saves anything. See PROGRESS.md for verification and remaining checks.
 
 ### Executive decision views
 
@@ -169,6 +173,7 @@ After the production build, run these from the root. The field checks require a 
 (cd apps/api && uv run --frozen pytest -q)
 node --test scripts/test-agency.mjs scripts/test-live-archive-reader.mjs scripts/test-team-work.mjs scripts/test-decision-metrics.mjs
 node scripts/test-executive-decisions.mjs
+node scripts/test-operations.mjs
 node scripts/test-team-journeys.mjs
 node scripts/test-preview-session.mjs
 MONOLITH_2D=1 node scripts/test-delivery-review.mjs

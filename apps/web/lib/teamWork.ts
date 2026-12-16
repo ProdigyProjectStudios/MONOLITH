@@ -18,6 +18,7 @@ export type Target = {
   step?: string;
   specialty?: string;
   queue?: string;
+  workScope?: "project";
 };
 export type Visit = (target: Target) => void;
 export function readTarget(): Target {
@@ -28,6 +29,10 @@ export function readTarget(): Target {
     step: q.get("step") || undefined,
     specialty: q.get("specialty") || undefined,
     queue: q.get("queue") || undefined,
+    workScope:
+      q.get("workScope") === "project" && q.get("project")
+        ? "project"
+        : undefined,
   };
 }
 export function writeTarget(url: URL, target?: Target) {
@@ -37,6 +42,7 @@ export function writeTarget(url: URL, target?: Target) {
     "step",
     "specialty",
     "queue",
+    "workScope",
   ] as const) {
     const value = target?.[key];
     if (value) url.searchParams.set(key, value);
@@ -280,4 +286,24 @@ export function ranked(team: Team) {
       plans[b.id].late - plans[a.id].late ||
       a.deadline.localeCompare(b.deadline),
   );
+}
+
+// A blocked stage points back to its outstanding inputs. Otherwise show the
+// direct consumers, retaining their other prerequisites and project identity.
+export function handoffs(team: Team, w: Work) {
+  if (w.blockers.length)
+    return {
+      incoming: true,
+      links: w.blockers.map((b) => work(team, b.p, b.key)),
+    };
+  const links = items(team, w.p).filter((x) =>
+    team.steps[x.key][3].includes(w.key),
+  );
+  if (w.key === "launch") {
+    for (const project of team.projects) {
+      if (project.after === w.p.id && project.nodes.build)
+        links.push(work(team, project, "build"));
+    }
+  }
+  return { incoming: false, links };
 }

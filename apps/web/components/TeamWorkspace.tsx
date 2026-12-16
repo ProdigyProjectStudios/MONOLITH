@@ -9,6 +9,7 @@ import {
 import { confirmTeamExit, markTeamEdit, useTeamHistory } from "./teamEdits";
 import { DeliveryTimeline } from "./DeliveryTimeline";
 import { AuditTrail, Evidence, Intake } from "./ProjectRecords";
+import { PortfolioOutlook } from "./PortfolioOutlook";
 import { MyWork } from "./MyWork";
 import { DemoInvitations } from "./DemoInvitations";
 import { Priorities, ProjectProgress } from "./TeamPriorities";
@@ -459,10 +460,14 @@ export function TeamWorkspace({
   };
   const visit = (view: View) => go({ view, project: p?.id });
   const select = (project: string) =>
-    go({
-      project,
-      view: tab === "Intake" || tab === "My Work" ? "Portfolio" : tab,
-    });
+    go(
+      tab === "My Work"
+        ? { ...target, project, workScope: "project" }
+        : {
+            project,
+            view: tab === "Intake" ? "Portfolio" : tab,
+          },
+    );
   const [error, setError] = useState(""),
     [busy, setBusy] = useState(false),
     [changed, setChanged] = useState(false);
@@ -780,6 +785,14 @@ export function TeamWorkspace({
                 </p>
               )}
               {busy && <p role="status">Updating the team workspace…</p>}
+              {!missing && p && view === "Portfolio" && (
+                <PortfolioOutlook
+                  team={team}
+                  selected={p}
+                  select={select}
+                  visit={go}
+                />
+              )}
               {missing ? (
                 <div className={css.guide} role="alert">
                   This project or deliverable isn’t available in your workspace.
@@ -813,7 +826,12 @@ export function TeamWorkspace({
                         />
                       )}
                       {view === "My Work" && (
-                        <MyWork team={team} target={target} visit={go} />
+                        <MyWork
+                          team={team}
+                          project={p}
+                          target={target}
+                          visit={go}
+                        />
                       )}
                       {view === "Execution" && (
                         <Execution {...desk} step={target.step} visit={go} />

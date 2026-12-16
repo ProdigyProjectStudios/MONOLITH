@@ -1,0 +1,565 @@
+.outlook {
+  --cols: minmax(0, 1.3fr) minmax(0, 1.55fr) minmax(0, 0.8fr) minmax(0, 0.75fr);
+  --action: 118px;
+  min-width: 0;
+  padding: 16px 21px;
+  border: 1px solid #6be4bf40;
+  border-radius: 17px;
+  background:
+    radial-gradient(ellipse at 38% -75%, #238a7159, transparent 71%),
+    linear-gradient(115deg, #102723ee, #050f10fa);
+  box-shadow:
+    inset 0 1px #bcffe717,
+    0 22px 40px -28px #000b;
+}
+.outlook header,
+.outlook header h2,
+.outlook label,
+.queue,
+.scope {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.outlook header {
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.outlook header h2 {
+  font-size: clamp(22px, 1.8vw, 33px);
+  letter-spacing: -0.05em;
+}
+.outlook header svg {
+  color: #8df2d1;
+  flex: none;
+}
+.outlook header span,
+.name small {
+  color: #b2c8c0;
+  font-size: 13px;
+}
+.outlook header label {
+  margin-left: auto;
+}
+.outlook label select {
+  padding: 7px 10px;
+  background: #0a1a1b;
+  border: 1px solid #b1f8e437;
+  border-radius: 8px;
+  font-size: 13px;
+  color: #d9ebe4;
+  min-height: 36px;
+}
+.cap,
+.project,
+.detail {
+  display: grid;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+}
+.cap {
+  grid-template-columns: var(--cols) var(--action);
+  padding: 4px 14px 9px;
+  color: #a6c4ba;
+  font: 11px/1.35 var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.project {
+  grid-template-columns: minmax(0, 1fr) var(--action);
+  padding-right: 14px;
+  --lit: #83f5cf;
+  --tint: 72 245 189;
+  border-top: 1px solid #d5fff017;
+}
+.project[data-health="late"] {
+  --lit: #ffaf7a;
+  --tint: 255 132 61;
+}
+.project[data-health="tight"] {
+  --lit: #ffe49e;
+  --tint: 255 204 106;
+}
+.project[data-health="closed"] {
+  --lit: #bbcfcb;
+  --tint: 195 219 212;
+}
+.project[data-selected="true"],
+.project:hover {
+  background: linear-gradient(
+    98deg,
+    rgb(var(--tint) / 0.11),
+    rgb(var(--tint) / 0.02)
+  );
+  border-radius: 8px;
+}
+.project[data-selected="true"] {
+  box-shadow: inset 2px 0 var(--lit);
+}
+.detail {
+  grid-template-columns: var(--cols);
+  text-align: left;
+  width: 100%;
+  padding: 12px 0 12px 14px;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.detail span {
+  min-width: 0;
+}
+.detail span[data-loss="true"] {
+  color: #ffb68a;
+}
+.name b {
+  display: block;
+  font-size: 17px;
+  font-weight: 520;
+  letter-spacing: -0.03em;
+}
+.name small {
+  display: block;
+  margin-top: 3px;
+  font-size: 12px;
+}
+.detail span[data-loss] small {
+  display: none;
+}
+.gauge {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 85px;
+  align-items: center;
+  gap: 12px;
+}
+.gauge b {
+  color: var(--lit);
+  font: 13px var(--mono);
+}
+.plot {
+  position: relative;
+  height: 22px;
+  background:
+    repeating-linear-gradient(90deg, #c8ffeb1c 0 1px, transparent 1px 5%)
+      center/100% 10px no-repeat,
+    linear-gradient(#b8fce620, #b8fce620) center/100% 1px no-repeat;
+}
+.plot:after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 50%;
+  width: 1px;
+  background: #bcd3c9;
+}
+.plot i {
+  position: absolute;
+  height: 6px;
+  top: 8px;
+  border-radius: 6px;
+  background: linear-gradient(to right, rgb(var(--tint) / 0.3), var(--lit));
+  box-shadow: 0 0 13px rgb(var(--tint) / 0.4);
+}
+.project[data-health="late"] i {
+  transform: rotate(180deg);
+}
+.plot i:after {
+  content: "";
+  position: absolute;
+  top: -1px;
+  right: -2px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #f8fffa;
+  box-shadow: 0 0 8px var(--lit);
+}
+.outlook .queue,
+.scope button {
+  font-size: 13px;
+  border-radius: 8px;
+  min-height: 38px;
+  justify-content: center;
+  overflow-wrap: anywhere;
+}
+.outlook .queue {
+  border: 1px solid #baffeb2b;
+  color: #b1f5df;
+  gap: 6px;
+}
+.outlook .queue:hover,
+.scope button:hover {
+  background: #a5fadb19;
+}
+.scope {
+  border: 1px solid #d4ffef26;
+  padding: 3px;
+  background: #04131385;
+  border-radius: 10px;
+  gap: 2px;
+  max-width: 100%;
+}
+.scope button {
+  padding: 6px 12px;
+  color: #aecac2;
+}
+.scope button[aria-pressed="true"] {
+  color: #d9fff3;
+  background: #193e36;
+  box-shadow: inset 0 1px #68dcaf82;
+}
+.rows {
+  max-height: 335px;
+  overflow: auto;
+  scrollbar-color: #325747 transparent;
+  padding: 3px;
+}
+@media (max-width: 1050px) {
+  .outlook {
+    padding: 14px;
+    --action: 106px;
+  }
+  .cap,
+  .detail,
+  .project {
+    gap: 9px;
+  }
+  .outlook .cap,
+  .gauge b {
+    font-size: 11px;
+  }
+  .detail {
+    font-size: 13px;
+  }
+  .gauge {
+    grid-template-columns: minmax(0, 1fr) 65px;
+    gap: 6px;
+  }
+}
+@media (max-width: 800px) {
+  .outlook .cap,
+  .outlook header label svg {
+    display: none;
+  }
+  .outlook header {
+    gap: 8px;
+  }
+  .outlook header span {
+    font-size: 12px;
+  }
+  .outlook header label {
+    margin-left: auto;
+  }
+  .rows {
+    max-height: 375px;
+  }
+  .project {
+    grid-template-columns: minmax(0, 1fr) 92px;
+    padding-right: 8px;
+  }
+  .detail {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+    padding: 12px 0 12px 10px;
+  }
+  .name,
+  .gauge {
+    grid-column: 1/-1;
+  }
+  .detail span[data-loss] small {
+    display: block;
+    color: #a9c5bd;
+    font-size: 11px;
+  }
+  .outlook .queue {
+    font-size: 12px;
+  }
+  .name b {
+    font-size: 16px;
+  }
+}
+@media (max-width: 480px) {
+  .outlook header span {
+    order: 3;
+    width: 100%;
+  }
+  .outlook header h2 svg {
+    display: none;
+  }
+  .outlook label select {
+    padding-inline: 5px;
+    font-size: 12px;
+  }
+  .outlook {
+    padding: 11px 8px;
+  }
+  .project {
+    position: relative;
+    display: block;
+    padding: 0;
+  }
+  .name {
+    padding-right: 93px;
+    min-height: 42px;
+  }
+  .project .queue {
+    position: absolute;
+    right: 4px;
+    top: 12px;
+    padding: 5px;
+    gap: 2px;
+  }
+  .rows {
+    max-height: 320px;
+  }
+  .scope button {
+    padding: 5px 8px;
+  }
+}
+.focus {
+  --lit: #8cf6cf;
+  --tint: 73 237 182;
+  padding: 18px clamp(18px, 2.2vw, 40px) 25px;
+  border: 1px solid rgb(var(--tint) / 0.26);
+  background:
+    radial-gradient(
+      ellipse at 38% 50%,
+      rgb(var(--tint) / 0.13),
+      transparent 52%
+    ),
+    linear-gradient(115deg, #102221, #061112 75%);
+  box-shadow:
+    inset 0 1px rgb(var(--tint) / 0.24),
+    0 16px 42px -26px #000b;
+  border-radius: 17px;
+  min-width: 0;
+  width: 100%;
+  overflow-wrap: anywhere;
+}
+.focus[data-warm="true"] {
+  --lit: #ffb480;
+  --tint: 255 136 62;
+}
+.focus header,
+.pager,
+.pager button,
+.links button,
+.wait,
+.last button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.focus header,
+.links button {
+  justify-content: space-between;
+}
+.focus header {
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+.focus .eyebrow,
+.pager {
+  font: 12px/1.5 var(--mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--lit);
+}
+.pager {
+  color: #d0dfda;
+}
+.pager button {
+  justify-content: center;
+  min-width: 36px;
+  height: 36px;
+  border: 1px solid #d6fff230;
+  border-radius: 9px;
+}
+.flow {
+  display: grid;
+  grid-template-columns: minmax(0, 40%) minmax(0, 60%);
+  align-items: center;
+}
+.subject {
+  min-width: 0;
+  position: relative;
+}
+.focus .subject h3 {
+  font-size: clamp(28px, 3.2vw, 64px);
+  letter-spacing: -0.055em;
+  line-height: 1.04;
+  margin: 8px 0 13px;
+  font-weight: 500;
+  color: #f6fffa;
+}
+.focus .subject p,
+.last p {
+  color: #c6d9d3;
+  margin: 0;
+  font-size: 15px;
+}
+.subject b,
+.subject .wait svg,
+.links button svg {
+  color: var(--lit);
+  font-weight: 500;
+  flex: none;
+}
+.focus .subject .wait {
+  margin-top: 7px;
+}
+.subject button,
+.last button {
+  margin-top: 20px;
+  max-width: 100%;
+  white-space: normal;
+}
+.links {
+  padding-left: 38%;
+  min-width: 0;
+}
+.links .eyebrow {
+  display: block;
+  color: #bcd3ca;
+  margin-bottom: 10px;
+  font-size: 11px;
+}
+.branches {
+  position: relative;
+  display: grid;
+  grid-auto-rows: 1fr;
+  gap: 8px;
+}
+.links button {
+  text-align: left;
+  padding: 11px 16px;
+  border: 1px solid #caffef29;
+  background: linear-gradient(100deg, rgb(var(--tint) / 0.07), #091716);
+  border-radius: 11px;
+  position: relative;
+  font-size: 16px;
+  min-width: 0;
+}
+.links button small {
+  display: block;
+  color: #afc4bb;
+  margin-top: 3px;
+  font-size: 12px;
+}
+.links button:before,
+.branches:before {
+  content: "";
+  position: absolute;
+  left: -4px;
+  top: calc(50% - 3px);
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow:
+    0 0 4px var(--lit),
+    0 0 12px var(--lit);
+}
+.branches:before {
+  left: -51%;
+  box-shadow:
+    0 0 7px 3px var(--lit),
+    0 0 28px 4px var(--lit),
+    0 0 0 11px rgb(var(--tint) / 0.25),
+    0 0 0 21px rgb(var(--tint) / 0.09);
+}
+.routes {
+  position: absolute;
+  width: 50%;
+  height: 100%;
+  left: -50%;
+  stroke: var(--lit);
+  fill: none;
+  overflow: visible;
+}
+.routes path {
+  opacity: 0.23;
+  stroke-width: 0.7;
+  vector-effect: non-scaling-stroke;
+}
+.routes .trace {
+  opacity: 1;
+  stroke-width: 1.8;
+  stroke-dasharray: 12 230;
+  filter: drop-shadow(0 0 4px var(--lit));
+}
+.pager button:hover,
+.links button:hover {
+  border-color: var(--lit);
+  background: #ffffff0b;
+}
+.last {
+  justify-self: center;
+  display: grid;
+  gap: 10px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .routes .trace {
+    animation: move 3.4s linear infinite;
+  }
+  .routes[data-incoming="true"] .trace {
+    animation-direction: reverse;
+  }
+  .flow {
+    animation: reveal 0.25s ease-out;
+  }
+}
+@keyframes move {
+  to {
+    stroke-dashoffset: -242;
+  }
+}
+@keyframes reveal {
+  from {
+    opacity: 0.4;
+    transform: translateY(4px);
+  }
+}
+@media (max-width: 900px) {
+  .links {
+    padding-left: 30%;
+  }
+  .routes {
+    width: 36%;
+    left: -36%;
+  }
+  .branches:before {
+    left: -37%;
+  }
+  .links button {
+    padding: 10px;
+    font-size: 14px;
+  }
+}
+@media (max-width: 700px) {
+  .flow {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 22px;
+  }
+  .links {
+    padding-left: 16%;
+  }
+  .routes {
+    left: -16%;
+    width: 16%;
+  }
+  .branches:before {
+    left: -17%;
+    box-shadow:
+      0 0 6px var(--lit),
+      0 0 0 7px rgb(var(--tint) / 0.2);
+  }
+  .focus {
+    padding: 14px;
+  }
+  .focus header .eyebrow {
+    font-size: 11px;
+  }
+  .last {
+    justify-self: start;
+  }
+}

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   affected,
+  handoffs,
   nextStep,
   specialistContext,
   work,
@@ -101,4 +102,61 @@ test("Project links retain unrelated parameters and clear obsolete filters", () 
   writeTarget(url);
   assert.equal(url.search, "?agency=team");
   assert.equal(url.hash, "#agency-operations");
+});
+
+test("Handoffs link to missing inputs and preserve the dependent project", () => {
+  const { team, p, nodes } = fixture();
+  nodes.position.state = "pending";
+  nodes.seo.state = "pending";
+  nodes.copy.state = "pending";
+  const incoming = handoffs(team, work(team, p, "copy"));
+  assert.equal(incoming.incoming, true);
+  assert.deepEqual(
+    incoming.links.map((x) => x.key),
+    ["position", "seo"],
+  );
+  const dependent = handoffs(team, work(team, p, "position"));
+  assert.equal(dependent.incoming, false);
+  assert.deepEqual(
+    dependent.links.map((x) => x.key),
+    ["copy"],
+  );
+  team.steps.launch = ["Release", "Delivery", 1, ["build"]];
+  nodes.launch = { state: "review", versions: [] };
+  const second = {
+    ...p,
+    id: "oak",
+    after: p.id,
+    nodes: { ...nodes, build: { state: "pending", versions: [] } },
+  };
+  team.projects.push(second);
+  team.schedule.plans.oak = { tasks: [] };
+  assert.equal(
+    handoffs(team, work(team, p, "launch")).links[0].target.project,
+    "oak",
+  );
+  assert.deepEqual(
+    handoffs(team, work(team, second, "build")).links.map((x) => [
+      x.target.project,
+      x.target.step,
+    ]),
+    [
+      ["oak", "copy"],
+      ["fir", "launch"],
+    ],
+  );
+});
+
+test("Scoped queues preserve unrelated URL state and clear on exit", () => {
+  const url = new URL("https://example.invalid/?agency=team");
+  writeTarget(url, {
+    view: "My Work",
+    project: "fir",
+    workScope: "project",
+    queue: "Reviews",
+  });
+  assert.equal(url.searchParams.get("workScope"), "project");
+  writeTarget(url, { view: "Execution", project: "fir", step: "copy" });
+  assert.equal(url.searchParams.has("workScope"), false);
+  assert.equal(url.searchParams.get("agency"), "team");
 });
