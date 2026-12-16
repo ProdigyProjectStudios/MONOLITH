@@ -28,3 +28,79 @@ Codex owns the product workflows, expert memory, evidence retrieval, recommendat
 **Visual refinement.** Executive intelligence is now a command centre: delivery decisions first, then measured operations. Every figure carries an evidence basis. Measured and reconciled values use a solid teal register; forecasts and simulations use a dashed amber register (`Basis.tsx`). Agency operations gains a calmer context bar, segmented view tabs, a project hero with the forecast release marked as forecast, status dots in My Work and the deliverable list, a document-style draft editor, a distinct approval panel, pass/blocked/advisory markers on quality checks, and a focused guest entry. All changes are confined to the Executive and Agency components and `Executive.module.css`; other views are unchanged.
 
 **Running on Replit.** Pytest must run as `python -m pytest` with `DATABASE_URL` unset and `CHROMIUM_PATH` set (the console-script wrapper breaks the isolated PDF subprocess). Browser suites expect `scripts/preview-team.py` on port 3000 with a fresh seeded demo; `scripts/seed-team-demo.py` accepts `MONOLITH_SEED_ORIGIN`. The journey suite accepts `MONOLITH_TEST_PYTHON`.
+
+## Replit handoff to Astra · frozen state
+
+All further dashboard redesign and feature engineering transfers to **Astra**. Replit is reserved for final runtime integration, owner-authorised live AI validation, and hosting. Nothing has been merged to `main` and nothing has been published/deployed.
+
+### 1. Branch & commit locations (GitHub `ProdigyProjectStudios/MONOLITH`)
+- `main`: untouched at `8967b1246b12116f88422bcad9f74057eccf9f06` (original v9.6 baseline).
+- `feature/executive-agency-v96`:
+  - Codex base commit: `285d37a0dea5a384c5bdd7d73aaf5e47f011cdcd`
+  - Replit Task #5 commit: `667dbfe01c87c56bcb1c28f4c643abe8584153a7` (Executive/Agency visual polish + `Basis.tsx` + Replit-managed OpenAI credential support in `runtime_config.py`/`live_receipts.py` + synthetic tests)
+  - Replit post-merge preview fix + handoff commit: pushed immediately following `667dbfe` on `feature/executive-agency-v96` (`apps/web/app/layout.tsx`, `scripts/post-merge.sh`, and this document — see latest head SHA on `feature/executive-agency-v96`).
+- Isolated Task #6 checkpoint branch: if Task #6 preserves in-progress or experimental changes from its isolated container before termination, they will be pushed to `checkpoint/replit-task6-wip` (see §5).
+
+### 2. Everything completed in Replit (Task #5 + post-merge preview fixes)
+- **Provider configuration (`apps/api/monolith/runtime_config.py`, `live_receipts.py`):**
+  - Recognises Replit-managed OpenAI credentials (`AI_INTEGRATIONS_OPENAI_API_KEY` + `AI_INTEGRATIONS_OPENAI_BASE_URL`) as a fallback when explicit `OPENAI_API_KEY` / `OPENAI_API_KEY_FILE` are unset.
+  - Managed key is never combined with custom `OPENAI_BASE_URL`; `credential_status()` reports `source: "replit"`.
+  - Preserved all safeguards: `MONOLITH_MODEL_CALLS_ENABLED` and `MONOLITH_TEAM_AI` remain off by default, one-call draft budget, tools/tracing disabled, admin-only `models:run`, and deterministic public demo / server demo / guest tenants.
+  - Synthetic-provider tests added in `apps/api/tests/test_live_runtime.py`, `test_role_access.py`, and `test_team_expert.py`.
+- **Visual refinement (Task #5 — conservative pass):**
+  - Added `apps/web/components/Basis.tsx` (solid teal measured vs dashed amber forecast badges) and CSS updates in `apps/web/components/Executive.module.css`.
+  - Light markup updates only in `Executive.tsx`, `ExecutiveField.tsx`, `TeamPriorities.tsx`, `TeamWorkspace.tsx`, `TeamExecution.tsx`, `MyWork.tsx`, and `GuestWorkspace.tsx`. No information-architecture or component-level overhaul was performed.
+- **Replit dev-preview fixes (main workspace, post-merge):**
+  - `apps/web/app/layout.tsx`: sets `<html data-runtime="production">` only when `NEXT_PUBLIC_MONOLITH_RUNTIME=production` is set (used exclusively in the Replit dev workflow where `/api` routes to the local FastAPI service); static builds remain `data-runtime="showcase"`.
+  - `scripts/post-merge.sh`: added `(cd apps/api && uv sync --frozen)` so the FastAPI Python environment in `.pythonlibs` stays synced after merges.
+  - Verified live dev preview renders both Executive Intelligence (showing Birch & Reed Law, Eastmere Arts, Moss & Field) and Agency Operations (`/?agency=team#agency-operations`) against the FastAPI demo service on port 8000.
+
+### 3. Outstanding AI integration requirements
+- **Audit of existing model call paths in `apps/api/monolith/`:**
+  - `team_agents.py` (agency drafts + Expert Intelligence discussions) — routes through `live_receipts.connection()` → `runtime_config`, gated by `MONOLITH_TEAM_AI=1` and `MONOLITH_MODEL_CALLS_ENABLED=1`.
+  - `intelligence.py` (report AI synthesis) — routes through `live_receipts.connection()` → `runtime_config`, gated by `MONOLITH_MODEL_CALLS_ENABLED=1`.
+  - `investigator.py` / `investigation_api.py` (Studio live investigations) — routes through `live_receipts.connection()` → `runtime_config`, gated by `MONOLITH_MODEL_CALLS_ENABLED=1`.
+  - `agency_model.py` (optional loopback rehearsal suggestions) — intentionally restricted to `http://127.0.0.1:PORT/v1` via `MONOLITH_AGENCY_LOCAL_MODEL=1` + `OPENAI_BASE_URL` + `MONOLITH_MODEL_CALLS_ENABLED=1` (keep isolated from hosted credentials).
+  - `provider_entrypoint.py` — injects `OPENAI_API_KEY` from `openai_secret()`; does not currently export `OPENAI_BASE_URL` if invoked with Replit-managed credentials outside `live_receipts.connection()`.
+- **No live provider credential is currently configured in Replit:**
+  - Replit AI Integrations for OpenAI (`AI_INTEGRATIONS_OPENAI_*`) was not provisioned/available in this Repl, and no `OPENAI_API_KEY` secret is set.
+  - **Zero live OpenAI calls have been made.** The owner-authorised live validation (capped at 20 total calls across all paths) remains open.
+- **Separate authenticated test workspace still needed:**
+  - A dedicated test tenant, named administrator (`TENANT_IDENTITIES` with `admin` role / `models:run` permission), and disposable SQLite database must be configured at validation time — separate from `MONOLITH_TEAM_DEMO=1` and guest namespaces — to execute the capped live validation once an operator supplies `OPENAI_API_KEY`.
+
+### 4. Runtime configuration & environment variables
+- **Frontend (`apps/web`):**
+  - `NEXT_PUBLIC_MONOLITH_RUNTIME`: set to `production` **only** in the Replit dev workflow so same-origin `/api` calls hit the FastAPI service. Must remain unset for static production exports (`npm run build` → `"showcase"`).
+  - `NEXT_PUBLIC_API_URL`: optional explicit API origin override in browser-showcase mode.
+- **Backend (`apps/api/monolith`):**
+  - `DATABASE_URL`: SQLite path for local/Replit dev (`sqlite:///../../generated-artifacts/team-demo.db`); unset when running `pytest`.
+  - `MONOLITH_ENV`: `development` (default) or `production` (enables strict tenant auth and default rate limits).
+  - `MONOLITH_TEAM_DEMO`: `1` only for disposable fictional dev databases; must be `0`/unset for authenticated or live-AI runs.
+  - `TENANT_IDENTITIES`: JSON map of named tenants, actors, roles, and bearer tokens for authenticated workspaces.
+  - `MONOLITH_MODEL_CALLS_ENABLED`: global master switch for live model calls (`0` by default; must be `1` for any live call).
+  - `MONOLITH_TEAM_AI`: enables team draft + Expert Intelligence model calls (`0` by default; requires `MONOLITH_MODEL_CALLS_ENABLED=1`).
+  - `MONOLITH_AGENCY_LOCAL_MODEL`: enables loopback-only rehearsal suggestions (`0` by default; requires loopback `OPENAI_BASE_URL`).
+  - `OPENAI_API_KEY` or `OPENAI_API_KEY_FILE`: operator-supplied OpenAI credential (preferred over Replit-managed vars).
+  - `OPENAI_BASE_URL`: optional endpoint override (defaults to `https://api.openai.com/v1`; ignored when using Replit-managed vars).
+  - `OPENAI_MODEL`: model ID override (currently falls back to `gpt-4.1-mini` across modules).
+  - `OPENAI_MODEL_PRICING_JSON`: optional JSON pricing table used by `live_receipts.py` for cost tracking.
+  - `AI_INTEGRATIONS_OPENAI_API_KEY` & `AI_INTEGRATIONS_OPENAI_BASE_URL`: Replit-managed OpenAI vars (not currently provisioned in this Repl).
+  - `CHROMIUM_PATH`: `/repl/tools/bin/chromium` on Replit (required for website QA and browser test suites).
+  - `MONOLITH_SEED_ORIGIN`: target API origin for `scripts/seed-team-demo.py` (e.g. `http://127.0.0.1:8000`).
+  - `MONOLITH_TEST_PYTHON`: Python executable override for journey scripts.
+  - `MONOLITH_SEED_DEMO`, `MONOLITH_AUDIT_RETENTION_DAYS`, `MONOLITH_RATE_LIMIT_PER_MINUTE`, `MONOLITH_OAUTH_ORIGIN`, `MONOLITH_CONNECTOR_KEY`, `MONOLITH_QA_RUNNER`: operational knobs preserved unchanged.
+
+### 5. Unfinished / unverified work & Task #6 status
+- **Task #6 ("Platform-wide AI, live test workspace and design pass"):**
+  - Task #6 was running in an isolated Replit task container that the main Replit workspace cannot directly inspect, pull files from, or cancel without discarding its state.
+  - **Recovery procedure:** Interrupt Task #6 via **Stop** (not Cancel) in the Replit Tasks panel, instruct it to halt all redesign/AI work and push any completed changes to `checkpoint/replit-task6-wip` (or verified non-UI changes to `feature/executive-agency-v96`), verify the push on GitHub, and then archive/cancel Task #6.
+- **Unverified in the main workspace after the dev-preview fix:**
+  - Full `pytest` suite and loopback browser suites (`scripts/test-team-browser.mjs`, `test-agency-browser.mjs`, `test-team-journeys.mjs`, `test-expert-browser.mjs`) were not re-run after the `layout.tsx` dev-preview flag edit (only `npm run typecheck` and live proxy browser rendering of Executive Intelligence and Agency Operations were checked).
+  - Platform-wide live AI validation (capped at 20 calls) and authenticated test-tenant provisioning remain open until an OpenAI key is supplied and Astra completes the frontend architecture.
+
+### 6. Remaining Replit-specific configuration (stays inside Replit, excluded from GitHub)
+- `artifacts/monolith-web/.replit-artifact/artifact.toml`: path router sending `/` → Next dev on `:3000` (`NEXT_PUBLIC_MONOLITH_RUNTIME=production`) and `/api` → Uvicorn FastAPI on `:8000` (`MONOLITH_TEAM_DEMO=1`, `DATABASE_URL=sqlite:///../../generated-artifacts/team-demo.db`, `CHROMIUM_PATH=/repl/tools/bin/chromium`); production service remains static export (`npm run build`, serving `dist/`).
+- `.replit`, `replit.md`, `.agents/memory/`: workspace runtime and agent memory files deliberately kept out of GitHub.
+- `generated-artifacts/team-demo.db`: local disposable SQLite database seeded via `scripts/seed-team-demo.py`.
+- Python virtualenv path on Replit: `UV_PROJECT_ENVIRONMENT=/home/runner/workspace/.pythonlibs` (run tests via `.pythonlibs/bin/python -m pytest` with `env -u DATABASE_URL`).
+- `apps/web/next.config.mjs`: already on GitHub; keeps `allowedDevOrigins` for `*.replit.dev` preview HMR.

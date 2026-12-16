@@ -13,7 +13,17 @@ export const metadata: Metadata = {
 };
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" data-runtime="showcase" suppressHydrationWarning>
+    <html
+      lang="en"
+      // The Replit dev preview routes /api to the team API service, so it runs
+      // in production runtime. Builds stay "showcase"; preview-team.py swaps it.
+      data-runtime={
+        process.env.NEXT_PUBLIC_MONOLITH_RUNTIME === "production"
+          ? "production"
+          : "showcase"
+      }
+      suppressHydrationWarning
+    >
       <body>{children}</body>
     </html>
   );
