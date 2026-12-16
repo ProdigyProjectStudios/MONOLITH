@@ -11,13 +11,13 @@ const team = await (await fetch(origin + "/api/team")).json();
 assert.equal(team.identity.role, "demo");
 const project = team.projects.find(
   (p) =>
-    p.nodes.brand.state === "review" &&
+    ["review", "approved"].includes(p.nodes.brand.state) &&
     !p.nodes.copy.ready &&
     !p.nodes.copy.versions.length,
 );
 assert.ok(
   project,
-  "Use a seeded team demo with a brand draft and locked page copy",
+  "Use a seeded team demo with a brand version and locked page copy",
 );
 const url = (step) =>
   origin +
@@ -73,19 +73,16 @@ try {
         // actual document after each viewport change, including the phone.
         const frame = page.frameLocator("iframe");
         const bounds = await page.locator("iframe").boundingBox();
-        const layout = await frame.locator("body").evaluate(async () => {
-          await document.fonts.ready;
-          await new Promise((resolve) =>
-            requestAnimationFrame(() => requestAnimationFrame(resolve)),
-          );
-          return [innerWidth, document.documentElement.scrollWidth];
-        });
+        await frame.locator("h1").waitFor();
+        const layout = await frame.locator("body").evaluate(() => [
+          innerWidth, document.documentElement.scrollWidth,
+        ]);
         assert.ok(
           Math.abs(layout[0] - bounds.width) < 2 && layout[1] <= layout[0] + 1,
           label + " frame " + layout,
         );
-        if (out)
-          await frame.locator("h1").screenshot({ animations: "disabled" });
+        // Allow Chromium to composite the isolated frame into the parent capture.
+        if (out) await page.waitForTimeout(500);
       }
       const overflow = await page.evaluate(
         () =>

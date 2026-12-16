@@ -20,7 +20,7 @@ Commercial value shows a forecast of 57 baseline hours versus 47 projected hours
 
 ## From the approved identity to the website
 
-For a project with an approved Brand system direction, open Creative direction and choose **Load approved brand**. Adjust the study, choose **Use direction in draft**, then **Review edits**. Save and review the new creative version. The brand alone cannot change a package. Once Creative direction, Page copy and Search strategy are approved, choose **Build preview ZIP**. Select a page above the proof and switch viewport widths. The approved input buttons link back to the source steps. Review the saved site and complete the separate human approval, QA and launch checks.
+For a project with an approved Brand system direction, open Creative direction and choose **Load approved brand**. Adjust the study, choose **Use direction in draft**, then **Review edits**. Save and review the new creative version. The brand alone cannot change a package. Once Creative direction, Page copy and Search strategy are approved, choose **Build preview ZIP**. Select a page above the [saved website proof](saved-website.webp) and switch viewport widths. The approved input buttons link back to the source steps. Review the saved site and complete the separate human approval, QA and launch checks.
 
 A new build uses the approved colours, chosen mark, type treatment and optional homepage headline. The preview photography stays inside the studio. The offline pages use inline artwork and system fonts. The preview never enables enquiries.
 

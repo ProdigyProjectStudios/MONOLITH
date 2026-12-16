@@ -1,5 +1,13 @@
 # Implementation progress
 
+## Website proofs · b8b0535
+
+Brand direction can be loaded explicitly into the creative draft. New website packages render the approved identity, optional homepage headline and signed per-page inputs as offline HTML with original SVG artwork. Website production shows the stored documents in a sandbox with full, tablet and phone widths. The sample on a blocked demo build is a separate Willow Advisory exercise. See [the walkthrough](docs/agency-usability/delivery/README.md). Previously signed packages remain unchanged.
+
+Production build, typecheck, 239 API tests, 13 Node checks and Ruff passed. The five site tests also passed after moving the renderer entry point. The API compared the returned proof with every ZIP entry and rejected stale revisions and a different tenant. All three practice directions passed the offline QA runner. Browser verification caught duplicate React keys when switching stages or resizing. The two sections now have distinct keys. The seeded studio check passed from 1440 to 320 px. The isolated four-role run saved and approved a Modern identity, loaded it into Creative direction, verified the resulting headline and copy in the saved build, caught duplicate metadata, repaired QA and checked the signed release ZIP.
+
+This pass used synthetic records only. No live model, real integrations, deployment, full WebGL or fresh guest session reruns. This is a reviewable website package with inert forms and local assets. Photography rights, hosting and live enquiry handling still need separate signoff.
+
 ## Visual checkpoint c82f436
 
 Start with the copyable prompt in HANDOVER.md. GitHub has the full-width brand, copy and search studios, eight new walkthrough captures, and separate schedule and financial indicators for Executive, the shared portfolio and the fictional agency simulation. No API, model, OAuth, release package or main branch changes.
