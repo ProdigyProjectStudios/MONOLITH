@@ -153,7 +153,7 @@ function drawSheen(ctx: CanvasRenderingContext2D, w: number, h: number, r: Ribbo
 
 function drawMotes(ctx: CanvasRenderingContext2D, w: number, h: number, r: Ribbon, time: number) {
   const [cr, cg, cb] = r.color;
-  let fill = "";
+  ctx.fillStyle = `rgb(${cr},${cg},${cb})`;
   for (const p of r.particles) {
     // Advance along the path; the envelope hides the wrap at either end.
     const u = (p.u + time * p.speed) % 1;
@@ -162,11 +162,6 @@ function drawMotes(ctx: CanvasRenderingContext2D, w: number, h: number, r: Ribbo
     if (a < 0.02) continue;
     const x = (r.x0 + (r.x1 - r.x0) * (u + p.jitter)) * w;
     const y = (centre(r, u) + laneOffset(r, u, p.lane)) * h;
-    const tint = `rgb(${cr},${cg},${cb})`;
-    if (fill !== tint) {
-      ctx.fillStyle = tint;
-      fill = tint;
-    }
     if (p.glow) {
       ctx.globalAlpha = a * 0.3;
       ctx.fillRect(x - p.size, y - p.size, p.size * 3, p.size * 3);

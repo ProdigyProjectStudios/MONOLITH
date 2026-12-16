@@ -148,7 +148,7 @@ export function investigationEngine(
   run: InvestigationRun,
   events = run.events,
 ) {
-  if (run.mode === "deterministic") return "Deterministic investigation";
+  if (run.mode === "deterministic") return "Core Engine";
   const receipts = events.filter((e) => e.kind === "model_call");
   if (receipts.some((e) => e.payload.provider === "test-fixture"))
     return "SDK protocol fixture";

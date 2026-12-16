@@ -1,3 +1,5 @@
+import { fieldLabelPosition } from "./fieldLabelPosition";
+import { stagePosition } from "./stagePosition";
 import * as THREE from "three";
 import {
   backdropFragment,
@@ -12,7 +14,7 @@ import {
   strandVertex,
 } from "./shaders";
 
-export type FieldSystem = { name: string; count: number; pressure: boolean };
+export type FieldSystem = { name: string; count: number; pressure: boolean; formIndex?: number; tintIndex?: number; color?: string; pos?: [number, number] };
 export type FieldLink = {
   id: string;
   source: string;
@@ -142,6 +144,7 @@ type Form = {
   pressure: boolean;
   color: THREE.Vector3;
   spin: number;
+  pos?: [number, number];
 };
 type Route = {
   link: FieldLink;
@@ -180,8 +183,9 @@ export class FieldEngine {
   private sheet?: ReturnType<typeof buildSheet>;
   private orbits: THREE.LineLoop[] = [];
   onAnchors?: (anchors: FieldAnchors) => void;
+  onError?: (error: unknown) => void;
 
-  constructor(canvas: HTMLCanvasElement) {
+  constructor(canvas: HTMLCanvasElement, private readonly composition: "overview" | "route" | "investigation" | "topology" = "overview") {
     this.renderer = new THREE.WebGLRenderer({
       canvas,
       antialias: true,
@@ -202,6 +206,7 @@ export class FieldEngine {
         depthWrite: false,
       }),
     );
+    this.backdrop.visible = composition === "overview" || composition === "topology";
     this.backdrop.frustumCulled = false;
     this.backdrop.renderOrder = -10;
     const ring: number[] = [];
@@ -222,6 +227,7 @@ export class FieldEngine {
       );
       orbit.renderOrder = -5;
       orbit.frustumCulled = false;
+      orbit.visible = composition === "overview";
       this.orbits.push(orbit);
       this.scene.add(orbit);
     }
@@ -242,18 +248,19 @@ export class FieldEngine {
     return (this.sheet ??= buildSheet());
   }
 
-  setData(systems: FieldSystem[], links: FieldLink[]) {
+  setData(systems: FieldSystem[], links: FieldLink[], scale?: { events: number; handoffs: number }) {
     this.clearData();
-    const max = Math.max(1, ...systems.map((s) => s.count));
+    const max = Math.max(1, scale?.events ?? 0, ...systems.map((s) => s.count));
     let tint = 0;
     systems.forEach((sys, i) => {
-      const cfg = FORMS[i % FORMS.length];
-      const base = sys.pressure ? PRESSURE : PALETTE[tint++ % PALETTE.length];
+      const formIndex = sys.formIndex ?? i;
+      const cfg = FORMS[formIndex % FORMS.length];
+      const base = sys.pressure ? PRESSURE : sys.color ? new THREE.Color(sys.color).toArray() : PALETTE[(sys.tintIndex ?? tint++) % PALETTE.length];
       const color = new THREE.Vector3(...base);
       const uniforms: Record<string, THREE.IUniform> = {
         uTime: this.shared.uTime,
         uPixel: this.shared.uPixel,
-        uSeed: { value: i * 0.137 + 0.21 },
+        uSeed: { value: formIndex * 0.137 + 0.21 },
         uAmp: { value: cfg.amp },
         uPuff: { value: cfg.puff },
         uThick: { value: cfg.thick },
@@ -310,10 +317,11 @@ export class FieldEngine {
         pressure: sys.pressure,
         color,
         spin: (i % 2 ? -1 : 1) * (0.05 + i * 0.01),
+        pos: sys.pos,
       });
     });
 
-    const maxLink = Math.max(1, ...links.map((l) => l.count));
+    const maxLink = Math.max(1, scale?.handoffs ?? 0, ...links.map((l) => l.count));
     for (const link of links) {
       const from = this.forms.find((f) => f.name === link.source);
       const to = this.forms.find((f) => f.name === link.target);
@@ -502,22 +510,82 @@ export class FieldEngine {
     const n = this.forms.length;
     if (!n) return;
     const portrait = this.worldW < this.worldH * 1.05;
+    const topology = this.composition === "topology";
     const unit = Math.min(this.worldW / (portrait ? 11 : 11.6), this.worldH / (portrait ? 8.2 : 6.1));
     const rx = this.worldW * (portrait ? 0.26 : 0.31);
     const ry = this.worldH * (portrait ? 0.29 : 0.25);
     this.forms.forEach((f, i) => {
       const angle = Math.PI - (i * Math.PI * 2) / n;
       const jitter = n === 4 ? [[-0.02, 0.06], [-0.08, 0.0], [0.02, 0.06], [0.06, -0.02]][i] : [0, 0];
-      const scale = unit * f.size;
-      f.group.position.set(
-        Math.cos(angle) * rx + jitter[0] * this.worldW,
-        Math.sin(angle) * ry + jitter[1] * this.worldH,
-        0,
-      );
+      const scale = unit * f.size * (this.composition === "route" ? 1.32 : 1);
+      if (f.pos) {
+        f.group.position.set(
+          (f.pos[0] - 0.5) * this.worldW * 0.9,
+          (0.5 - f.pos[1]) * this.worldH * 0.86,
+          0,
+        );
+      } else if (n === 1) {
+        f.group.position.set(0, 0, 0);
+      } else {
+        f.group.position.set(
+          Math.cos(angle) * rx + jitter[0] * this.worldW,
+          Math.sin(angle) * ry + jitter[1] * this.worldH,
+          0,
+        );
+      }
+      if (this.composition === "route") {
+        // A directed pair reads left to right; the destination rises slightly.
+        f.group.position.set((i === 0 ? -0.265 : 0.265) * this.worldW,
+          (i === 0 ? -0.07 : 0.07) * this.worldH, 0);
+      }
+      if (this.composition === "investigation") {
+        const at = stagePosition(i, this.width < 580);
+        f.group.position.set((at.x - .5) * this.worldW, (.5 - at.y) * this.worldH, 0);
+      }
       f.group.scale.setScalar(scale);
       const e = extent(f.cfg);
       f.halo.scale.set(e.rx * 2.6, e.ry * 2.8 + 0.4, 1);
     });
+
+    if (topology) {
+      // Fit the real projected sheets, rather than scaling from entity count.
+      // Leave room for labels, route bends, edge wobble and clear gaps.
+      const radii = this.forms.map((f) => {
+        const e = extent(f.cfg);
+        return {
+          x: f.group.scale.x * e.rx * 1.04,
+          y: f.group.scale.x * e.ry * 1.12,
+        };
+      });
+      let fit = 1;
+      this.forms.forEach((f, i) => {
+        const p = f.group.position;
+        fit = Math.min(
+          fit,
+          (this.worldW * 0.455 - Math.abs(p.x)) / radii[i].x,
+          (this.worldH * 0.36 - Math.abs(p.y)) / radii[i].y,
+        );
+        for (let j = 0; j < i; j++) {
+          const other = this.forms[j].group.position;
+          const dx = Math.abs(p.x - other.x);
+          const dy = Math.abs(p.y - other.y);
+          const distance = Math.hypot(dx, dy);
+          if (!distance) {
+            fit = Math.min(fit, 0.2);
+            continue;
+          }
+          const projectedA = (radii[i].x * dx + radii[i].y * dy) / distance;
+          const projectedB = (radii[j].x * dx + radii[j].y * dy) / distance;
+          const gap = n <= 4 ? 0.94 : 0.88;
+          fit = Math.min(fit, (distance * gap) / (projectedA + projectedB));
+        }
+      });
+      fit = Math.max(0.12, Math.min(1, fit));
+      this.forms.forEach((f) => f.group.scale.multiplyScalar(fit));
+    }
+
+    this.camera.position.set(0, 0, CAMERA_Z);
+    this.camera.updateMatrixWorld();
     this.orbits[0]?.scale.set(rx * 1.1, ry * 1.18, 1);
     this.orbits[1]?.scale.set(rx * 1.28, ry * 0.86, 1);
     for (const o of this.orbits) o.position.set(0, -0.15, -0.5);
@@ -573,21 +641,71 @@ export class FieldEngine {
   private emitAnchors() {
     if (!this.onAnchors) return;
     const pxPerUnit = this.width / this.worldW;
+    const systems = this.forms.map((f) => {
+      const c = this.toScreen(f.group.position);
+      const e = extent(f.cfg);
+      return {
+        name: f.name,
+        x: c.x,
+        y: c.y,
+        rx: f.group.scale.x * e.rx * pxPerUnit,
+        ry: f.group.scale.x * e.ry * pxPerUnit,
+      };
+    });
+    const labels = systems.map((a, i) => {
+      const { left, top } = fieldLabelPosition(a, this.width, this.height);
+      const width = Math.max(
+        96,
+        a.name.length * 9 + 18,
+        this.forms[i].pressure ? 166 : 0,
+      );
+      return { left, top, right: left + width, bottom: top + 42 };
+    });
+    // Opposing and intersecting routes can project to the same touch target.
+    // Slide their markers along the actual curves, keeping the midpoint when clear.
+    const links: FieldAnchors["links"] = [];
+    for (const route of this.routes) {
+      let best = this.toScreen(this.bezierAt(route, 0.5));
+      let bestClearance = -1;
+      for (const t of [0.5, 0.42, 0.58, 0.34, 0.66, 0.26, 0.74, 0.18, 0.82]) {
+        const point = this.toScreen(this.bezierAt(route, t));
+        const labelClearance = labels.reduce(
+          (nearest, rect) =>
+            Math.min(
+              nearest,
+              Math.max(
+                rect.left - point.x,
+                point.x - rect.right,
+                rect.top - point.y,
+                point.y - rect.bottom,
+              ) + 16,
+            ),
+          Infinity,
+        );
+        const clearance = links.reduce(
+          (nearest, prior) =>
+            Math.min(
+              nearest,
+              Math.max(
+                Math.abs(point.x - prior.x),
+                Math.abs(point.y - prior.y),
+              ),
+            ),
+          labelClearance,
+        );
+        if (clearance > bestClearance) {
+          best = point;
+          bestClearance = clearance;
+        }
+        if (clearance >= 32) break;
+      }
+      links.push({ id: route.link.id, ...best });
+    }
     this.onAnchors({
       width: this.width,
       height: this.height,
-      systems: this.forms.map((f) => {
-        const c = this.toScreen(f.group.position);
-        const e = extent(f.cfg);
-        return {
-          name: f.name,
-          x: c.x,
-          y: c.y,
-          rx: f.group.scale.x * e.rx * pxPerUnit,
-          ry: f.group.scale.x * e.ry * pxPerUnit,
-        };
-      }),
-      links: this.routes.map((r) => ({ id: r.link.id, ...this.toScreen(this.bezierAt(r, 0.5)) })),
+      systems,
+      links,
     });
   }
 
@@ -625,6 +743,11 @@ export class FieldEngine {
     return linkBest || best;
   }
 
+  setStageReceipts(receipts: Map<string, number>) {
+    for (const form of this.forms) form.uniforms.uContour.value = 5 + Math.min(6, receipts.get(form.name) ?? 0);
+    if (!this.running) this.renderStill();
+  }
+
   setFocus(focus: FieldFocus) {
     this.focus = focus;
     this.applyFocus();
@@ -653,6 +776,16 @@ export class FieldEngine {
     }
   }
 
+  renderStill() {
+    for (const f of this.forms) {
+      f.intensity = f.target;
+      f.uniforms.uIntensity.value = f.target;
+      f.halo.material.opacity = 0.05 + 0.09 * f.target;
+    }
+    for (const r of this.routes) r.uniforms.uIntensity.value = r.intensity = r.target;
+    this.render();
+  }
+
   setPlaying(playing: boolean) {
     this.playing = playing;
   }
@@ -669,28 +802,35 @@ export class FieldEngine {
 
   private frame = (now: number) => {
     if (!this.running) return;
-    // rAF timestamps can precede the performance.now() taken when starting.
-    const dt = Math.max(0, Math.min(0.1, (now - this.last) / 1000));
-    this.adapt(now - this.last);
-    this.last = now;
-    if (this.playing) this.shared.uTime.value += dt * PACE;
-    const ease = 1 - Math.exp(-dt * 6);
-    const time = this.shared.uTime.value;
-    for (const f of this.forms) {
-      f.intensity += (f.target - f.intensity) * ease;
-      f.uniforms.uIntensity.value = f.intensity;
-      f.halo.material.opacity = 0.05 + 0.09 * f.intensity * (f.pressure ? 1.3 : 1);
-      // A slow sway, never a spin: the life is in the surface itself.
-      f.group.children[1].rotation.y = Math.sin(time * f.spin + f.uniforms.uSeed.value * 9) * 0.12;
-      f.group.children[1].rotation.z = Math.sin(time * f.spin * 0.7 + 1.3) * 0.04;
+    try {
+      // rAF timestamps can precede the performance.now() taken when starting.
+      const dt = Math.max(0, Math.min(0.1, (now - this.last) / 1000));
+      this.adapt(now - this.last);
+      this.last = now;
+      if (this.playing) this.shared.uTime.value += dt * PACE;
+      const ease = 1 - Math.exp(-dt * 6);
+      const time = this.shared.uTime.value;
+      for (const f of this.forms) {
+        f.intensity += (f.target - f.intensity) * ease;
+        f.uniforms.uIntensity.value = f.intensity;
+        f.halo.material.opacity = 0.05 + 0.09 * f.intensity * (f.pressure ? 1.3 : 1);
+        // A slow sway, never a spin: the life is in the surface itself.
+        f.group.children[1].rotation.y = Math.sin(time * f.spin + f.uniforms.uSeed.value * 9) * 0.12;
+        f.group.children[1].rotation.z = Math.sin(time * f.spin * 0.7 + 1.3) * 0.04;
+      }
+      this.scene.updateMatrixWorld(true);
+      for (const r of this.routes) {
+        r.intensity += (r.target - r.intensity) * ease;
+        r.uniforms.uIntensity.value = r.intensity;
+      }
+      this.render();
+      this.raf = requestAnimationFrame(this.frame);
+    } catch (error) {
+      // A failed WebGL frame must not become an uncaught browser exception.
+      // Stop immediately; the host can replace this engine with its 2D map.
+      this.setActive(false);
+      this.onError?.(error);
     }
-    this.scene.updateMatrixWorld(true);
-    for (const r of this.routes) {
-      r.intensity += (r.target - r.intensity) * ease;
-      r.uniforms.uIntensity.value = r.intensity;
-    }
-    this.render();
-    this.raf = requestAnimationFrame(this.frame);
   };
 
   private slow = 0;

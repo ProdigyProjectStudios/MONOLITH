@@ -112,7 +112,7 @@ export function CheckpointTimeline({
       <header>
         <span className={css.overline}>
           <Workflow size={13} />
-          Deterministic investigation
+          Core Engine investigation
         </span>
         <span>{n(run.checkpoints.length)} recorded checkpoints</span>
       </header>
@@ -288,7 +288,7 @@ export function Investigations({
           <Workflow size={21} />
           <h3>No investigations recorded</h3>
           <p>
-            Qualifying signals trigger deterministic investigations. Each
+            Qualifying signals trigger automated investigations. Each
             completed stage is saved here.
           </p>
         </div>

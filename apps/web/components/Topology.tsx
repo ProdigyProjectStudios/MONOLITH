@@ -1,13 +1,17 @@
 "use client";
+import { AnimatePresence, MotionPanel } from "./WorkspaceMotion";
 import {
+  Component,
   useEffect,
   useId,
   useMemo,
   useRef,
   useState,
   type CSSProperties,
+  type ErrorInfo,
   type KeyboardEvent,
   type PointerEvent,
+  type ReactNode,
 } from "react";
 import { Crosshair, Focus, Info, Minus, Plus } from "lucide-react";
 import {
@@ -28,6 +32,7 @@ import {
 import { useCamera, useSceneTransition } from "./field/movement";
 import { observeSprites } from "./field/sprites";
 import { paint, travel } from "./field/paint";
+import WebGLTopology from "./WebGLTopology";
 import styles from "./Topology.module.css";
 
 export type { FieldLink, FieldSystem, FieldTone } from "./field/scene";
@@ -42,8 +47,11 @@ export type TopologyProps = {
   focusRevision?: number;
   labels?: boolean;
   controls?: boolean;
+  paused?: boolean;
+  showTrafficVolume?: boolean;
   ariaLabel?: string;
   unit?: string;
+  prefer2d?: boolean;
 };
 function pathD(r: Route) {
   return `M ${r.a.x} ${r.a.y} C ${r.b.x} ${r.b.y} ${r.c.x} ${r.c.y} ${r.d.x} ${r.d.y}`;
@@ -96,7 +104,64 @@ function StaticField({ scene, view }: { scene: Scene; view: Camera }) {
 }
 const number = new Intl.NumberFormat("en-US");
 
-export default function Topology({
+type FieldBoundaryProps = {
+  children: ReactNode;
+  onUnavailable: () => void;
+};
+
+/** Keep a renderer failure inside the map instead of crashing the workspace. */
+class FieldBoundary extends Component<
+  FieldBoundaryProps,
+  { failed: boolean }
+> {
+  state = { failed: false };
+
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+
+  componentDidCatch(error: Error, info: ErrorInfo) {
+    console.error("3D map failed; using the compatibility renderer.", error, info);
+    this.props.onUnavailable();
+  }
+
+  render() {
+    return this.state.failed ? null : this.props.children;
+  }
+}
+
+export default function Topology(props: TopologyProps) {
+  const [fallback2d, setFallback2d] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const unavailable = () => {
+    // Context creation can briefly fail while another map is being disposed.
+    // Retry with a fresh canvas once before using the compatibility renderer.
+    if (attempt < 1) setAttempt(1);
+    else setFallback2d(true);
+  };
+  if (!props.prefer2d && !fallback2d) {
+    return (
+      <FieldBoundary key={attempt} onUnavailable={unavailable}>
+        <WebGLTopology
+          systems={props.systems}
+          links={props.links}
+          selected={props.selected}
+          selectedLink={props.selectedLink}
+          onSelect={props.onSelect}
+          onSelectLink={props.onSelectLink}
+          labels={props.labels}
+          paused={props.paused}
+          ariaLabel={props.ariaLabel}
+          unit={props.unit}
+          onUnavailable={unavailable}
+        />
+      </FieldBoundary>
+    );
+  }
+  return <Topology2D {...props} />;
+}
+
+function Topology2D({
   systems,
   links,
   onSelect,
@@ -107,6 +172,8 @@ export default function Topology({
   focusRevision,
   labels = true,
   controls = true,
+  paused = false,
+  showTrafficVolume = false,
   ariaLabel = "Business topology. Select a system to inspect its events.",
   unit = "events",
 }: TopologyProps) {
@@ -137,7 +204,7 @@ export default function Topology({
     () => makeScene(systems, links, size.width, size.height),
     [systems, links, size],
   );
-  const animate = !reduce && visible && pageVisible;
+  const animate = !paused && !reduce && visible && pageVisible;
   const scene = useSceneTransition(targetScene, animate);
   const {
     view,
@@ -221,9 +288,7 @@ export default function Topology({
   ]);
   const running =
     canvasReady &&
-    visible &&
-    pageVisible &&
-    !reduce &&
+    animate &&
     !dragging &&
     scene.routes.length > 0;
   useEffect(() => {
@@ -238,14 +303,14 @@ export default function Topology({
       last = 0;
     const frame = (time: number) => {
       if (time - last >= (scene.routes.length > 50 ? 56 : 31)) {
-        travel(c, scene, view, time, selected, activeEdge?.key);
+        travel(c, scene, view, time, selected, activeEdge?.key, showTrafficVolume);
         last = time;
       }
       raf = requestAnimationFrame(frame);
     };
     raf = requestAnimationFrame(frame);
     return () => cancelAnimationFrame(raf);
-  }, [running, view, scene, selected, activeEdge?.key]);
+  }, [running, view, scene, selected, activeEdge?.key, showTrafficVolume]);
   const focusScene = useRef(targetScene);
   focusScene.current = targetScene;
   const focusPresent =
@@ -657,35 +722,39 @@ export default function Topology({
           </div>
         )}
       </div>
-      {controls && showKey && (
-        <aside
-          className={styles.encoding}
-          role="region"
-          aria-label="Field key"
-          id={legendId}
-        >
-          <p>
-            Size follows each node’s count. Folds deepen as inbound and outbound
-            totals diverge.
-          </p>
-          <p>
-            Arrows and moving markers trace the direction of aggregated
-            observations in this window.
-          </p>
-          {(scene.nodes.some((n) => n.tone === "pressure") ||
-            scene.routes.some((r) => r.tone === "pressure")) && (
-            <span className={styles.pressure}>
-              Amber marks measured pressure.
-            </span>
-          )}
-          {(scene.nodes.some((n) => n.tone === "investigation") ||
-            scene.routes.some((r) => r.tone === "investigation")) && (
-            <span className={styles.investigation}>
-              Violet marks an investigation.
-            </span>
-          )}
-        </aside>
-      )}
+      <AnimatePresence>
+        {controls && showKey && (
+          <MotionPanel
+            as="aside"
+            kind="side"
+            className={styles.encoding}
+            role="region"
+            aria-label="Field key"
+            id={legendId}
+          >
+            <p>
+              Size follows each node’s count. Folds deepen as inbound and outbound
+              totals diverge.
+            </p>
+            <p>
+              Arrows and moving markers trace the direction of aggregated
+              observations in this window.
+            </p>
+            {(scene.nodes.some((n) => n.tone === "pressure") ||
+              scene.routes.some((r) => r.tone === "pressure")) && (
+              <span className={styles.pressure}>
+                Amber marks measured pressure.
+              </span>
+            )}
+            {(scene.nodes.some((n) => n.tone === "investigation") ||
+              scene.routes.some((r) => r.tone === "investigation")) && (
+              <span className={styles.investigation}>
+                Violet marks an investigation.
+              </span>
+            )}
+          </MotionPanel>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

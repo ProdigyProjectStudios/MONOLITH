@@ -5,6 +5,7 @@ import {
   ShieldCheck,
   X,
 } from "lucide-react";
+import { MotionPanel } from "./WorkspaceMotion";
 import { useState } from "react";
 import type { Rec, State } from "../lib/types";
 import ScenarioLab from "./ScenarioLab";
@@ -64,7 +65,7 @@ export function Evidence({
             ? [
                 src.name,
                 e ? "row " + e.row : d ? "page " + d.page : "",
-                src.synthetic ? "Synthetic" : "Imported",
+                src.synthetic ? "Reference" : "Imported",
               ]
                 .filter(Boolean)
                 .join(" · ")
@@ -101,7 +102,7 @@ export function Detail({
       ["Approve shadow pilot", "Keep in review"].includes(a.action),
   );
   return (
-    <div
+    <MotionPanel kind="drawer"
       className="overlay"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) close();
@@ -146,7 +147,7 @@ export function Detail({
             <small>
               {s.ai
                 ? "Backend AI mode configured"
-                : "Deterministic investigation · no provider calls"}
+                : "Core Engine · local verified execution"}
             </small>
           </div>
         )}
@@ -293,6 +294,6 @@ export function Detail({
           </div>
         </div>
       </section>
-    </div>
+    </MotionPanel>
   );
 }

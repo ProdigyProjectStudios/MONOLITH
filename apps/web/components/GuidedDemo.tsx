@@ -1,5 +1,6 @@
 "use client";
 
+import { usePanelMotion } from "./WorkspaceMotion";
 import {
   ArrowLeft,
   ArrowRight,
@@ -190,7 +191,7 @@ function Baseline({
               <li key={src.id}>
                 <strong>{src.name}</strong>
                 <span>
-                  {src.kind} · {src.synthetic ? "Synthetic" : "Imported"}
+                  {src.kind} · {src.synthetic ? "Reference" : "Imported"}
                 </span>
               </li>
             ))}
@@ -456,6 +457,7 @@ export default function GuidedDemo({
   run: InvestigationRun;
   onClose: () => void;
 }) {
+  const motion = usePanelMotion("dialog");
   const ref = useRef<HTMLDialogElement>(null),
     sceneRef = useRef<HTMLDivElement>(null),
     clock = useRef(0);
@@ -538,6 +540,7 @@ export default function GuidedDemo({
       : undefined;
   return (
     <dialog
+      {...motion}
       ref={ref}
       className={css.dialog}
       aria-labelledby={titleId}
@@ -565,11 +568,11 @@ export default function GuidedDemo({
             {replayLabel ??
               (run.mode === "live"
                 ? investigationEngine(run) + " · replay"
-                : "Deterministic run replay")}
+                : "Core Engine replay")}
           </span>
           <span>
             {synthetic === true
-              ? "Synthetic events"
+              ? "Reference events"
               : synthetic === false
                 ? "Imported events in scope"
                 : "Recorded workspace data"}

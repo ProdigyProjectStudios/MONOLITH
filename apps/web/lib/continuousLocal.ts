@@ -216,7 +216,7 @@ export async function syncLocal(
           run.error =
             e instanceof Error
               ? e.message
-              : "The deterministic specialist stopped.";
+              : "The Core Engine specialist stopped.";
         }
         await save([ledgerWrite()]);
         emit();

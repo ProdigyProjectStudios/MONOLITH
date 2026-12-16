@@ -131,7 +131,7 @@ export function RunMeasurements({
         <Stat
           icon={Database}
           label="Execution mode"
-          value="Deterministic"
+          value="Core Engine"
           detail="Rules and measured inputs"
         />
       )}

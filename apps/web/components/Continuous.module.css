@@ -1,3 +1,4 @@
+.panel { composes: lit-card from global; }
 .workspace {
   --surface: #181c1b;
   --soft: #1e2421;
@@ -107,6 +108,7 @@
   overflow: hidden;
 }
 .hero {
+  composes: lit-card from global;
   position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1.05fr) minmax(240px, 0.85fr);
@@ -1399,4 +1401,33 @@
     height: 225px;
     min-height: 225px;
   }
+}
+
+.workspace {
+  --surface: #10221b;
+  --soft: #1b3328;
+  --stroke: #365044;
+  --ink: #ebf7ef;
+  --muted: #b1c7bb;
+  --lime: #ade8ca;
+}
+.hero {
+  isolation: isolate;
+  background: #12241e;
+  border-color: #496c5a;
+  border-radius: 16px;
+}
+.heroLeft {
+  min-width: 0;
+}
+.workspace :is(.signalBoard, .panel, .inspector, .details) {
+  background: linear-gradient(132deg, #172d24ed, #0d1c17f5);
+  border-color: #375044;
+}
+.workspace .fieldPanel {
+  background: #0a1814aa;
+  border-color: #3a584a;
+}
+.workspace .heroStats {
+  border-color: #496253;
 }

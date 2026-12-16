@@ -161,7 +161,7 @@ async function validateSnapshot(value: unknown) {
         source.every(
           (row) => typeof row.id === "string" && row.synthetic === true,
         ),
-      "The capture must contain the public synthetic Northstar seed.",
+      "The capture must contain the published Northstar reference dataset.",
     );
     rows[key] = source
       .slice()
@@ -499,7 +499,7 @@ export async function loadLiveArchive(
 ): Promise<ArchivedCapture | null> {
   requireCapture(
     tenant === archiveTenant,
-    "This public archive belongs to the Northstar demo.",
+    "This public archive belongs to the Northstar workspace.",
   );
   const options: RequestInit = {
     method: "GET",

@@ -198,7 +198,7 @@ export async function load(): Promise<State> {
   const previous = await cache("readonly");
   if (previous) return previous;
   const res = await fetch("/demo.json");
-  if (!res.ok) throw Error("Unable to load the synthetic workspace.");
+  if (!res.ok) throw Error("Unable to load the reference workspace.");
   return {
     ...(await res.json()),
     ai: false,
@@ -347,7 +347,7 @@ export async function appendSyntheticStream(
       ...result,
       audit: [
         log(
-          "Synthetic stream ingested",
+          "Reference stream ingested",
           name + " · " + result.added + " new events",
         ),
         ...s.audit,

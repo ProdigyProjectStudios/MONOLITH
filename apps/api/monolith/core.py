@@ -38,12 +38,14 @@ def stamp(value):
 def parse_csv(content, filename, synthetic=False):
     reader = csv.DictReader(io.StringIO(content.lstrip("\ufeff")), strict=True)
     required = {"case_id", "activity", "timestamp", "system"}
-    headers = reader.fieldnames or []
+    raw_headers = reader.fieldnames or []
+    headers = [h.strip().lower() for h in raw_headers]
     if len(headers) > 128 or len(set(headers)) != len(headers):
         raise ValueError("CSV must have at most 128 distinct column names")
+    reader.fieldnames = headers
     if any(ord(c) < 32 and c not in "\t\n\r" for c in content):
         raise ValueError("CSV must contain text without binary control characters")
-    missing = required - set(reader.fieldnames or [])
+    missing = required - set(headers)
     if missing:
         raise ValueError("Missing columns: " + ", ".join(sorted(missing)))
     synthetic = (
@@ -53,8 +55,8 @@ def parse_csv(content, filename, synthetic=False):
     source_id = "SRC-" + digest(filename, content)
     events = []
     for rownum, row in enumerate(reader, 2):
-        if rownum > 25001:
-            raise ValueError("Maximum 25,000 rows per file")
+        if rownum > 100001:
+            raise ValueError("Maximum 100,000 rows per file")
         if None in row or any(value is None for value in row.values()):
             raise ValueError(f"Row {rownum} does not match the number of CSV columns")
         if any(not (row.get(k) or "").strip() for k in required):

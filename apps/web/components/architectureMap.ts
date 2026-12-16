@@ -59,9 +59,9 @@ export const paths: Record<
         component: "Six-stage investigation",
         input: "Frozen evidence and validated handoffs",
         output: "Structured findings, tool results and sequence numbers",
-        api: "The deterministic engine executes bounded Python stages. A configured live run uses the Agents SDK and stage-specific tools. Independent architecture reviewers contribute their own recorded assessments on that path.",
+        api: "The Core Engine executes bounded Python stages. A configured live run uses the Agents SDK and stage-specific tools. Independent architecture reviewers contribute their own recorded assessments on that path.",
         browser:
-          "A Web Worker runs the deterministic Python investigation in Pyodide. Specialist roles, tool results and handoffs are recorded without a model request.",
+          "A Web Worker runs the Core Engine Python investigation in Pyodide. Specialist roles, tool results and handoffs are recorded locally without external model calls.",
         invariant:
           "An inferred cause stays an inference. Each finding retains the source identifiers its specialist cited.",
         files: [
@@ -174,7 +174,7 @@ export const paths: Record<
         label: "Checkpoints",
         component: "Change investigation",
         input: "Qualified signal, source witnesses and decision memory",
-        output: "Six deterministic specialist checkpoints",
+        output: "Six verified specialist checkpoints",
         api: "A worker advances the investigation one stage at a time. Each checkpoint binds its inputs and predecessor. A retry continues from the saved chain.",
         browser:
           "The browser saves the investigation as checkpoints complete. The same specialist functions compare the original subject and check the proposed designs.",
