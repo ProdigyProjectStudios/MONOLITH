@@ -1,8 +1,8 @@
 # Implementation progress
 
-## Executive and Agency redesign · first checkpoint
+## Executive and Agency redesign · account transfer
 
-From Replit commit `3cd575f`, the decision view, stage graphic, navigation and grouped queues are implemented. Build, typecheck, 13 Node checks and the five-width 2D team fields run passed before the mobile spacing and scroll anchor fixes. Further checks are pending. See HANDOVER.md for scope and resumption instructions.
+From Replit commit `3cd575f`, the decision view, stage graphic, navigation and grouped queues are implemented. Build, typecheck, 13 Node checks and the five-width 2D team fields run passed before the mobile spacing and scroll anchor fixes. The Schedule and Portfolio checkpoint adds a dated task timeline, workload bars and labelled stage navigation. Typecheck passed again on these changes. All 234 API tests passed on the unchanged backend. The final UI still needs a rebuild, visual review and browser regressions. The first-pass previews are not current. No live AI, external delivery, deployment or main merge. See HANDOVER.md for scope and resumption instructions.
 
 ## Expert Intelligence and guest demonstrations
 

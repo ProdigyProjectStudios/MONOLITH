@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { confirmTeamExit, markTeamEdit, useTeamHistory } from "./teamEdits";
+import { DeliveryTimeline } from "./DeliveryTimeline";
 import { MyWork } from "./MyWork";
 import { DemoInvitations } from "./DemoInvitations";
 import { Priorities, ProjectProgress } from "./TeamPriorities";
@@ -219,7 +220,7 @@ function Schedule({
   const plan = team.schedule.plans[p.id];
   const [pool, setPool] = useState(Object.entries(capacity.people));
   return (
-    <div className={css.split}>
+    <div className={ds.calendar}>
       <section className={css.surface}>
         <Kicker>
           {p.owner} · requested {p.deadline}
@@ -231,10 +232,12 @@ function Schedule({
           className={css.forecast + " " + css.projection}
           data-risk={plan.late > 0}
         >
-          <Basis kind="forecast" />
-          {plan.late > 0
-            ? plan.late + " calendar days late"
-            : -plan.late + " days of buffer"}
+          <Basis kind={plan.delivered ? "measured" : "forecast"} />
+          {plan.delivered
+            ? "Release authorised"
+            : plan.late > 0
+              ? plan.late + " calendar days late"
+              : -plan.late + " days of buffer"}
         </p>
         {p.after && (
           <p>
@@ -242,55 +245,23 @@ function Schedule({
             {team.projects.find((x) => x.id === p.after)?.name}.
           </p>
         )}
-        <div className={css.table}>
-          <table>
-            <thead>
-              <tr>
-                <th>Remaining step</th>
-                <th>Assigned to</th>
-                <th>Capacity pool</th>
-                <th>Extra weekdays</th>
-                <th>Active</th>
-                <th>Starts</th>
-                <th>Through review</th>
-              </tr>
-            </thead>
-            <tbody>
-              {plan.tasks.map((t) => (
-                <tr key={t.step}>
-                  <td>
-                    <button
-                      className={css.inline}
-                      onClick={() =>
-                        go({ view: "Execution", project: p.id, step: t.step })
-                      }
-                    >
-                      {team.steps[t.step][0]} →
-                    </button>
-                  </td>
-                  <td>{p.nodes[t.step].assignee || "Unassigned"}</td>
-                  <td>{t.owner}</td>
-                  <td>{t.capacity_wait}</td>
-                  <td>{t.hours} h</td>
-                  <td>{t.start}</td>
-                  <td>{t.finish}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        <p>
-          {capacity.review_days}{" "}
-          {capacity.review_days === 1 ? "weekday" : "weekdays"} per review.{" "}
-          Weekdays from today in UTC. Earlier deadlines and their prerequisites
-          take priority. Extra weekdays show the effect of other bookings on
-          each task, excluding review time. An assigned contributor is reserved
-          when their account name matches a pool member. Otherwise the forecast
-          uses the available person who can finish soonest, with lighter
-          workloads breaking ties. The pool assumes interchangeable staff, no
-          holidays and one working-day boundary between dependent tasks. Each
-          open review reserves the full window without using labour hours.
-        </p>
+        <DeliveryTimeline team={team} p={p} go={go} />
+        <details>
+          <summary>How the forecast works</summary>
+          <p>
+            {capacity.review_days}{" "}
+            {capacity.review_days === 1 ? "weekday" : "weekdays"} per review.{" "}
+            Weekdays from today in UTC. Earlier deadlines and their
+            prerequisites take priority. Extra weekdays show the effect of other
+            bookings on each task, excluding review time. An assigned
+            contributor is reserved when their account name matches a pool
+            member. Otherwise the forecast uses the available person who can
+            finish soonest, with lighter workloads breaking ties. The pool
+            assumes interchangeable staff, no holidays and one working-day
+            boundary between dependent tasks. Each open review reserves the full
+            window without using labour hours.
+          </p>
+        </details>
       </section>
       <section className={css.surface}>
         <Kicker>All projects · shared hours</Kicker>
@@ -300,8 +271,24 @@ function Schedule({
           {team.writers.join(", ") || "None"}
         </p>
         {Object.entries(team.schedule.loads).map(([name, value]) => (
-          <div className={css.receipt} key={name}>
-            {name} · {value} h planned · {capacity.people[name]} h/day
+          <div className={ds.load} key={name}>
+            <div className={css.bar}>
+              <strong>{name}</strong>
+              <small>
+                {value} h planned · {capacity.people[name]} h/day
+              </small>
+            </div>
+            <div>
+              <i
+                style={{
+                  width:
+                    (value /
+                      Math.max(1, ...Object.values(team.schedule.loads))) *
+                      100 +
+                    "%",
+                }}
+              />
+            </div>
           </div>
         ))}
         {team.identity.role === "admin" ? (

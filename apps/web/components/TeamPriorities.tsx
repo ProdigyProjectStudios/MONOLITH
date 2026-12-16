@@ -173,7 +173,10 @@ export function Priorities({ team, visit }: { team: Team; visit: Visit }) {
                 : currency(Math.abs(value.profit))}
             </strong>
             <small>
-              {value.margin != null && value.margin + "% margin · "}
+              {value.margin != null &&
+                ((value.profit ?? 0) < 0 ? "loss · " : "") +
+                  value.margin +
+                  "% margin · "}
               {currency(value.cost)} cost
             </small>
           </button>
@@ -219,7 +222,7 @@ export function ProjectProgress({
         </span>
       </div>
       <h2 className={css.heroName}>{p.name}</h2>
-      <div className={css.sequence} aria-label="Intake through launch">
+      <div className={ds.path} aria-label="Intake through launch">
         {steps.map((w) => (
           <button
             key={w.key}
@@ -228,7 +231,11 @@ export function ProjectProgress({
             title={w.title + " · " + w.status}
             aria-label={"Open " + w.title + " · " + w.status}
           >
-            <span />
+            <i aria-hidden="true">
+              {String(steps.indexOf(w) + 1).padStart(2, "0")}
+            </i>
+            <span>{w.title}</span>
+            <small>{w.status}</small>
           </button>
         ))}
       </div>
