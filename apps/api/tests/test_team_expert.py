@@ -196,6 +196,45 @@ def test_model_rejects_bad_citations_and_stale_answers(client, monkeypatch):
     assert len(calls) == 3
 
 
+def test_replit_managed_provider_is_opt_in_and_admin_only(client, monkeypatch):
+    monkeypatch.setenv("AI_INTEGRATIONS_OPENAI_API_KEY", "unit-managed-credential")
+    monkeypatch.setenv(
+        "AI_INTEGRATIONS_OPENAI_BASE_URL", "http://localhost:1106/modelfarm/openai"
+    )
+    pid = create(client)
+    ask = {"step": "scope", "cursor": "", "question": "Who is the audience?"}
+    # A managed credential alone never enables model calls.
+    assert not team_agents.model_available()
+    post(client, pid, "expert/ask", 409, "admin", provider="agent", **ask)
+    post(client, pid, "run", 409, "admin", provider="agent")
+    monkeypatch.setenv("MONOLITH_TEAM_AI", "1")
+    assert not team_agents.model_available()
+    monkeypatch.setenv("MONOLITH_MODEL_CALLS_ENABLED", "1")
+    assert team_agents.model_available()
+    calls = []
+
+    async def complete(self, step, payload, instruction):
+        calls.append(step)
+        if "question" in payload:
+            return '{"answer":"Renters seeking advice","refs":["source.brief.1"]}'
+        return "Synthetic scope draft · confirm audience and deliverables."
+
+    monkeypatch.setattr(team_agents.AgentProvider, "complete", complete)
+    for role in ("analyst", "approver", "viewer"):
+        post(client, pid, "expert/ask", 403, role, provider="agent", **ask)
+        post(client, pid, "run", 403, role, provider="agent")
+    assert not calls
+    turns = post(client, pid, "expert/ask", 200, "admin", provider="agent", **ask)
+    assert turns["turns"][-1]["provider"] == "agent" and calls == ["scope"]
+    post(client, pid, "run", 200, "admin", provider="agent", step="scope")
+    node = load(client, pid)["nodes"]["scope"]
+    # A model draft is saved for human review, never approved by generation.
+    assert node["state"] == "review"
+    assert node["versions"][-1]["provider"] == "agent"
+    assert "decision" not in node["versions"][-1]
+    assert calls == ["scope", "scope"]
+
+
 def invite(c):
     response = c.post(DEMO + "/invitations", headers=ADMIN, json={"label": "Workshop"})
     response.raise_for_status()

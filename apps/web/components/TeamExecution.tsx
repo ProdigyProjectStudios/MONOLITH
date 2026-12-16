@@ -69,7 +69,7 @@ export function Execution(desk: Desk & { step?: string; visit: Visit }) {
   }
   return (
     <div className={css.page}>
-      <section className={css.guide}>
+      <section className={css.guide + " " + css.runbar}>
         <div className={css.bar}>
           <Kicker>Execution · revision {p.revision}</Kicker>
           <div className={css.buttons}>
@@ -156,6 +156,7 @@ export function Execution(desk: Desk & { step?: string; visit: Visit }) {
               <button
                 key={k}
                 aria-pressed={key === k}
+                data-state={work(team, p, k).state}
                 onClick={() => visit(work(team, p, k).target)}
               >
                 {team.steps[k][0]}
@@ -194,12 +195,12 @@ export function Execution(desk: Desk & { step?: string; visit: Visit }) {
               node.state,
             ) && (
               <>
-                <small>
+                <small className={css.versionLine}>
                   Version {v.version} · {v.provider} · {when(v.at)} · {v.actor}
                 </small>
                 {v.quality && (
                   <details
-                    className={css.receipt}
+                    className={css.receipt + " " + css.checks}
                     open={standardsFailed || undefined}
                   >
                     <summary>
@@ -208,7 +209,12 @@ export function Execution(desk: Desk & { step?: string; visit: Visit }) {
                       {v.quality.length} passed
                     </summary>
                     {v.quality.map((q, i) => (
-                      <p key={i}>
+                      <p
+                        key={i}
+                        data-check={
+                          q.passed ? "pass" : q.rule ? "blocked" : "advisory"
+                        }
+                      >
                         {q.passed
                           ? "Pass"
                           : q.rule
@@ -228,7 +234,7 @@ export function Execution(desk: Desk & { step?: string; visit: Visit }) {
                 )}
                 {editable && canWrite ? (
                   <form
-                    className={css.form}
+                    className={css.form + " " + css.editor}
                     onReset={() => setDraft(undefined)}
                     onSubmit={(e) => {
                       e.preventDefault();
@@ -310,7 +316,8 @@ export function Execution(desk: Desk & { step?: string; visit: Visit }) {
                 )}
                 {canReview && node.state === "review" && (
                   <form
-                    className={css.form}
+                    className={css.form + " " + css.approval}
+                    aria-label={"Approval · " + title}
                     onSubmit={(e) => {
                       e.preventDefault();
                       const f = new FormData(e.currentTarget);

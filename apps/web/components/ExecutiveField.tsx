@@ -9,6 +9,7 @@ import { forecast, graph, ids, type Run, type Id } from "../lib/agency";
 import type { FieldLink, FieldSystem } from "./Topology";
 import atlas from "./HandoffAtlas.module.css";
 import css from "./Executive.module.css";
+import { Basis, type BasisKind } from "./Basis";
 
 export function Field({
   label,
@@ -29,7 +30,7 @@ export function Field({
   unit: string;
   children: ReactNode;
   index: ReactNode;
-  metrics: [string, string][];
+  metrics: [string, string, BasisKind?][];
   selected: string;
   choose: (id: string) => void;
 }) {
@@ -99,9 +100,12 @@ export function Field({
             </div>
           </div>
           <dl className={atlas.metrics}>
-            {metrics.map(([key, value]) => (
-              <div key={key}>
-                <dt>{key}</dt>
+            {metrics.map(([key, value, basis]) => (
+              <div key={key} className={css.metric} data-basis={basis}>
+                <dt>
+                  {key}
+                  {basis && <Basis kind={basis} />}
+                </dt>
                 <dd>{value}</dd>
               </div>
             ))}
@@ -160,13 +164,17 @@ export function OperationsField({
       metrics={
         system
           ? [
-              ["Events", String(system.count)],
-              ["Cases", String(system.cases)],
-              ["Share of events", (system.share * 100).toFixed(1) + "%"],
+              ["Events", String(system.count), "measured"],
+              ["Cases", String(system.cases), "measured"],
+              [
+                "Share of events",
+                (system.share * 100).toFixed(1) + "%",
+                "measured",
+              ],
             ]
           : [
-              ["Matched cases", rec ? String(rec.cases) : "—"],
-              ["Median interval", rec ? rec.hours + " h" : "—"],
+              ["Matched cases", rec ? String(rec.cases) : "—", "measured"],
+              ["Median interval", rec ? rec.hours + " h" : "—", "measured"],
               ["Suitability", rec ? rec.score + "/100" : "—"],
             ]
       }
@@ -312,9 +320,9 @@ export function LaunchField({
       choose={pick}
       unit="active h"
       metrics={[
-        ["Active effort", plan.active + " h"],
-        ["Review windows", plan.waiting + " h"],
-        ["Feasible launch", plan.date],
+        ["Active effort", plan.active + " h", "simulated"],
+        ["Review windows", plan.waiting + " h", "simulated"],
+        ["Feasible launch", plan.date, "simulated"],
       ]}
       index={
         <>

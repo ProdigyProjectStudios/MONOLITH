@@ -25,6 +25,7 @@ import {
   currency,
 } from "../lib/team";
 import { Kicker } from "./UI";
+import { Basis } from "./Basis";
 import { WorkspaceStage } from "./WorkspaceMotion";
 import { Field } from "./ExecutiveField";
 import { CommercialView } from "./TeamCommercial";
@@ -98,9 +99,17 @@ function Portfolio({
         choose={pick}
         unit="active h"
         metrics={[
-          [plan.delivered ? "Authorised" : "Forecast release", plan.eta],
-          ["Work remaining", plan.hours + " h"],
-          ["Forecast profit", currency(p.commercial.forecast.profit)],
+          [
+            plan.delivered ? "Authorised" : "Release",
+            plan.eta,
+            plan.delivered ? "measured" : "forecast",
+          ],
+          ["Work remaining", plan.hours + " h", "forecast"],
+          [
+            "Profit",
+            currency(p.commercial.forecast.profit),
+            "forecast",
+          ],
         ]}
         index={
           <>
@@ -199,7 +208,11 @@ function Schedule({
         <h2>
           {p.name} · {plan.eta}
         </h2>
-        <p className={css.forecast} data-risk={plan.late > 0}>
+        <p
+          className={css.forecast + " " + css.projection}
+          data-risk={plan.late > 0}
+        >
+          <Basis kind="forecast" />
           {plan.late > 0
             ? plan.late + " calendar days late"
             : -plan.late + " days of buffer"}
@@ -664,7 +677,7 @@ export function TeamWorkspace({
         }
       }}
     >
-      <div className={css.bar}>
+      <div className={css.bar + " " + css.context}>
         <div className={css.buttons}>
           {executive && (
             <button className="btn" onClick={executive}>
@@ -694,9 +707,10 @@ export function TeamWorkspace({
           )}
         </div>
         {team && (
-          <Kicker>
+          <span className={css.identity}>
+            <i aria-hidden="true" />
             {team.identity.actor} · {team.identity.role}
-          </Kicker>
+          </span>
         )}
         {api.server && (
           <button
@@ -767,7 +781,7 @@ export function TeamWorkspace({
         <Priorities team={team} visit={go} />
       )}
       {team?.identity.role === "demo" && (
-        <p className={css.guide}>
+        <p className={css.notice}>
           Temporary server demo · use fictional material only. External
           connections and model calls are disabled.
         </p>

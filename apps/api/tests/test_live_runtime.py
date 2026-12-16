@@ -31,6 +31,8 @@ def isolated_environment(monkeypatch):
         "OPENAI_API_KEY",
         "OPENAI_API_KEY_FILE",
         "OPENAI_BASE_URL",
+        "AI_INTEGRATIONS_OPENAI_API_KEY",
+        "AI_INTEGRATIONS_OPENAI_BASE_URL",
         "REDIS_URL",
         "OPENAI_MAX_OUTPUT_TOKENS_PER_RUN",
         "OPENAI_MAX_CALLS_PER_RUN",
@@ -238,6 +240,41 @@ def test_operator_prompt_saves_private_file_without_echo(tmp_path):
     finally:
         os.close(controller)
         os.close(tty)
+
+
+def test_replit_managed_openai_is_server_side_and_never_mixed(monkeypatch):
+    from monolith.runtime_config import openai_configured
+
+    monkeypatch.setenv("AI_INTEGRATIONS_OPENAI_API_KEY", "unit-managed-credential")
+    monkeypatch.setenv("AI_INTEGRATIONS_OPENAI_BASE_URL", "http://localhost:1106/modelfarm/openai")
+    # The managed credential is visible to the server but calls stay off by default.
+    assert credential_status() == {"configured": True, "source": "replit", "status": "configured"}
+    assert not openai_configured()
+    with pytest.raises(InvestigationError, match="disabled"):
+        connection()
+    monkeypatch.setenv("MONOLITH_MODEL_CALLS_ENABLED", "1")
+    # A custom base URL must never receive the managed credential.
+    monkeypatch.setenv("OPENAI_BASE_URL", "https://elsewhere.example/v1")
+    provider, origin = connection()
+    assert provider.client.api_key == "unit-managed-credential"
+    assert str(provider.client.base_url).startswith("http://localhost:1106/modelfarm/openai")
+    assert origin == {
+        "provider": "openai",
+        "provider_endpoint": "http://localhost:1106",
+        "transport": "responses",
+    }
+    assert provider.client.max_retries == 0
+    # An explicit owner credential takes precedence and keeps its own endpoint.
+    monkeypatch.setenv("OPENAI_API_KEY", "unit-owner-credential")
+    provider, origin = connection()
+    assert provider.client.api_key == "unit-owner-credential"
+    assert str(provider.client.base_url).startswith("https://elsewhere.example/v1")
+    assert origin["provider"] == "openai-compatible"
+    assert credential_status()["source"] == "environment"
+    # Only half of the managed pair is not a usable credential.
+    monkeypatch.delenv("OPENAI_API_KEY")
+    monkeypatch.delenv("AI_INTEGRATIONS_OPENAI_BASE_URL")
+    assert credential_status() == {"configured": False, "source": "none", "status": "missing"}
 
 
 def test_model_credentials_require_tls_on_remote_provider(monkeypatch):

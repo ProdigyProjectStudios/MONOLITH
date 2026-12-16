@@ -5,6 +5,33 @@ import stat
 
 from .portable_investigation import InvestigationError
 
+OFFICIAL_BASE_URL = "https://api.openai.com/v1"
+# Replit AI Integrations injects a managed OpenAI credential and endpoint into the
+# server process. It is used only when no explicit OpenAI credential is configured,
+# and the managed key is only ever paired with the managed endpoint.
+REPLIT_KEY = "AI_INTEGRATIONS_OPENAI_API_KEY"
+REPLIT_BASE_URL = "AI_INTEGRATIONS_OPENAI_BASE_URL"
+
+
+def _explicit_credential():
+    return bool(
+        os.getenv("OPENAI_API_KEY_FILE") or os.getenv("OPENAI_API_KEY", "").strip()
+    )
+
+
+def replit_managed():
+    return (
+        not _explicit_credential()
+        and bool(os.getenv(REPLIT_KEY, "").strip())
+        and bool(os.getenv(REPLIT_BASE_URL, "").strip())
+    )
+
+
+def openai_base_url():
+    if replit_managed():
+        return os.getenv(REPLIT_BASE_URL, "").strip()
+    return os.getenv("OPENAI_BASE_URL") or OFFICIAL_BASE_URL
+
 
 def openai_secret():
     path = os.getenv("OPENAI_API_KEY_FILE")
@@ -25,6 +52,8 @@ def openai_secret():
             ) from None
     else:
         value = os.getenv("OPENAI_API_KEY", "").strip()
+        if not value and replit_managed():
+            value = os.getenv(REPLIT_KEY, "").strip()
         if not value:
             return None
     if not value or len(value) > 8192 or not all(33 <= ord(c) <= 126 for c in value):
@@ -38,6 +67,8 @@ def credential_status():
         if os.getenv("OPENAI_API_KEY_FILE")
         else "environment"
         if os.getenv("OPENAI_API_KEY")
+        else "replit"
+        if replit_managed()
         else "none"
     )
     try:

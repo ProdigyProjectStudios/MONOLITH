@@ -1,5 +1,6 @@
 """Populate a fresh local demo with fictional planning inputs only. No approvals."""
 
+import os
 from datetime import UTC, datetime, timedelta
 
 import httpx
@@ -41,13 +42,16 @@ fixtures = [
 ]
 
 
+ORIGIN = os.getenv("MONOLITH_SEED_ORIGIN", "http://127.0.0.1:3000").rstrip("/")
+
+
 def seed():
     with httpx.Client(
-        base_url="http://127.0.0.1:3000/api/team", trust_env=False, timeout=30
+        base_url=ORIGIN + "/api/team", trust_env=False, timeout=30
     ) as client:
 
         def snapshot():
-            return client.get("http://127.0.0.1:3000/api/team").raise_for_status().json()
+            return client.get(ORIGIN + "/api/team").raise_for_status().json()
 
         team = snapshot()
         if team["identity"]["role"] != "demo" or team["projects"]:

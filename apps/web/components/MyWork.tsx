@@ -63,14 +63,14 @@ export function MyWork({
     .slice(0, 5);
   return (
     <section className={css.surface} aria-label="My Work">
-      <div className={css.bar}>
+      <div className={css.bar + " " + css.workHead}>
         <div>
           <Kicker>
             {me.actor} · across {projects.length} projects
           </Kicker>
           <h2>My Work</h2>
         </div>
-        <label>
+        <label className={css.specialist}>
           Specialist workspace{" "}
           <select
             value={discipline?.name ?? ""}
@@ -85,7 +85,7 @@ export function MyWork({
           </select>
         </label>
       </div>
-      <p>
+      <p className={css.lede}>
         {writer ? "Claim a deliverable or start a ready draft. " : ""}
         {reviewer
           ? "Review saved versions to release the next handoff."
@@ -94,7 +94,7 @@ export function MyWork({
             : "Read-only access. Inspect the work and ask a contributor to make changes."}
       </p>
       {discipline && (
-        <div className={css.receipt}>
+        <div className={css.receipt + " " + css.practice}>
           <h3>{discipline.name}</h3>
           <p>
             {discipline.method} {discipline.standard}
@@ -129,7 +129,11 @@ export function MyWork({
       )}
       <div className={css.inbox}>
         {rows.map((w) => (
-          <button key={w.p.id + w.key} onClick={() => visit(w.target)}>
+          <button
+            key={w.p.id + w.key}
+            data-state={w.state}
+            onClick={() => visit(w.target)}
+          >
             <span>
               {w.title}
               <small>

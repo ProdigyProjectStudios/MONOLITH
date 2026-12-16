@@ -100,7 +100,7 @@ export function GuestWorkspace() {
           {error && <p role="alert">{error}</p>}
           {expires ? (
             <>
-              <p>
+              <p className={css.notice}>
                 Private demonstration · ends {when(expires)} · fictional
                 material only. Model calls and external actions are disabled.
               </p>
@@ -110,15 +110,16 @@ export function GuestWorkspace() {
             <p role="status">Verifying invitation…</p>
           ) : (
             !api.guestSession() && (
-              <section className={css.surface}>
+              <section className={css.surface + " " + css.entry}>
+                <span className={css.eyebrow}>Private demonstration</span>
                 <h1>Agency demonstration</h1>
-                <p>
+                <p className={css.lede}>
                   Enter the single-use code from your host. This workspace is
                   for fictional projects only. Keep this tab open to retain
                   access.
                 </p>
                 <form
-                  className={css.form}
+                  className={css.form + " " + css.entryForm}
                   onSubmit={async (e) => {
                     e.preventDefault();
                     const code = String(

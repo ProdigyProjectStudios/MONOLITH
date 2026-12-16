@@ -5,6 +5,7 @@ import { type Team, type Project, currency } from "../lib/team";
 import { type Visit, items, nextStep, ranked } from "../lib/teamWork";
 import { Kicker } from "./UI";
 import css from "./Executive.module.css";
+import { Basis } from "./Basis";
 
 function variance(team: Team, p: Project) {
   const plan = team.schedule.plans[p.id];
@@ -44,7 +45,10 @@ export function Priorities({ team, visit }: { team: Team; visit: Visit }) {
   const show = (view: "Schedule" | "Evidence" | "Commercial value") =>
     visit({ view, project: p.id });
   return (
-    <section className={css.surface} aria-label="Delivery decisions">
+    <section
+      className={css.surface + " " + css.decisionDesk}
+      aria-label="Delivery decisions"
+    >
       <div className={css.bar}>
         <div>
           <Kicker>
@@ -118,8 +122,12 @@ export function Priorities({ team, visit }: { team: Team; visit: Visit }) {
             <small className={css.activeOwner}>
               {p.owner} · due {p.deadline}
             </small>
-            <span className={css.forecast} data-risk={(value.profit ?? 0) < 0}>
-              {p.commercial.actual ? "Reconciled" : "Forecast"} ·{" "}
+            <span
+              className={css.forecast + " " + css.projection}
+              data-measured={!!p.commercial.actual}
+              data-risk={(value.profit ?? 0) < 0}
+            >
+              <Basis kind={p.commercial.actual ? "reconciled" : "forecast"} />
               {value.profit == null
                 ? "Fee missing"
                 : currency(Math.abs(value.profit)) +
@@ -196,7 +204,10 @@ export function ProjectProgress({
   const next = nextStep(team, p);
   const plan = team.schedule.plans[p.id];
   return (
-    <section aria-label="Project progress" className={css.guide}>
+    <section
+      aria-label="Project progress"
+      className={css.guide + " " + css.progress}
+    >
       <div className={css.bar}>
         <Kicker>
           {p.owner} · due {p.deadline} · {variance(team, p)}
@@ -205,7 +216,7 @@ export function ProjectProgress({
           {n} of {steps.length} approved
         </span>
       </div>
-      <h2>{p.name}</h2>
+      <h2 className={css.heroName}>{p.name}</h2>
       <div className={css.sequence} aria-label="Intake through launch">
         {steps.map((w) => (
           <button
@@ -219,16 +230,20 @@ export function ProjectProgress({
           </button>
         ))}
       </div>
-      <p>
-        {plan.delivered
-          ? "Release authorised. Download the signed-off package in Execution."
-          : next.status +
-            " · " +
-            next.title +
-            " · " +
-            (next.assignee || "Unassigned") +
-            " · forecast release " +
-            plan.eta}
+      <p className={css.nextLine}>
+        {plan.delivered ? (
+          "Release authorised. Download the signed-off package in Execution."
+        ) : (
+          <>
+            <span>
+              {next.status} · <strong>{next.title}</strong> ·{" "}
+              {next.assignee || "Unassigned"}
+            </span>
+            <span className={css.projection}>
+              <Basis kind="forecast" /> release {plan.eta}
+            </span>
+          </>
+        )}
       </p>
       <div className={css.buttons}>
         <button className="btn primary" onClick={() => visit(next.target)}>

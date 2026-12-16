@@ -34,6 +34,7 @@ import HandoffAtlas from "./HandoffAtlas";
 import SystemTopology from "./SystemTopology";
 import { Delivery, RunDesk, Trace } from "./AgencyRun";
 import { AgencyGuide } from "./AgencyGuide";
+import { Basis, BasisLegend } from "./Basis";
 import skin from "./Overview.module.css";
 import css from "./Executive.module.css";
 
@@ -63,10 +64,16 @@ export function Executive({
   const recent = trend.slice(6).reduce((a, b) => a + b, 0),
     prior = trend.slice(0, 6).reduce((a, b) => a + b, 0);
   return (
-    <div className={skin.fieldTheme + " " + css.page}>
-      <div className={css.bar}>
-        <Kicker>Review decisions, test scenarios and follow delivery</Kicker>
-        <div className={css.buttons}>
+    <div className={skin.fieldTheme + " " + css.page + " " + css.command}>
+      <header className={css.commandHead}>
+        <div>
+          <span className={css.eyebrow}>Command centre · {s.tenant}</span>
+          <p className={css.lede}>
+            Decide what moves next. Measured records are solid; forecasts and
+            simulations are dashed.
+          </p>
+        </div>
+        <nav className={css.buttons} aria-label="Delivery workspaces">
           <button
             className="btn primary"
             onClick={() => openAgency(true, { view: "My Work" })}
@@ -80,20 +87,23 @@ export function Executive({
             <BriefcaseBusiness size={15} /> Agency portfolio{" "}
             <ArrowRight size={15} />
           </button>
-        </div>
-      </div>
+        </nav>
+      </header>
       <ValueSummary open={(target) => openAgency(true, target)} />
-      <Kicker>
-        Operational evidence · {s.tenant} · {r.days} days
-      </Kicker>
-      <div>
+      <div className={css.sectionHead}>
+        <Kicker>
+          Operational evidence · {s.tenant} · {r.days} days
+        </Kicker>
+        <BasisLegend />
+      </div>
+      <div className={css.measuredStrip} data-basis="measured">
         <MetricStrip
           series={r.cases ? [trend, r.series[3]] : []}
           metrics={[
             {
               name: "Throughput",
               value: number(r.cases),
-              note: "Case endpoints · " + prior + " → " + recent,
+              note: "Measured · case endpoints " + prior + " → " + recent,
               color: "#75e3c2",
               icon: Activity,
             },
@@ -101,7 +111,7 @@ export function Executive({
               name: "Median cycle",
               value: r.cases ? number(r.cycle) : "—",
               unit: "h",
-              note: "First to last record",
+              note: "Measured · first to last record",
               color: "#87d2ea",
               icon: Clock3,
             },
@@ -109,7 +119,7 @@ export function Executive({
               name: "Studio completions",
               value: finished ? completed + "/" + finished : "—",
               note: finished
-                ? verified + " verified · saved runs"
+                ? "Measured · " + verified + " verified saved runs"
                 : "No finished runs",
               color: "#c8b5f4",
               icon: Gauge,
@@ -117,7 +127,7 @@ export function Executive({
             {
               name: "Recommended actions",
               value: String(actions.length),
-              note: r.auto + " automation candidates",
+              note: r.auto + " automation candidates · scored",
               color: "#f0b27e",
               icon: Layers3,
             },
@@ -125,10 +135,10 @@ export function Executive({
         />
       </div>
       <OperationsField s={s} actions={actions} open={open} inspect={inspect} />
-      <div>
-        <aside className={css.surface}>
-          <Kicker>Evidence boundaries</Kicker>
-          <h2>What changed</h2>
+      <section className={css.ledger} aria-label="Evidence boundaries">
+        <article data-basis="measured">
+          <Basis kind="measured" />
+          <h3>What changed</h3>
           <p>
             Case endpoints moved from {prior} to {recent} across equal halves of
             this window. The last event is a proxy for completion. Cycle time
@@ -151,6 +161,9 @@ export function Executive({
               Topology
             </button>
           </div>
+        </article>
+        <article data-basis="forecast">
+          <Basis kind="simulated">Projected</Basis>
           <h3>Projected impact</h3>
           <p>
             Simulate each intervention above.{" "}
@@ -174,10 +187,13 @@ export function Executive({
               Blueprint
             </button>
           </div>
+        </article>
+        <article data-basis="unknown">
+          <Basis kind="reconciled">Realised</Basis>
           <h3>Realised impact</h3>
           <p>Unknown. No linked post-rollout outcomes or payroll evidence.</p>
-        </aside>
-      </div>
+        </article>
+      </section>
     </div>
   );
 }
@@ -321,9 +337,10 @@ export function Agency({
             </div>
             <span
               aria-live="polite"
-              className={css.forecast}
+              className={css.forecast + " " + css.projection}
               data-risk={plan.late >= 0}
             >
+              <Basis kind="simulated" />
               Projected {plan.date} at {plan.finishTime} · {risk(plan.late)} ·{" "}
               {plan.elapsed} work h · {money(plan.cost)}
             </span>
@@ -382,7 +399,10 @@ export function Agency({
                     {team.late} of {runs.length} late · {money(team.exposure)}{" "}
                     portfolio exposure above individual budgets
                   </Kicker>
-                  <h2>Critical path</h2>
+                  <div className={css.bar}>
+                    <h2>Critical path</h2>
+                    <Basis kind="simulated" />
+                  </div>
                   <BlueprintSequence
                     nodes={plan.critical.map((id) => graph(p)[id].title)}
                   />

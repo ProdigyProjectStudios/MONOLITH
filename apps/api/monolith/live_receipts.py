@@ -12,7 +12,12 @@ from agents import AgentHooks, Model, ModelProvider, OpenAIProvider
 from openai import AsyncOpenAI, DefaultAsyncHttpxClient
 
 from .portable_investigation import InvestigationError
-from .runtime_config import openai_secret, require_model_calls
+from .runtime_config import (
+    openai_base_url,
+    openai_secret,
+    replit_managed,
+    require_model_calls,
+)
 
 
 class OwnedProvider(OpenAIProvider):
@@ -31,7 +36,8 @@ class OwnedProvider(OpenAIProvider):
 
 def connection():
     require_model_calls()
-    base = os.getenv("OPENAI_BASE_URL") or "https://api.openai.com/v1"
+    base = openai_base_url()
+    managed = replit_managed()
     parsed = urlsplit(base)
     if (
         not parsed.hostname
@@ -75,7 +81,8 @@ def connection():
         )
     )
     return provider, {
-        "provider": "openai" if official else "openai-compatible",
+        # Replit AI Integrations proxies the official OpenAI service.
+        "provider": "openai" if official or managed else "openai-compatible",
         "provider_endpoint": endpoint,
         "transport": "responses",
     }
