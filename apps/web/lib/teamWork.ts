@@ -114,13 +114,51 @@ export function practice(key: string) {
   return practices.find((x) => x.keys.includes(key));
 }
 export function specialistContext(team: Team, p: Project, key: string) {
-  const approved = team.steps[key][3].flatMap((step) => {
-    const node = p.nodes[step],
-      v = node.versions.at(-1);
-    return node.state === "approved" && v
-      ? [{ step, version: v.version, text: v.text, reviewer: v.reviewer }]
-      : [];
-  });
+  // Follow the saved input versions, not just the current graph. A designer
+  // needs the signed brand system behind positioning as well as positioning.
+  const approved = new Map<
+    string,
+    {
+      step: string;
+      version: number;
+      text: string;
+      reviewer?: string;
+    }
+  >();
+  function include(step: string, version?: number) {
+    const node = p.nodes[step];
+    const v = node?.versions.at(-1);
+    if (
+      !v ||
+      node.state !== "approved" ||
+      v.decision !== "approved" ||
+      (version !== undefined && version !== v.version) ||
+      approved.has(step)
+    )
+      return;
+    approved.set(step, {
+      step,
+      version: v.version,
+      text: v.text,
+      reviewer: v.reviewer,
+    });
+    for (const [k, n] of Object.entries(v.inputs)) include(k, n);
+  }
+  for (const step of team.steps[key][3]) include(step);
+  const materials: Record<string, string[]> = {
+    scope: ["brief", "transcript"],
+    brand: ["brand"],
+    seo: ["seo"],
+    position: ["brief", "transcript", "brand"],
+    creative: ["brand"],
+    copy: ["brief", "seo"],
+    map: ["brief"],
+    cost: ["brief"],
+  };
+  const sources = (materials[key] ?? []).map((kind) => ({
+    kind,
+    source: p.sources[kind]?.at(-1),
+  }));
   return {
     tenant: team.tenant,
     project: p.id,
@@ -128,7 +166,8 @@ export function specialistContext(team: Team, p: Project, key: string) {
     step: key,
     version: p.nodes[key].versions.length,
     practice: practice(key),
-    approved,
+    approved: [...approved.values()],
+    sources,
   };
 }
 
@@ -199,6 +238,21 @@ export function items(team: Team, p: Project) {
 }
 export function nextStep(team: Team, p: Project) {
   const rows = items(team, p);
+  const canApprove = team.identity.permissions.includes("decisions:approve");
+  const canWrite = team.identity.permissions.includes("sources:write");
+  // A read-only reviewer needs the review queue. Writers without approval
+  // rights can continue an independent task while a review is outstanding.
+  if (!canWrite && canApprove) {
+    const review = rows.find((w) => w.state === "review");
+    if (review) return review;
+  }
+  if (canWrite && !canApprove) {
+    const actionable = rows.filter((w) =>
+      ["ready", "failed", "qa", "expired", "rejected"].includes(w.state),
+    );
+    const mine = actionable.find((w) => w.assignee === team.identity.actor);
+    if (mine || actionable.length) return mine ?? actionable[0];
+  }
   return (
     rows.find((w) =>
       ["failed", "qa", "expired", "rejected", "review"].includes(w.state),

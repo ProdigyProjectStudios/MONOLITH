@@ -462,6 +462,7 @@ function Editor({ id, run, send, busy, model }: Props & { id: Id }) {
           <input
             type="text"
             aria-label="Rejection reason"
+            disabled={busy}
             placeholder="Reason for revision"
             value={feedback}
             onChange={(e) => comment(e.target.value)}

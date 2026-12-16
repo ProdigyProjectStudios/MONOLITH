@@ -192,8 +192,9 @@ export function ValueSummary({ open }: { open: Visit }) {
               " · " +
               hours(oldest.hours)
             : "No outstanding approvals."}{" "}
-          Waiting is elapsed time only. Savings require a baseline. Actuals
-          require reconciled time and a comparable completed job.
+          Waiting is elapsed time only. Savings require a baseline. Reconciled
+          savings require a completed comparison and a closed ledger. Labour and
+          delivery reductions overlap and should never be added together.
         </p>
       </details>
     </div>
@@ -263,6 +264,8 @@ export function CommercialView({
                 <th>Logged</th>
                 <th>Forecast saved</th>
                 <th>Actual saved</th>
+                <th>Forecast labour reduction</th>
+                <th>Actual labour reduction</th>
               </tr>
             </thead>
             <tbody>
@@ -275,6 +278,18 @@ export function CommercialView({
                   <td>{hours(r.logged)}</td>
                   <td>{hours(r.forecast_saved)}</td>
                   <td>{hours(r.actual_saved)}</td>
+                  <td>
+                    {currency(
+                      r.forecast_saved == null
+                        ? null
+                        : r.forecast_saved * r.rate,
+                    )}
+                  </td>
+                  <td>
+                    {currency(
+                      r.actual_saved == null ? null : r.actual_saved * r.rate,
+                    )}
+                  </td>
                 </tr>
               ))}
             </tbody>

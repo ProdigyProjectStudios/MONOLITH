@@ -18,7 +18,13 @@ function variance(team: Team, p: Project) {
 }
 export function Priorities({ team, visit }: { team: Team; visit: Visit }) {
   const projects = ranked(team);
-  const [picked, pick] = useState("");
+  const [picked, pick] = useState<string>(
+    () => history.state?.decisionProject ?? "",
+  );
+  function select(id: string) {
+    history.replaceState({ ...history.state, decisionProject: id }, "");
+    pick(id);
+  }
   const p = projects.find((x) => x.id === picked) ?? projects[0];
   const open = projects.filter((x) => !team.schedule.plans[x.id].delivered);
   const risk = open.filter((x) => team.schedule.plans[x.id].late > 0);
@@ -64,6 +70,18 @@ export function Priorities({ team, visit }: { team: Team; visit: Visit }) {
         </button>
       </div>
       <div className={css.decisions}>
+        <select
+          className={css.projectMenu}
+          aria-label="Projects by deadline risk"
+          value={p.id}
+          onChange={(e) => select(e.target.value)}
+        >
+          {projects.map((x) => (
+            <option key={x.id} value={x.id}>
+              {variance(team, x)} · {x.name}
+            </option>
+          ))}
+        </select>
         <div
           className={css.rank}
           role="group"
@@ -74,7 +92,7 @@ export function Priorities({ team, visit }: { team: Team; visit: Visit }) {
               type="button"
               key={x.id}
               aria-pressed={x === p}
-              onClick={() => pick(x.id)}
+              onClick={() => select(x.id)}
             >
               <span>
                 {x.name}
@@ -96,12 +114,17 @@ export function Priorities({ team, visit }: { team: Team; visit: Visit }) {
         </div>
         <div className={css.reason} aria-live="polite">
           <div className={css.bar}>
-            <h3>{p.name}</h3>
+            <h3 className={css.activeName}>{p.name}</h3>
+            <small className={css.activeOwner}>
+              {p.owner} · due {p.deadline}
+            </small>
             <span className={css.forecast} data-risk={(value.profit ?? 0) < 0}>
               {p.commercial.actual ? "Reconciled" : "Forecast"} ·{" "}
               {value.profit == null
                 ? "Fee missing"
-                : currency(value.profit) + " profit"}
+                : currency(Math.abs(value.profit)) +
+                  (value.profit < 0 ? " loss" : " profit")}
+              {value.margin != null && " · " + value.margin + "% margin"}
             </span>
           </div>
           <p>
@@ -113,8 +136,11 @@ export function Priorities({ team, visit }: { team: Team; visit: Visit }) {
                 plan.hours +
                 " h remaining and " +
                 team.capacity.review_days +
-                " weekdays per review."}{" "}
-            {currency(value.cost)} delivery cost.{" "}
+                (team.capacity.review_days === 1
+                  ? " weekday per review."
+                  : " weekdays per review.")}{" "}
+            {currency(value.cost)}{" "}
+            {p.commercial.actual ? "reconciled" : "forecast"} delivery cost.{" "}
             {before ? "Build waits for " + before.name + " to release." : ""}
           </p>
           {wait && (
@@ -125,14 +151,15 @@ export function Priorities({ team, visit }: { team: Team; visit: Visit }) {
               }
             >
               <Clock3 size={14} /> {team.steps[wait.step][0]} waiting{" "}
-              {Number(wait.hours.toFixed(1))} h for approval
+              {wait.hours < 0.1 ? "<0.1" : Number(wait.hours.toFixed(1))} h for
+              approval
             </button>
           )}
           {pressure && (
             <button className={css.inline} onClick={() => show("Schedule")}>
               {pressure.owner} has overlapping demand ·{" "}
               {team.steps[pressure.step][0]} needs {pressure.capacity_wait}{" "}
-              extra weekdays
+              extra {pressure.capacity_wait === 1 ? "weekday" : "weekdays"}
             </button>
           )}
           <div className={css.buttons}>
@@ -240,17 +267,34 @@ export function ProjectProgress({
               draft and release checklist. Every decision is manual. Nothing is
               sent or published.
             </p>
-            <button
-              className="btn"
-              onClick={() =>
-                visit({
-                  view: "My Work",
-                  specialty: "Brand strategy & positioning",
-                })
-              }
-            >
-              Find strategy work
-            </button>
+            <div className={css.buttons}>
+              <button
+                className="btn"
+                onClick={() =>
+                  visit({
+                    view: "My Work",
+                    project: p.id,
+                    specialty: "Brand strategy & positioning",
+                    queue: "All",
+                  })
+                }
+              >
+                Find strategy work
+              </button>
+              <button
+                className="btn"
+                onClick={() =>
+                  visit({ view: "Commercial value", project: p.id })
+                }
+              >
+                Check estimated savings
+              </button>
+              <button className="btn" onClick={() => visit(next.target)}>
+                {plan.delivered
+                  ? "Inspect approved release"
+                  : "Continue with " + next.title}
+              </button>
+            </div>
           </div>
         </details>
       )}

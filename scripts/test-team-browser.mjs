@@ -7,7 +7,7 @@ const browser = await chromium.launch({
   args: ["--disable-gpu", "--disable-webgl", "--disable-dev-shm-usage"],
 });
 const errors = [];
-const id = "Elm Studio " + Date.now();
+
 async function session(token, width) {
   const page = await browser.newPage({
     viewport: { width, height: 900 },
@@ -38,8 +38,9 @@ const check = async (page, step) => {
   assert.deepEqual(errors, []);
   console.log(step, widths);
 };
-try {
-  const page = await session("local-test-operations", 1440);
+async function release(width) {
+  const id = "Elm Studio " + Date.now();
+  const page = await session("local-test-operations", width);
   const click = (name) =>
     page.getByRole("button", { name, exact: true }).first().click();
   await click("Intake");
@@ -49,13 +50,11 @@ try {
   await page
     .getByLabel("Pages in order", { exact: false })
     .fill("Home, Contact");
-  await page
-    .locator("input[type=file]")
-    .setInputFiles({
-      name: "brief.txt",
-      mimeType: "text/plain",
-      buffer: Buffer.from("A website to help local residents book advice."),
-    });
+  await page.locator("input[type=file]").setInputFiles({
+    name: "brief.txt",
+    mimeType: "text/plain",
+    buffer: Buffer.from("A website to help local residents book advice."),
+  });
   await click("Create project");
   await page.getByRole("heading", { name: id, exact: true }).waitFor();
   await check(page, "portfolio");
@@ -107,10 +106,13 @@ try {
   await click("← Workspace metrics");
   await page.getByText("Delivery economics", { exact: true }).waitFor();
   await check(page, "executive value");
+  await page.close();
+  if (width !== 1440) return;
   const other = await session("local-test-analysis", 390);
   await other.getByLabel("Team project").selectOption({ label: id });
   for (const name of [
     "Portfolio",
+    "My Work",
     "Execution",
     "Schedule",
     "Evidence",
@@ -139,6 +141,10 @@ try {
     .click();
   await other.getByRole("button", { name: "90-second walkthrough" }).waitFor();
   await check(other, "sandbox");
+  await other.close();
+}
+try {
+  for (const width of [1440, 768, 390]) await release(width);
 } catch (e) {
   for (const ctx of browser.contexts())
     for (const p of ctx.pages())

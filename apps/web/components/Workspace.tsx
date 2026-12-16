@@ -19,6 +19,7 @@ import { AnimatePresence, MotionPanel, WorkspaceStage } from "./WorkspaceMotion"
 import { useCallback, useEffect, useRef, useState } from "react";
 import * as api from "../lib/client";
 import { type Page, pages, type Rec, type State } from "../lib/types";
+import { confirmTeamExit } from "./teamEdits";
 import { TeamWorkspace } from "./TeamWorkspace";
 import { writeTarget, type Target } from "../lib/teamWork";
 import { Executive, Agency } from "./Executive";
@@ -237,6 +238,7 @@ export default function Workspace() {
   }, [notice]);
   const showMap = (mode: MapMode) => {
     const url = new URL(location.href);
+    writeTarget(url);
     url.hash = "business-map";
     url.searchParams.delete("studio");
     if (mode === "atlas") url.searchParams.delete("map");
@@ -245,6 +247,7 @@ export default function Workspace() {
     setMapMode(mode);
   };
   const navigate = (p: Page, mode: MapMode = mapMode) => {
+    if (p !== page && !confirmTeamExit()) return;
     setTourId("");
     setPage(p);
     if (p === "Business map") showMap(mode);
@@ -310,6 +313,7 @@ export default function Workspace() {
   },[]);
   const switchAgency = (team:boolean, target?:Target) => {
     const url = new URL(location.href);
+    if (!team && !confirmTeamExit()) return;
     writeTarget(url,target);
     if(team) url.searchParams.set("agency","team");
     else url.searchParams.delete("agency");

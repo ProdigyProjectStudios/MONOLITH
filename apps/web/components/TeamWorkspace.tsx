@@ -1,10 +1,12 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { confirmTeamExit, markTeamEdit, useTeamHistory } from "./teamEdits";
 import { MyWork } from "./MyWork";
 import { ProjectProgress } from "./TeamPriorities";
 import {
   ranked as rankProjects,
   readTarget,
+  views,
   writeTarget,
   type Target,
   type Visit,
@@ -88,7 +90,7 @@ function Portfolio({
       <ProjectProgress team={team} p={p} visit={go} />
       <Field
         label="Team capacity"
-        title={p.name}
+        title="Remaining work by department"
         systems={systems}
         links={[...links.values()]}
         selected={picked}
@@ -106,7 +108,7 @@ function Portfolio({
                 <Route size={16} /> Shared portfolio
               </div>
               <h2>Delivery priorities</h2>
-              <p>By release date against deadline</p>
+              <p>Open projects first, by days past deadline</p>
             </header>
             <div className={atlas.list + " " + css.priorities}>
               {ranked.map((item, i) => (
@@ -119,8 +121,11 @@ function Portfolio({
                     {i + 1} · {item.name}
                   </span>
                   <b>
-                    {plans[item.id].late > 0 ? "+" : ""}
-                    {plans[item.id].late}d
+                    {plans[item.id].delivered
+                      ? "Authorised"
+                      : (plans[item.id].late > 0 ? "+" : "") +
+                        plans[item.id].late +
+                        "d"}
                   </b>
                 </button>
               ))}
@@ -130,7 +135,7 @@ function Portfolio({
                 {p.owner} · requested {p.deadline}
               </p>
               <button className="btn" onClick={() => visit("Commercial value")}>
-                Commercial value
+                Review commercial value
               </button>
               <button
                 className="btn primary"
@@ -209,6 +214,7 @@ function Schedule({
             <thead>
               <tr>
                 <th>Remaining step</th>
+                <th>Assigned to</th>
                 <th>Capacity pool</th>
                 <th>Extra weekdays</th>
                 <th>Active</th>
@@ -229,6 +235,7 @@ function Schedule({
                       {team.steps[t.step][0]} →
                     </button>
                   </td>
+                  <td>{p.nodes[t.step].assignee || "Unassigned"}</td>
                   <td>{t.owner}</td>
                   <td>{t.capacity_wait}</td>
                   <td>{t.hours} h</td>
@@ -240,6 +247,8 @@ function Schedule({
           </table>
         </div>
         <p>
+          {capacity.review_days}{" "}
+          {capacity.review_days === 1 ? "weekday" : "weekdays"} per review.{" "}
           Weekdays from today in UTC. Earlier deadlines and their prerequisites
           take priority. Extra weekdays show the effect of other bookings on
           each task, excluding review time. An assigned contributor is reserved
@@ -253,6 +262,10 @@ function Schedule({
       <section className={css.surface}>
         <Kicker>All projects · shared hours</Kicker>
         <h2>Team workload</h2>
+        <p>
+          Contributors available for matching ·{" "}
+          {team.writers.join(", ") || "None"}
+        </p>
         {Object.entries(team.schedule.loads).map(([name, value]) => (
           <div className={css.receipt} key={name}>
             {name} · {value} h planned · {capacity.people[name]} h/day
@@ -272,12 +285,18 @@ function Schedule({
               });
             }}
           >
+            <datalist id="contributors">
+              {team.writers.map((name) => (
+                <option key={name} value={name} />
+              ))}
+            </datalist>
             {pool.map(([name, value], i) => (
               <div className={css.fields} key={i}>
                 <label>
                   Team member
                   <input
                     type="text"
+                    list="contributors"
                     required
                     value={name}
                     onChange={(e) =>
@@ -310,7 +329,10 @@ function Schedule({
                   type="button"
                   className="btn"
                   disabled={pool.length === 1}
-                  onClick={() => setPool(pool.filter((v, j) => j !== i))}
+                  onClick={(event) => {
+                    markTeamEdit(event);
+                    setPool(pool.filter((v, j) => j !== i));
+                  }}
                 >
                   Remove
                 </button>
@@ -319,7 +341,10 @@ function Schedule({
             <button
               type="button"
               className="btn"
-              onClick={() => setPool([...pool, ["", 6]])}
+              onClick={(event) => {
+                markTeamEdit(event);
+                setPool([...pool, ["", 6]]);
+              }}
             >
               Add person
             </button>
@@ -345,10 +370,7 @@ function Schedule({
             </button>
           </form>
         ) : (
-          <p>
-            {capacity.review_days} weekdays per review. Administrators manage
-            capacity.
-          </p>
+          <p>Administrators manage capacity.</p>
         )}
       </section>
     </div>
@@ -429,22 +451,22 @@ export function TeamWorkspace({
   const [target, setTarget] = useState<Target>(readTarget);
   const { project: selected, view: tab } = target;
   const [success, notify] = useState("");
-  useEffect(() => {
-    const sync = () => {
-      setTarget(readTarget());
-      setError("");
-      notify("");
-    };
-    window.addEventListener("popstate", sync);
-    return () => window.removeEventListener("popstate", sync);
-  }, []);
-  const go: Visit = (to) => {
+  const [reset, setReset] = useState(0);
+  useTeamHistory(() => {
+    setTarget(readTarget());
+    setError("");
+    notify("");
+  });
+  const navigate = (to: Target) => {
     const url = new URL(location.href);
     writeTarget(url, to);
     if (url.href !== location.href) history.pushState(history.state, "", url);
     setTarget(to);
     setError("");
     notify("");
+  };
+  const go: Visit = (to) => {
+    if (confirmTeamExit()) navigate(to);
   };
   const visit = (view: View) => go({ view, project: p?.id });
   const select = (project: string) =>
@@ -477,6 +499,7 @@ export function TeamWorkspace({
         }
         setTeam(data);
         setChanged(false);
+        return data;
       } catch (e) {
         if (id === seq.current) setError(String(e));
       }
@@ -506,28 +529,59 @@ export function TeamWorkspace({
     setError("");
     notify("");
     setBusy(true);
+    const from = location.href;
     seq.current++;
     try {
       const result = await postTeam(path, data);
-      if (path === "projects") {
-        go({ view: "Portfolio", project: result.id });
+      const updated = await refresh();
+      if (from !== location.href) return true;
+      if (!updated) {
+        setChanged(true);
+        notify(
+          "Saved on the server. Refresh team before making another change.",
+        );
+        return true;
       }
-      await refresh();
       const action = path.split("/").at(-1)!;
+      const fields = data instanceof FormData ? {} : data;
+      if (path === "projects") {
+        navigate({ view: "Portfolio", project: result.id });
+      } else if (
+        target.step &&
+        (fields.decision === "approve" ||
+          (action === "run" && !fields.step && !fields.retry))
+      ) {
+        navigate({ view: "Execution", project: p?.id });
+      }
+      const plan = p && updated.schedule.plans[p.id];
+      const saved = updated.projects.find((x) => x.id === p?.id);
+      const failures =
+        action === "run" && saved
+          ? result.steps.filter((key: string) =>
+              ["failed", "blocked"].includes(saved.nodes[key].state),
+            )
+          : [];
+      const timing =
+        plan && !plan.delivered ? " Forecast release " + plan.eta + "." : "";
       const messages: Record<string, string> = {
         projects:
           "Project created. Check the intake and start the first draft.",
-        assign: "Assignment saved. The resource plan has been recalculated.",
-        edit: "New version saved for review. Dependent work has been recalculated.",
+        assign: "Assignment saved. Resource plan updated." + timing,
+        edit: "New version saved for review. Dependent work updated." + timing,
         sources: "Source version saved. Check the updated schedule.",
         review:
-          data instanceof FormData
-            ? "Decision saved."
-            : data.decision === "reject"
-              ? "Feedback saved. Revise or retry the rejected draft."
-              : "Approval saved. The next open step is shown below.",
-        capacity: "Team schedule recalculated.",
-        run: "Run finished. Check the result before approving.",
+          fields.decision === "reject"
+            ? "Feedback saved. Revise or retry the rejected draft."
+            : plan?.delivered
+              ? "Release authorised. Download the approved ZIP below."
+              : "Approval saved. The next open step is shown below." + timing,
+        capacity: "Team schedule recalculated." + timing,
+        budget: "Estimate saved. Review the updated figures." + timing,
+        run: failures.length
+          ? "Run finished. " +
+            failures.map((key: string) => updated.steps[key][0]).join(", ") +
+            " failed. Check the findings before retrying."
+          : "Run finished. Check the result before approving.",
       };
       notify(messages[action] ?? "Saved to the team workspace.");
       return true;
@@ -569,19 +623,41 @@ export function TeamWorkspace({
         }
       : undefined;
   const view = !p && tab !== "Connections" ? "Intake" : tab;
+  const tabs = views.filter((name) => {
+    if (name === "Intake") return canWrite;
+    if (name === "Connections") return !!p || team?.identity.role === "admin";
+    return !!p;
+  });
   const destination = useRef<HTMLDivElement>(null);
+  const feedback = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
-    if (!p || !target.view) return;
+    if (error || success)
+      feedback.current?.scrollIntoView({ block: "nearest" });
+  }, [error, success]);
+  useEffect(() => {
+    if (!p && !missing) return;
     const id = requestAnimationFrame(() => {
-      if (view === "Execution" || view === "My Work") {
+      if (view === "Execution" || view === "My Work" || missing) {
         destination.current?.focus({ preventScroll: true });
         destination.current?.scrollIntoView({ block: "start" });
       }
     });
     return () => cancelAnimationFrame(id);
-  }, [p?.id, target.view, target.step]);
+  }, [p?.id, target.view, target.step, missing]);
   return (
-    <div className={skin.fieldTheme + " " + css.page}>
+    <div
+      className={skin.fieldTheme + " " + css.page}
+      onChangeCapture={team ? markTeamEdit : undefined}
+      onResetCapture={(e) =>
+        (e.target as HTMLFormElement).removeAttribute("data-team-edited")
+      }
+      onSubmitCapture={(e) => {
+        if (!confirmTeamExit(e.target as HTMLFormElement)) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
+      }}
+    >
       <div className={css.bar}>
         <div className={css.buttons}>
           <button className="btn" onClick={executive}>
@@ -616,9 +692,14 @@ export function TeamWorkspace({
           <button
             className="btn"
             disabled={busy}
-            onClick={() => {
+            onClick={async () => {
+              if (!confirmTeamExit()) return;
               setError("");
-              void refresh();
+              notify("");
+              if (await refresh()) {
+                setReset((v) => v + 1);
+                notify("Team workspace refreshed.");
+              }
             }}
           >
             Refresh team
@@ -661,7 +742,7 @@ export function TeamWorkspace({
         <p role="status">Loading team projects and decisions…</p>
       )}
       {error && (
-        <p role="alert" className={css.guide}>
+        <p ref={feedback} role="alert" className={css.guide}>
           {error} Review your inputs or refresh the team to load the latest
           version.
         </p>
@@ -681,28 +762,11 @@ export function TeamWorkspace({
       {team && (
         <>
           <div className={css.tabs} role="group" aria-label="Team views">
-            {[
-              ...(p
-                ? [
-                    "Portfolio",
-                    "My Work",
-                    "Schedule",
-                    "Execution",
-                    "Commercial value",
-                    "Evidence",
-                    "History",
-                  ]
-                : []),
-              ...(canWrite ? ["Intake"] : []),
-              ...(p || team.identity.role === "admin" ? ["Connections"] : []),
-            ].map((name) => (
+            {tabs.map((name) => (
               <button
                 key={name}
                 aria-pressed={name === view}
-                onClick={() => {
-                  visit(name as View);
-                  setError("");
-                }}
+                onClick={() => visit(name)}
               >
                 {name}
               </button>
@@ -710,7 +774,7 @@ export function TeamWorkspace({
           </div>
           <div className={css.destination} tabIndex={-1} ref={destination}>
             {success && (
-              <p role="status" className={css.guide}>
+              <p ref={feedback} role="status" className={css.guide}>
                 {success}
               </p>
             )}
@@ -726,7 +790,7 @@ export function TeamWorkspace({
                 </button>
               </div>
             ) : (
-              <WorkspaceStage motionKey={view + selected}>
+              <WorkspaceStage key={reset} motionKey={view + selected}>
                 {view === "Intake" &&
                   (canWrite ? (
                     <section className={css.surface}>

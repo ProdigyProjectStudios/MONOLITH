@@ -101,6 +101,7 @@ try {
         await click("Approve version");
         await click("Retry step");
         await click("Approve version");
+        await page.getByRole("button", { name: /Sitemap.*approved/ }).waitFor();
         await page.reload();
         await click("Execution");
         const draft = page.getByLabel("Output draft");
@@ -115,6 +116,11 @@ try {
           .click();
         await click("Approve cost");
         await click("Approve version");
+        // The previous draft also has a rejection field until its approval
+        // commits. Only enter feedback once the intended version is active.
+        await page
+          .getByRole("heading", { name: /Development brief v1 · draft/i })
+          .waitFor();
         await page
           .getByLabel("Rejection reason")
           .fill("Include keyboard checks");

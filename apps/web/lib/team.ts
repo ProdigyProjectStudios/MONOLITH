@@ -18,6 +18,8 @@ type Draft = {
   text: string;
   actor: string;
   provider: string;
+  qa?: { failures: string[]; checks: string[] } | null;
+  sha256?: string;
   decision?: string;
   note?: string;
   reviewer?: string;

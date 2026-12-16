@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import * as api from "../lib/client";
 import { type Desk, type Connections, when } from "../lib/team";
 import { affected, nextStep, work, type Visit } from "../lib/teamWork";
+import { confirmTeamExit } from "./teamEdits";
 import { WorkContext } from "./WorkContext";
 import { Kicker } from "./UI";
 import css from "./Executive.module.css";
@@ -10,8 +11,6 @@ import css from "./Executive.module.css";
 export function Execution(desk: Desk & { step?: string; visit: Visit }) {
   const { team, p, send, canWrite, canReview, busy, download, step, visit } =
     desk;
-  const pick = (key: string) =>
-    visit({ project: p.id, view: "Execution", step: key || undefined });
   const list = Object.keys(team.steps);
   const ready = list.filter(
     (k) => p.nodes[k].ready && p.nodes[k].state === "pending",
@@ -22,21 +21,22 @@ export function Execution(desk: Desk & { step?: string; visit: Visit }) {
   const node = p.nodes[key],
     v = node.versions.at(-1),
     [title, dept] = team.steps[key];
-  const [dirty, setDirty] = useState(false);
-  useEffect(() => setDirty(false), [key, v?.version]);
-  useEffect(() => {
-    if (!dirty) return;
-    const stop = (e: BeforeUnloadEvent) => {
-      e.preventDefault();
-      e.returnValue = true;
-    };
-    window.addEventListener("beforeunload", stop);
-    return () => window.removeEventListener("beforeunload", stop);
-  }, [dirty]);
-  const safeVisit: Visit = (target) => {
-    if (!dirty || window.confirm("Discard your unsaved draft edits?"))
-      visit(target);
+  const [draft, setDraft] = useState<string>();
+  useEffect(() => setDraft(undefined), [key, v?.version]);
+  const dirty = draft !== undefined && draft !== v?.text;
+  const lines = (draft ?? v?.text ?? "").trim().split(/\r?\n/);
+  const pageDraft = key === "seo" || key === "copy";
+  const issue = (line: string) => {
+    if (!line?.trim()) return "Missing text";
+    if (key === "seo") {
+      const [title, ...description] = line.split("|");
+      if (!title.trim() || !description.join("|").trim())
+        return "Use title | description";
+    }
+    return "";
   };
+  const invalid =
+    pageDraft && (lines.length !== p.pages.length || lines.some(issue));
   const editable =
     [
       "scope",
@@ -59,15 +59,11 @@ export function Execution(desk: Desk & { step?: string; visit: Visit }) {
       )
     )
       return;
-    if (
-      (await send("run", {
-        provider,
-        ...(single ? (retry ? { retry: key } : { step: key }) : {}),
-      })) &&
-      !single &&
-      step
-    )
-      pick("");
+    if (!confirmTeamExit()) return;
+    await send("run", {
+      provider,
+      ...(single ? (retry ? { retry: key } : { step: key }) : {}),
+    });
   }
   return (
     <div className={css.page}>
@@ -97,7 +93,7 @@ export function Execution(desk: Desk & { step?: string; visit: Visit }) {
               ) && (
                 <button
                   className="btn"
-                  disabled={busy}
+                  disabled={busy || dirty}
                   onClick={() => run("agent")}
                 >
                   Use configured model
@@ -123,18 +119,21 @@ export function Execution(desk: Desk & { step?: string; visit: Visit }) {
         </div>
         <p>
           {busy
-            ? "Saving work or running agents…"
+            ? "Updating the project…"
             : ready.length
-              ? "Ready together · " +
-                ready.map((k) => team.steps[k][0]).join(" / ")
+              ? "Ready · " +
+                ready.map((k) => team.steps[k][0]).join(" / ") +
+                "."
               : p.nodes.launch.state === "approved"
                 ? "Release authorised. Nothing was deployed."
-                : "Review the current versions to unlock dependent work."}{" "}
-          Local drafts use deterministic templates.{" "}
+                : item.state === "qa" || item.state === "failed"
+                  ? "Resolve the failed check below to continue."
+                  : "Review saved versions to unlock the next work."}{" "}
+          Local drafts use templates.{" "}
           {team.ai
             ? "Configured model use is optional."
             : "Model drafts require an enabled provider and administrator access."}{" "}
-          Every gate requires a human decision.
+          Each approval is manual.
         </p>
       </section>
       <div className={css.desk + " " + css.production}>
@@ -146,7 +145,7 @@ export function Execution(desk: Desk & { step?: string; visit: Visit }) {
           </Kicker>
           <button
             className={css.inline}
-            onClick={() => safeVisit({ view: "My Work", project: p.id })}
+            onClick={() => visit({ view: "My Work", project: p.id })}
           >
             ← My Work
           </button>
@@ -155,7 +154,7 @@ export function Execution(desk: Desk & { step?: string; visit: Visit }) {
               <button
                 key={k}
                 aria-pressed={key === k}
-                onClick={() => safeVisit(work(team, p, k).target)}
+                onClick={() => visit(work(team, p, k).target)}
               >
                 {team.steps[k][0]}
                 <small>{work(team, p, k).status}</small>
@@ -168,10 +167,11 @@ export function Execution(desk: Desk & { step?: string; visit: Visit }) {
           key={key + ":" + v?.version + node.state}
         >
           <Kicker>
-            {dept} · {item.status} · {node.attempts} attempts
+            {dept} · {item.status} · {node.attempts}{" "}
+            {node.attempts === 1 ? "attempt" : "attempts"}
           </Kicker>
           <h2>{title}</h2>
-          <WorkContext w={item} desk={desk} visit={safeVisit} />
+          <WorkContext w={item} desk={desk} visit={visit} />
           {canWrite && item.state === "ready" && (
             <button
               className="btn primary"
@@ -197,6 +197,7 @@ export function Execution(desk: Desk & { step?: string; visit: Visit }) {
                 {editable && canWrite ? (
                   <form
                     className={css.form}
+                    onReset={() => setDraft(undefined)}
                     onSubmit={(e) => {
                       e.preventDefault();
                       void send("edit", {
@@ -205,7 +206,7 @@ export function Execution(desk: Desk & { step?: string; visit: Visit }) {
                       });
                     }}
                   >
-                    {(key === "seo" || key === "copy") && (
+                    {pageDraft && (
                       <p>
                         One{" "}
                         {key === "seo" ? "title | description" : "line of copy"}{" "}
@@ -218,12 +219,36 @@ export function Execution(desk: Desk & { step?: string; visit: Visit }) {
                         name="draft"
                         required
                         maxLength={16000}
-                        onChange={(e) =>
-                          setDirty(e.currentTarget.value !== v.text)
-                        }
+                        onChange={(e) => setDraft(e.currentTarget.value)}
+                        aria-invalid={invalid}
+                        readOnly={busy}
                         defaultValue={v.text}
                       />
                     </label>
+                    {pageDraft && (
+                      <details open={invalid || undefined}>
+                        <summary>
+                          {invalid ? "Check formatting" : "Page breakdown"} ·{" "}
+                          {lines.length} lines for {p.pages.length} pages
+                        </summary>
+                        {p.pages.map((page, i) => (
+                          <p key={page}>
+                            <strong>
+                              {i + 1}. {page}
+                            </strong>{" "}
+                            ·{" "}
+                            {issue(lines[i]) ||
+                              (key === "seo"
+                                ? lines[i].split("|")[0].trim()
+                                : lines[i].trim().split(/\s+/).length +
+                                  " words")}
+                          </p>
+                        ))}
+                        {lines.length > p.pages.length && (
+                          <p>Remove extra lines after the final page.</p>
+                        )}
+                      </details>
+                    )}
                     <small>
                       Saving opens a new review.{" "}
                       {reopens.length
@@ -232,15 +257,14 @@ export function Execution(desk: Desk & { step?: string; visit: Visit }) {
                       Save or undo edits before approval.
                     </small>
                     {dirty && (
-                      <button
-                        className="btn"
-                        type="reset"
-                        onClick={() => setDirty(false)}
-                      >
+                      <button className="btn" type="reset">
                         Undo edits
                       </button>
                     )}
-                    <button className="btn" disabled={busy || !dirty}>
+                    <button
+                      className="btn"
+                      disabled={busy || !dirty || invalid}
+                    >
                       Save new version
                     </button>
                   </form>
@@ -255,22 +279,19 @@ export function Execution(desk: Desk & { step?: string; visit: Visit }) {
                 {canReview && node.state === "review" && (
                   <form
                     className={css.form}
-                    onSubmit={async (e) => {
+                    onSubmit={(e) => {
                       e.preventDefault();
                       const f = new FormData(e.currentTarget);
                       const decision = (
                         e.nativeEvent as SubmitEvent
                       ).submitter?.getAttribute("value");
-                      if (
-                        await send("review", {
-                          step: key,
-                          version: v.version,
-                          decision,
-                          note: f.get("note"),
-                          checks: f.getAll("check"),
-                        })
-                      )
-                        if (step && decision === "approve") pick("");
+                      void send("review", {
+                        step: key,
+                        version: v.version,
+                        decision,
+                        note: f.get("note"),
+                        checks: f.getAll("check"),
+                      });
                     }}
                   >
                     <label>
@@ -341,6 +362,7 @@ export function Execution(desk: Desk & { step?: string; visit: Visit }) {
               after 150 seconds.
             </p>
           )}
+          {node.versions.length > 0 && <h3>Version &amp; review history</h3>}
           {[...node.versions].reverse().map((d) => (
             <details key={d.version} className={css.receipt}>
               <summary>
@@ -488,6 +510,7 @@ export function Actions({ team, p, send, canReview, canWrite, busy }: Desk) {
       </p>
       {canWrite && team.identity.role !== "demo" && (
         <form
+          key={p.revision}
           className={css.form}
           onSubmit={(e) => {
             e.preventDefault();
