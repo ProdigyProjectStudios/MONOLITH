@@ -1,5 +1,9 @@
 # Implementation progress
 
+## Agency navigation
+
+The project and active view controls now sit together beneath WorkspaceNav on desktop and phone. The delivery review checks arrow navigation, End, Escape and focus return. The first run exposed delayed focus on route changes. TeamWorkspace now sets focus at layout time. The large server-demo warning has been removed. Server enforcement is unchanged. The production build, typecheck and four-role journey through QA recovery and signed ZIP passed. The preview session regression passed before the focus timing fix. The delivery review now chooses Reviews explicitly because a demo actor may have personal assignments.
+
 ## Wrap-up · application code 89e1106
 
 Production build, TypeScript, 235 API tests and 13 Node checks passed. The latest export passed delivery review with WebGL and 2D, 2D team fields and agency rehearsal, four-role release with QA recovery, expert and guest flows, session recovery across eleven routes, and the Studio desktop and mobile regression in compatibility mode. The initial Studio run was interrupted during an export change and rerun on the final export. The new instrumented handoff review reached 320 px with distinct labels. [Synthetic captures](docs/agency-usability/delivery/README.md).

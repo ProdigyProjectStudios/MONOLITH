@@ -1,0 +1,253 @@
+.bar {
+  --top: 56px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  position: sticky;
+  top: var(--top);
+  z-index: 24;
+  scroll-margin-top: var(--top);
+  padding: 10px 0;
+  background: #061311f7;
+  box-shadow:
+    0 1px #b4f7dc22,
+    0 8px 18px -14px #000b;
+}
+.bar::before {
+  content: "";
+  position: absolute;
+  inset: 0 -12px;
+  background: inherit;
+  z-index: -1;
+  border-radius: 0 0 12px 12px;
+}
+.bar.guest {
+  --top: 0px;
+}
+.bar button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 38px;
+  border-radius: 9px;
+  font-size: 13px;
+  color: #b9cfc9;
+  padding: 7px 10px;
+}
+.bar button:hover,
+.bar button:focus-visible {
+  background: #ffffff0b;
+  color: #effff9;
+}
+.bar svg {
+  flex: none;
+}
+.root {
+  position: relative;
+  min-width: 0;
+}
+.bar .trigger {
+  max-width: 100%;
+  background: #14312b;
+  border: 1px solid #477267;
+  color: #d9fff0;
+  font-weight: 550;
+  padding: 9px 13px;
+}
+.trigger svg:first-child,
+.menu svg {
+  color: #8eebc8;
+}
+.trigger[aria-expanded="true"] svg:last-child {
+  transform: rotate(180deg);
+}
+.bar .trigger:hover,
+.bar .trigger[aria-expanded="true"] {
+  background: #1b4037;
+  border-color: #76cfb4;
+}
+.bar .project {
+  font:
+    500 14px "DM Sans Variable",
+    sans-serif;
+  width: auto;
+  max-width: min(28vw, 360px);
+  min-width: 0;
+  background: #ffffff04
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 14 14'%3E%3Cpath d='M3 5l4 4 4-4' fill='none' stroke='%239de9cc' stroke-width='1.5'/%3E%3C/svg%3E")
+    no-repeat right 9px center;
+  border-color: #b6ecd824;
+  color: #e4f6ef;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.bar .project:hover {
+  background-color: #ffffff08;
+}
+.bar .project option {
+  background: #10231f;
+  color: #e4f6ef;
+}
+.divider {
+  height: 20px;
+  width: 1px;
+  background: #a4ecda30;
+}
+.tools {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 6px;
+}
+.tools .actor {
+  font: 11px var(--mono);
+  color: #9cb7ae;
+  max-width: 16vw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  margin-right: 8px;
+}
+.menu {
+  position: absolute;
+  top: calc(100% + 10px);
+  left: 0;
+  width: min(680px, calc(100vw - 96px));
+  max-height: calc(100dvh - var(--top) - 74px);
+  overflow: auto;
+  background: linear-gradient(145deg, #102723, #091714 68%);
+  border: 1px solid #3c6358;
+  border-radius: 16px;
+  box-shadow:
+    0 24px 70px #000a,
+    inset 0 1px #c7ffed12;
+  padding: 12px;
+}
+.heading {
+  padding: 8px 12px 14px;
+  font: 11px var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.13em;
+  color: #9ebfb6;
+}
+.links {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+}
+.links button {
+  justify-content: start;
+  padding: 13px 10px;
+  text-align: left;
+  gap: 12px;
+  line-height: 1.3;
+  font-size: 14px;
+  color: #e8f6f1;
+}
+.links button[aria-pressed="true"] {
+  background: #90e8c813;
+  box-shadow: inset 0 0 0 1px #8cebc552;
+}
+.links button small {
+  display: block;
+  font-size: 11px;
+  color: #a6bcb5;
+  margin-top: 3px;
+}
+.links button svg:nth-child(3) {
+  margin-left: auto;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .menu {
+    animation: appear 0.18s ease-out;
+  }
+  @keyframes appear {
+    from {
+      opacity: 0;
+      transform: translateY(-5px);
+    }
+  }
+}
+@media (max-width: 980px) {
+  .tools span {
+    display: none;
+  }
+  .bar .project {
+    max-width: 34vw;
+  }
+}
+@media (max-width: 760px) {
+  .links {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .bar {
+    gap: 6px;
+  }
+  .tools {
+    gap: 0;
+  }
+  .bar .project {
+    flex: 1;
+    max-width: 100%;
+    padding-inline-start: 4px;
+  }
+  .root {
+    flex-shrink: 0;
+  }
+}
+@media (max-width: 600px) {
+  .bar {
+    flex-wrap: wrap;
+    padding: 6px 0;
+    gap: 4px;
+  }
+  .divider {
+    display: none;
+  }
+  .bar .trigger {
+    padding: 8px;
+    gap: 6px;
+  }
+  .bar .project {
+    order: 3;
+    flex: 1 0 100%;
+    height: 34px;
+    padding-block: 4px;
+  }
+  .tools button {
+    width: 36px;
+    padding: 3px;
+  }
+  .menu {
+    width: calc(100vw - 46px);
+    padding: 7px;
+  }
+  .links button {
+    padding: 10px 7px;
+    font-size: 13px;
+    gap: 7px;
+  }
+  .links button small,
+  .links button svg:nth-child(3) {
+    display: none;
+  }
+}
+@media (max-width: 520px) {
+  .bar {
+    --top: 52px;
+  }
+}
+@media (max-width: 360px) {
+  .bar .trigger {
+    font-size: 12px;
+  }
+  .bar .trigger svg:first-child {
+    display: none;
+  }
+  .tools button {
+    width: 33px;
+  }
+}

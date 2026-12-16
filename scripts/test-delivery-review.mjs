@@ -1,3 +1,4 @@
+import { chooseView, checkTeamMenu } from "./team-menu.mjs";
 /** Read-only, synthetic, seeded MONOLITH_TEAM_DEMO server on loopback. */
 import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
@@ -43,8 +44,7 @@ try {
   });
   const button = (name, root = page) =>
     root.getByRole("button", { name, exact: typeof name === "string" });
-  const tab = async (name) =>
-    button(name, page.getByRole("group", { name: "Team views" })).click();
+  const tab = (name) => chooseView(page, name);
   const snap = async (label) => {
     await page.evaluate(async () => {
       await document.fonts.ready;
@@ -98,6 +98,7 @@ try {
       await map.evaluate((c) => !c.getContext("webgl2").isContextLost()),
     );
   } else await page.locator("[data-topology-field]").waitFor();
+  await checkTeamMenu(page);
   await snap("specialist");
   await page.getByLabel("Inspect a handoff").selectOption("position");
   await button(/Blocked · View/).press("Enter");
@@ -105,6 +106,7 @@ try {
     .getByRole("heading", { name: "Positioning", exact: true })
     .waitFor();
   await tab("My Work");
+  await button(/^Reviews ·/).click();
   await button(/^Discovery brief Birch/).waitFor();
   await snap("reviews");
   await tab("Commercial value");
@@ -176,6 +178,7 @@ try {
           );
         }
     }
+    await checkTeamMenu(page);
     await snap("handoffs");
   }
 } finally {

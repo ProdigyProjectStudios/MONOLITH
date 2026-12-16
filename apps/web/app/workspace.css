@@ -659,3 +659,13 @@ html { scrollbar-gutter: stable; }
 .page-content :is(.lit-card, .panel):focus-within {
   outline-color: color-mix(in srgb, var(--edge-light) 61%, transparent);
 }
+
+/* The team toolbar carries the route and project directly under WorkspaceNav. */
+.shell .content:has(> .team-heading) { padding-top: 0; }
+.team-heading {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}

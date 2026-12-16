@@ -325,106 +325,15 @@
   }
 }
 .workspace {
-  scroll-margin-top: 72px;
-  display: grid;
-  grid-template-columns: 186px minmax(0, 1fr);
-  align-items: start;
-  gap: 20px;
   min-width: 0;
 }
-.workspace .rail {
-  display: grid;
-  position: sticky;
-  top: 76px;
-  scroll-margin-top: 76px;
-  gap: 4px;
-  max-height: calc(100dvh - 90px);
-  overflow: auto;
-  scrollbar-width: thin;
-  scrollbar-color: #33564c transparent;
-  padding: 9px;
-  grid-template-columns: minmax(0, 1fr);
+.workspace :is(button, input, textarea, select, summary, [tabindex]) {
+  scroll-margin-top: 135px;
 }
-.railHead {
-  position: relative;
-  isolation: isolate;
-  display: grid;
-  gap: 5px;
-  justify-items: start;
-  padding: 0 8px 14px;
-  margin: 0 0 4px;
-  border-bottom: 1px solid #92f7c923;
-}
-.railHead strong {
-  font-size: 23px;
-  letter-spacing: -0.04em;
-  font-weight: 510;
-}
-.railHead small {
-  font: 11px var(--mono);
-  overflow-wrap: anywhere;
-}
-.railHead .membrane {
-  width: calc(100% + 16px);
-  height: 118px;
-  margin: 0 -8px -29px;
-  pointer-events: none;
-}
-.railHead > span {
-  position: absolute;
-  right: 0;
-  top: 4px;
-}
-.rail .switchProject {
-  height: 36px;
-  min-width: 0;
-  width: 100%;
-  color: #c4f7e8;
-  padding: 4px 7px;
-  background: #0c211f;
-  border-color: #65e2bc35;
-  text-overflow: ellipsis;
-  font-size: 13px;
-  margin-bottom: 4px;
-}
-.rail button {
-  white-space: normal;
-  min-height: 42px;
-  height: auto;
-  position: relative;
-  text-align: left;
-  padding: 10px 8px;
-  gap: 10px;
-}
-.rail button > span {
-  position: relative;
-}
-.activeRail {
-  position: absolute;
-  left: -1px;
-  top: 24%;
-  height: 52%;
-  width: 2px;
-  background: #aaffdb;
-  box-shadow: 0 0 13px 1px #67efc4;
-  border-radius: 4px;
-}
-.rail button[data-active] span:first-of-type {
-  filter: drop-shadow(0 0 6px #71eeaa);
-}
-.rail button[data-break] {
-  margin-top: 18px;
-}
-.rail button[data-break]::before {
-  content: "";
-  position: absolute;
-  left: 8px;
-  right: 8px;
-  top: -12px;
-  border-top: 1px solid #92f7c923;
-}
-.rail button:focus-visible {
-  outline-offset: -3px;
+@media (max-width: 600px) {
+  .workspace :is(button, input, textarea, select, summary, [tabindex]) {
+    scroll-margin-top: 170px;
+  }
 }
 .filters button:hover {
   background: #ffffff0b;
@@ -493,46 +402,7 @@
   background: linear-gradient(90deg, #1d4238, #102b25);
   padding-block: 20px;
 }
-@media (max-height: 760px) {
-  .railHead .membrane {
-    height: 73px;
-    margin-bottom: -22px;
-  }
-  .rail button {
-    min-height: 36px;
-    padding-block: 7px;
-  }
-}
-@media (max-width: 1200px) {
-  .workspace {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 12px;
-  }
-  .workspace .rail {
-    position: static;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    max-height: none;
-  }
-  .rail button[data-break] {
-    margin: 0;
-  }
-  .rail button[data-break]::before,
-  .rail .switchProject,
-  .railHead {
-    display: none;
-  }
-}
 @media (max-width: 780px) {
-  .workspace .rail {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    padding: 6px;
-  }
-  .rail button {
-    font-size: 12px;
-    padding: 5px;
-    min-height: 44px;
-    gap: 5px;
-  }
   .filters {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -543,13 +413,6 @@
   }
 }
 @media (max-width: 480px) {
-  .rail button {
-    flex-direction: column;
-    justify-content: center;
-    text-align: center;
-    line-height: 1.15;
-    font-size: 11px;
-  }
   .work.work {
     padding: 14px;
     gap: 12px;

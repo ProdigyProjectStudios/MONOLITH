@@ -1,5 +1,11 @@
 # Executive Intelligence and Agency Operations
 
+## Team workspace navigation after df76cb2
+
+The agency sidebar and persistent temporary-server message have been removed at the owner's request. Open the current view button under the global header to switch views. The adjacent selector changes the active project. Access remains role-filtered. The compact Demo identity is informational. Guest expiry and demo restrictions remain in force. See TeamMenu.tsx, TeamMenu.module.css, TeamWorkspace.tsx and scripts/team-menu.mjs. The captures in docs/agency-usability/delivery predate this change.
+
+Work in focused increments on feature/executive-agency-v96. Keep Executive's layered project view and existing agency panels. The requested direction also includes evidence-led executive briefings, clearer commercial comparisons and specialist experiences for branding and copywriting. Distinguish an interactive concept preview from a saved or approved deliverable. Use only synthetic records and local drafts for validation. No deployment, live model calls or changes to main.
+
 ## Saved handoff · application code 89e1106
 
 Start from the latest remote tip of feature/executive-agency-v96. [Director walkthrough and seven running-app captures](docs/agency-usability/delivery/README.md). Executive and Agency changes are in place. The stakeholder asked to wrap up and conserve usage. No merge or deployment. Follow the demo and validation commands below. A new machine needs its own disposable demo and preview URL. The old temporary URL requires its owner's ChatGPT session.

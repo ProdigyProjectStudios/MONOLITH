@@ -1,3 +1,4 @@
+import { chooseView } from "./team-menu.mjs";
 /** Read-only verification against the seeded disposable team demo. */
 import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
@@ -109,7 +110,7 @@ try {
   await button("Open Search strategy").press("Enter");
   await page.getByRole("heading", { name: "Search strategy" }).waitFor();
   await button(/Open Sitemap/).waitFor();
-  await button("Portfolio").click();
+  await chooseView(page, "Portfolio");
   await page.getByText("Guide me through Birch & Reed Law").click();
   await button("Find strategy work").press("Enter");
   await page.getByRole("heading", { name: "My Work" }).waitFor();

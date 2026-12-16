@@ -1,3 +1,4 @@
+import { chooseView, teamTrigger } from "./team-menu.mjs";
 /** Loopback only. Run against the disposable named test server in HANDOVER.md. */
 import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
@@ -14,8 +15,7 @@ if (out) await mkdir(out, { recursive: true });
 const errors = [];
 const button = (page, name) => page.getByRole("button", { name, exact: true });
 const click = (page, name) => button(page, name).click();
-const tab = (page, name) =>
-  click(page.getByRole("group", { name: "Team views" }), name);
+const tab = chooseView;
 const expand = (page) =>
   page
     .locator("summary")
@@ -162,10 +162,7 @@ try {
   await click(ops, "Revoke " + label);
   await ops.getByText(label + " · revoked").waitFor();
   await page.getByText(/Demo access ended/).waitFor();
-  assert.equal(
-    await page.getByRole("group", { name: "Team views" }).count(),
-    0,
-  );
+  assert.equal(await teamTrigger(page).count(), 0);
   await page.getByLabel("Invitation code").fill(code);
   await click(page, "Enter demonstration");
   await page.getByText(/Invitation invalid/).waitFor();

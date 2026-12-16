@@ -1,3 +1,4 @@
+import { chooseView, teamTrigger } from "./team-menu.mjs";
 /** Run against scripts/preview-team.py on port 3000 with MONOLITH_TEAM_DEMO=1.
  * A local gateway requires an HttpOnly session for HTML, assets AND data.
  * Exercise Chromium's actual credential handling, including a lost session.
@@ -102,9 +103,11 @@ try {
   await page.reload();
   await page.locator(".page-foot").waitFor();
   await page.goto(origin + "/?agency=team#agency-operations");
-  await page.getByRole("button", { name: "Intake", exact: true }).waitFor();
+  await teamTrigger(page).waitFor();
+  await chooseView(page, "Intake");
   await page.reload();
-  await page.getByRole("button", { name: "Intake", exact: true }).waitFor();
+  await teamTrigger(page).waitFor();
+  await chooseView(page, "Intake");
   for (const path of [
     "/api/workspace",
     "/api/records",
@@ -120,7 +123,8 @@ try {
   assert.equal(await page.getByLabel("Workspace access token").count(), 0);
   expired = false;
   await page.getByRole("button", { name: "Retry", exact: true }).click();
-  await page.getByRole("button", { name: "Intake", exact: true }).waitFor();
+  await teamTrigger(page).waitFor();
+  await chooseView(page, "Intake");
   assert.deepEqual(missing, []);
   assert.deepEqual(errors, []);
   console.log(

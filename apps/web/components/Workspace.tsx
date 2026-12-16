@@ -360,7 +360,7 @@ function FullWorkspace() {
         />
         <WorkspaceSwitcher page={page} navigate={navigate} />
         <div className="content">
-          <div className="screenhead" data-route-ready={routeReady || undefined} style={routeReady ? undefined : { visibility: "hidden" }}>
+          <div className={agency && shared ? "team-heading" : "screenhead"} data-route-ready={routeReady || undefined} style={routeReady ? undefined : { visibility: "hidden" }}>
             <div>
               <div className="crumb-row">
                 <nav className="crumb" aria-label="Breadcrumb">

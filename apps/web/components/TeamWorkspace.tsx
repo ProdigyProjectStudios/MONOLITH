@@ -1,5 +1,11 @@
 "use client";
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { confirmTeamExit, markTeamEdit, useTeamHistory } from "./teamEdits";
 import { DeliveryTimeline } from "./DeliveryTimeline";
 import { AuditTrail, Evidence, Intake } from "./ProjectRecords";
@@ -16,33 +22,16 @@ import {
   type View,
 } from "../lib/teamWork";
 import {
-  Route,
-  LayoutGrid,
-  Inbox,
   CalendarRange,
-  Layers3,
-  ChartNoAxesCombined,
-  Files,
-  History,
-  FilePlus2,
-  Cable,
+  Route,
+  ArrowLeft,
+  BriefcaseBusiness,
+  RefreshCw,
 } from "lucide-react";
-import nav from "./WorkspaceNav.module.css";
-import OpportunitiesCardCanvas from "./OpportunitiesCardCanvas";
+import { TeamMenu } from "./TeamMenu";
+import menu from "./TeamMenu.module.css";
 import { FieldTitle, FocusStream } from "./Overview";
-import { motion, useReducedMotion } from "motion/react";
 import ds from "./Delivery.module.css";
-const viewIcons = {
-  Portfolio: LayoutGrid,
-  "My Work": Inbox,
-  Schedule: CalendarRange,
-  Execution: Layers3,
-  "Commercial value": ChartNoAxesCombined,
-  Evidence: Files,
-  History,
-  Intake: FilePlus2,
-  Connections: Cable,
-};
 import * as api from "../lib/client";
 import {
   type Team,
@@ -54,7 +43,7 @@ import {
 } from "../lib/team";
 import { Kicker } from "./UI";
 import { Basis } from "./Basis";
-import { WorkspaceStage, useRevealPressed } from "./WorkspaceMotion";
+import { WorkspaceStage } from "./WorkspaceMotion";
 import { Field } from "./ExecutiveField";
 import { CommercialView } from "./TeamCommercial";
 import { Execution, Actions, Accounts } from "./TeamExecution";
@@ -630,29 +619,22 @@ export function TeamWorkspace({
     return !!p;
   });
   const destination = useRef<HTMLDivElement>(null);
-  const reduce = useReducedMotion();
-  const tabGroup = useRef<HTMLDivElement>(null);
   const workspace = useRef<HTMLDivElement>(null);
-  useRevealPressed(tabGroup, view + tabs.length);
   const feedback = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
     if (error || success)
       feedback.current?.scrollIntoView({ block: "nearest" });
   }, [error, success]);
-  useEffect(() => {
+  // Move focus at commit so a later frame cannot steal a user's first keystroke.
+  useLayoutEffect(() => {
     if (!p && !missing) return;
-    const id = requestAnimationFrame(() => {
-      if (destination.current) {
-        destination.current?.focus({ preventScroll: true });
-        workspace.current?.scrollIntoView({
-          block: "start",
-        });
-      }
-    });
-    return () => cancelAnimationFrame(id);
+    destination.current?.focus({ preventScroll: true });
+    workspace.current?.scrollIntoView({ block: "start" });
   }, [p?.id, target.view, target.step, missing]);
   return (
     <div
+      ref={workspace}
+      style={{ scrollMarginTop: api.guestMode ? 0 : 56 }}
       className={skin.fieldTheme + " " + css.page}
       onChangeCapture={team ? markTeamEdit : undefined}
       onResetCapture={(e) =>
@@ -665,26 +647,18 @@ export function TeamWorkspace({
         }
       }}
     >
-      <div className={css.bar + " " + css.context}>
-        <div className={css.buttons}>
-          {executive && (
-            <button className="btn" onClick={executive}>
-              ← Workspace metrics
-            </button>
-          )}
-          {sandbox && (
-            <button className="btn" onClick={sandbox}>
-              Fictional portfolio
-            </button>
-          )}
-          {p && team && (
+      <div className={menu.bar + (api.guestMode ? " " + menu.guest : "")}>
+        {team && tabs.length > 0 && (
+          <TeamMenu views={tabs} view={view} visit={visit} />
+        )}
+        {p && team && (
+          <>
+            <span className={menu.divider} />
             <select
               aria-label="Team project"
-              className="btn"
+              className={menu.project}
               value={p.id}
-              onChange={(e) => {
-                select(e.target.value);
-              }}
+              onChange={(e) => select(e.target.value)}
             >
               {team.projects.map((x) => (
                 <option key={x.id} value={x.id}>
@@ -692,31 +666,55 @@ export function TeamWorkspace({
                 </option>
               ))}
             </select>
+          </>
+        )}
+        <div className={menu.tools}>
+          {team && (
+            <span className={menu.actor}>
+              {team.identity.role === "demo"
+                ? "Demo"
+                : team.identity.actor + " · " + team.identity.role}
+            </span>
+          )}
+          {executive && (
+            <button
+              aria-label="← Workspace metrics"
+              title="Executive intelligence"
+              onClick={executive}
+            >
+              <ArrowLeft size={16} />
+              <span>Executive</span>
+            </button>
+          )}
+          {sandbox && (
+            <button
+              aria-label="Fictional portfolio"
+              title="Fictional portfolio"
+              onClick={sandbox}
+            >
+              <BriefcaseBusiness size={16} />
+              <span>Fictional portfolio</span>
+            </button>
+          )}
+          {api.server && (
+            <button
+              aria-label="Refresh team"
+              title="Refresh team"
+              disabled={busy}
+              onClick={async () => {
+                if (!confirmTeamExit()) return;
+                setError("");
+                notify("");
+                if (await refresh()) {
+                  setReset((v) => v + 1);
+                  notify("Team workspace refreshed.");
+                }
+              }}
+            >
+              <RefreshCw size={16} />
+            </button>
           )}
         </div>
-        {team && (
-          <span className={css.identity}>
-            <i aria-hidden="true" />
-            {team.identity.actor} · {team.identity.role}
-          </span>
-        )}
-        {api.server && (
-          <button
-            className="btn"
-            disabled={busy}
-            onClick={async () => {
-              if (!confirmTeamExit()) return;
-              setError("");
-              notify("");
-              if (await refresh()) {
-                setReset((v) => v + 1);
-                notify("Team workspace refreshed.");
-              }
-            }}
-          >
-            Refresh team
-          </button>
-        )}
       </div>
       {!api.server && (
         <section className={css.surface}>
@@ -768,79 +766,9 @@ export function TeamWorkspace({
       {team?.identity.role === "guest" && view === "Portfolio" && p && (
         <Priorities team={team} visit={go} />
       )}
-      {team?.identity.role === "demo" && (
-        <p className={css.notice}>
-          Temporary server demo · use fictional material only. External
-          connections and model calls are disabled.
-        </p>
-      )}
       {team && (
         <>
-          <div ref={workspace} className={ds.workspace}>
-            <div
-              ref={tabGroup}
-              className={skin.glass + " " + ds.rail}
-              role="group"
-              aria-label="Team views"
-            >
-              <div className={ds.railHead} aria-hidden="true">
-                <OpportunitiesCardCanvas className={ds.membrane} />
-                <span className={skin.count}>
-                  <i />
-                  {team.projects.length}{" "}
-                  {team.projects.length === 1 ? "project" : "projects"}
-                </span>
-                <strong>Agency</strong>
-                <small>{team.identity.actor}</small>
-              </div>
-              {p && view !== "Intake" && view !== "My Work" && (
-                <select
-                  aria-label="Switch active project"
-                  className={ds.switchProject}
-                  value={p.id}
-                  onChange={(e) => select(e.target.value)}
-                >
-                  {team.projects.map((project) => (
-                    <option key={project.id} value={project.id}>
-                      {project.name}
-                    </option>
-                  ))}
-                </select>
-              )}
-              {tabs.map((name) => {
-                const Icon = viewIcons[name];
-                return (
-                  <button
-                    key={name}
-                    className={nav.link}
-                    data-break={
-                      name === "Schedule" || name === "Intake"
-                        ? true
-                        : undefined
-                    }
-                    aria-pressed={name === view}
-                    data-active={name === view || undefined}
-                    onClick={() => visit(name)}
-                  >
-                    {name === view && (
-                      <motion.i
-                        className={ds.activeRail}
-                        layoutId={reduce ? undefined : "team-route"}
-                        transition={{
-                          type: "spring",
-                          stiffness: 420,
-                          damping: 36,
-                        }}
-                      />
-                    )}
-                    <span className={nav.destinationIcon}>
-                      <Icon size={17} strokeWidth={1.6} aria-hidden="true" />
-                    </span>
-                    <span>{name}</span>
-                  </button>
-                );
-              })}
-            </div>
+          <div className={ds.workspace}>
             <div className={css.destination} tabIndex={-1} ref={destination}>
               {success && (
                 <p ref={feedback} role="status" className={css.guide}>

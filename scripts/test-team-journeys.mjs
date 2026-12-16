@@ -1,3 +1,4 @@
+import { chooseView, teamTrigger, teamViews } from "./team-menu.mjs";
 /** Synthetic identities and disposable loopback database only. See HANDOVER.md. */
 import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
@@ -53,8 +54,7 @@ const button = (page, name) =>
 const heading = (page, name) =>
   page.getByRole("heading", { name, exact: true }).waitFor();
 const click = (page, name) => button(page, name).click();
-const tab = (page, name) =>
-  button(page.getByRole("group", { name: "Team views" }), name).click();
+const tab = chooseView;
 const notice = (page, text) =>
   page.getByRole("status").filter({ hasText: text }).waitFor();
 const draft = (page) => page.getByLabel("Editable draft");
@@ -414,6 +414,12 @@ try {
     await button(viewer, /^(Intake|Approve |Assign to me|Prepare )/).count(),
     0,
   );
+  await teamTrigger(viewer).click();
+  assert.equal(
+    await teamViews(viewer).getByRole("button", { name: "Intake" }).count(),
+    0,
+  );
+  await viewer.keyboard.press("Escape");
   await check(viewer, "viewer-release");
   for (const [field, value] of [
     ["project", "unavailable"],

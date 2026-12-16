@@ -1,3 +1,4 @@
+import { chooseView, teamTrigger } from "./team-menu.mjs";
 import assert from "node:assert/strict";
 import { chromium } from "playwright-core";
 
@@ -26,7 +27,7 @@ async function session(token, width) {
   await page
     .getByRole("button", { name: "Team workspace", exact: true })
     .click();
-  await page.getByRole("button", { name: "Intake", exact: true }).waitFor();
+  await teamTrigger(page).waitFor();
   return page;
 }
 const check = async (page, step) => {
@@ -43,7 +44,7 @@ async function release(width) {
   const page = await session("local-test-operations", width);
   const click = (name) =>
     page.getByRole("button", { name, exact: true }).first().click();
-  await click("Intake");
+  await chooseView(page, "Intake");
   await page.getByLabel("Project or client").fill(id);
   await page.getByLabel("Project owner").fill("Morgan");
   await page.getByLabel("Requested deadline").fill("2030-07-12");
@@ -58,16 +59,16 @@ async function release(width) {
   await click("Create project");
   await page.getByRole("heading", { name: id, exact: true }).waitFor();
   await check(page, "portfolio");
-  await click("Schedule");
+  await chooseView(page, "Schedule");
   await page.getByText("Team workload", { exact: true }).waitFor();
   await check(page, "schedule");
-  await click("Commercial value");
+  await chooseView(page, "Commercial value");
   await page.getByLabel("Agreed fee £").fill("5000");
   await page.getByLabel("Design baseline h").fill("20");
   await click("Save estimate");
   await page.getByText("20 h", { exact: true }).first().waitFor();
   await check(page, "commercial value");
-  await click("Execution");
+  await chooseView(page, "Execution");
   await click("Run ready steps (2)");
   await click("Approve Discovery brief v1");
   await click("Approve Brand system v1");
@@ -100,7 +101,7 @@ async function release(width) {
   await click("Download release ZIP");
   assert.match((await download).suggestedFilename(), /website-r\d+.zip/);
   console.log("Release reached");
-  await click("Connections");
+  await chooseView(page, "Connections");
   await page.getByRole("button", { name: "Connect gmail" }).waitFor();
   await check(page, "connectors");
   await click("← Workspace metrics");
@@ -121,7 +122,7 @@ async function release(width) {
     "Intake",
     "Connections",
   ]) {
-    await other.getByRole("button", { name, exact: true }).first().click();
+    await chooseView(other, name);
     await other.waitForTimeout(100);
     await check(other, name);
     if (name === "Execution") {
