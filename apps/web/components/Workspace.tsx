@@ -496,7 +496,7 @@ export default function Workspace() {
                   <button>Connect</button>
                 </form>
               )}
-              {!s && api.server && (
+              {!s && api.server && !api.productionRuntime && (
                 <button onClick={api.useBrowserRuntime}>
                   Use browser workspace
                 </button>

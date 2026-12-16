@@ -16,6 +16,12 @@ MONOLITH_TEAM_DEMO=1 DATABASE_URL=sqlite:///./team-demo.db apps/api/.venv/bin/py
 
 In a second terminal, optionally run `apps/api/.venv/bin/python scripts/seed-team-demo.py` on an empty local demo. It creates three fictional projects and two initial drafts. No sign-offs or actual savings are seeded. The preview serves the static export with the same runtime flag as the existing production gateway. Open the root with the fragment `#executive-intelligence`. Use `?agency=team#agency-operations` for direct access. This helper is for temporary testing. Keep demo databases separate from authenticated data.
 
+### Checking a private preview
+
+With the demo running, run `node scripts/test-preview-session.mjs` from the repository root. This Chromium regression puts the existing app behind a local gateway that requires an HttpOnly session cookie for HTML, static assets and API reads. It covers every workspace, the Northstar replay catalog, team mode, reloads and recovery after a simulated gateway 401. A direct request to port 3000 alone cannot test this constraint. The real hosted link also requires the owner's active preview session.
+
+Keep Fetch credentials set to `same-origin` for the workspace client. The host can authenticate the preview session while MONOLITH still checks its own named bearer separately. Cross-origin API requests must never inherit these cookies. Static archives must never receive the workspace bearer. If updating a running preview, reopen the link to fetch the latest client bundle.
+
 ### Named users
 
 Disable MONOLITH_TEAM_DEMO, set MONOLITH_ENV=production, set MONOLITH_SEED_DEMO=0 for an empty organisation, configure DATABASE_URL for a durable store and inject TENANT_IDENTITIES as JSON. Each tenant key maps distinct actor names to objects with a unique random token and a role. Never commit actual credentials. Use the existing workspace login. The bearer is kept for the tab session. The team API rejects legacy shared tokens.

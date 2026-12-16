@@ -45,7 +45,7 @@ function serve(index, body, visited = []) {
 const noRequests = [];
 await assert.rejects(
   loadLiveArchive("another-workspace", signal, serve(empty, null, noRequests)),
-  /belongs to the Northstar demo/,
+  /belongs to the Northstar workspace/,
 );
 assert.equal(noRequests.length, 0);
 const checked = [];

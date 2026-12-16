@@ -503,7 +503,12 @@ export async function loadLiveArchive(
   );
   const options: RequestInit = {
     method: "GET",
-    credentials: "omit",
+    // The hosted gateway protects static replays too. Do not add a workspace bearer.
+    credentials:
+      typeof document !== "undefined" &&
+      document.documentElement.dataset.runtime === "production"
+        ? "same-origin"
+        : "omit",
     redirect: "error",
     mode: "same-origin",
     cache: "no-store",

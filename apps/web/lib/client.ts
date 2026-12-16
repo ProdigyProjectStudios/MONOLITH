@@ -55,7 +55,7 @@ export async function attachRuntime(raw: string) {
   const base = destination.href.replace(/\/$/, "");
   const health = await fetch(base + "/api/health", {
     signal: AbortSignal.timeout(8000),
-    credentials: "omit",
+    credentials: "same-origin",
     redirect: "error",
   });
   if (!health.ok || (await health.json()).status !== "ok")
@@ -80,17 +80,22 @@ export async function response(path: string, opts: RequestInit = {}) {
   const res = await fetch(server + "/api/" + path, {
     ...opts,
     redirect: "error",
-    credentials: path.startsWith("team/connections/") && path.endsWith("/start") ? "same-origin" : "omit",
+    // Authenticated preview gateways require their session on every same-origin
+    // request. Never send browser cookies to a separately attached API origin.
+    credentials: "same-origin",
     headers: {
       ...(token ? { Authorization: "Bearer " + token } : {}),
       ...opts.headers,
     },
   });
   if (!res.ok) {
-    const msg = await res.json().catch(() => ({}));
+    const msg = await res.json().catch(() => null);
+    if (res.status === 401 && typeof msg?.detail !== "string") {
+      throw new ApiError(401, "The host could not verify your session. Reopen this page to sign in again.");
+    }
     throw new ApiError(
       res.status,
-      typeof msg.detail === "string"
+      typeof msg?.detail === "string"
         ? msg.detail
         : "Request failed (" + res.status + ")",
     );

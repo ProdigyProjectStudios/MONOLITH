@@ -1,5 +1,11 @@
 # Implementation progress
 
+## Private preview session fix
+
+- Reproduced the reported cross-workspace 401 using an HttpOnly cookie gate. The original HTML request carried the session cookie. The first workspace data request omitted it. Every route waited on the same failed bootstrap.
+- Same-origin workspace requests now retain the host session. Browser cookies remain excluded from separate API origins. Hosted replay requests preserve the gateway session without receiving a workspace bearer. An HTML gateway 401 now has a session-specific message, and the inactive browser-mode switch is hidden in hosted mode.
+- The production build, TypeScript, all nine agency groups and the archive reader test passed. The new Chromium gateway regression passed all 11 routes at 765 × 780, replay catalog access, the separate team view, reloads and expiry recovery. The named-user desktop and mobile workflow also passed through release and reload. The hosted gateway requires the owner's session, so browser verification used a local authenticated proxy over the running preview.
+
 ## Shared workspace extension from ab00b4b
 
 - Extended the same Executive intelligence and Agency operations destinations with team mode. Preserved the original browser portfolio, walkthrough, Northstar and other routes. Rechecked the AgentOps run engine and Integrations OS graph before implementing server-side approval, claim, batch and retry semantics.
