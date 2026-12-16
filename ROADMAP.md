@@ -6,7 +6,7 @@ The [phase brief](docs/agency-usability/BRIEF.md) and [walkthroughs](docs/agency
 
 ## Engineering ownership
 
-[Replit](docs/agency-usability/REPLIT.md) connects the existing provider and refines the v9.6 visuals. Codex retains the product workflows and the Expert Intelligence layer. The [expert and demo workflows](docs/agency-usability/EXPERT.md) now support server-side context retrieval, shared project discussions, versioned citations, human-approved guidance, downstream re-review and specialist-defined checks. Guests receive a fresh fictional tenant with a 24-hour deadline and revocable access. Model calls require separate operator configuration and explicit consent.
+Replit is stopped. Codex owns the Executive and Agency interface, product workflows and Expert Intelligence layer. The [Replit notes](docs/agency-usability/REPLIT.md) document the earlier handoff. The [expert and demo workflows](docs/agency-usability/EXPERT.md) now support server-side context retrieval, shared project discussions, versioned citations, human-approved guidance, downstream re-review and specialist-defined checks. Guests receive a fresh fictional tenant with a 24-hour deadline and revocable access. Model calls require separate operator configuration and explicit consent.
 
 ## Next phase · observed pilot and operational validation
 

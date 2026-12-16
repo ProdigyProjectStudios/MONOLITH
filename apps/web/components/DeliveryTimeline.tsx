@@ -1,3 +1,5 @@
+import { useState } from "react";
+import { GanttChart, Table2 } from "lucide-react";
 import type { Team, Project } from "../lib/team";
 import type { Visit } from "../lib/teamWork";
 import css from "./Delivery.module.css";
@@ -20,6 +22,7 @@ export function DeliveryTimeline({
   p: Project;
   go: Visit;
 }) {
+  const [wide, setWide] = useState(false);
   const { tasks } = team.schedule.plans[p.id];
   if (!tasks.length) return <p>No remaining steps.</p>;
   const start = Math.min(...tasks.map((t) => day(t.start)));
@@ -35,7 +38,7 @@ export function DeliveryTimeline({
   );
   const position = (d: number) => ((d - start) / span) * 100 + "%";
   return (
-    <div className={css.timeline}>
+    <div className={css.timeline} data-wide={wide}>
       <div className={css.axis}>
         <span>
           {date.format(start * 86400000)} — {date.format(end * 86400000)}
@@ -47,6 +50,17 @@ export function DeliveryTimeline({
               ? "Deadline after plan"
               : "◆ Due " + date.format(due * 86400000)}
         </span>
+        <button aria-pressed={wide} onClick={() => setWide(!wide)}>
+          {wide ? (
+            <>
+              <Table2 size={14} /> Show assignments
+            </>
+          ) : (
+            <>
+              <GanttChart size={14} /> Focus on dates
+            </>
+          )}
+        </button>
       </div>
       <table aria-label="Delivery schedule including review">
         <thead>

@@ -99,8 +99,9 @@ export function Delivery({
           <p>
             Requested {run.project.requested} ·{" "}
             {plan.late > 0
-              ? plan.late + " days late"
-              : -plan.late + " days of buffer"}{" "}
+              ? plan.late + (plan.late === 1 ? " day late" : " days late")
+              : -plan.late +
+                (plan.late === -1 ? " day of buffer" : " days of buffer")}{" "}
             · {Math.abs(base.elapsed - plan.elapsed)} work hours{" "}
             {plan.elapsed <= base.elapsed ? "earlier" : "later"} than the
             single-lane baseline
@@ -118,7 +119,7 @@ export function Delivery({
                   <span data-critical={plan.critical.includes(row.id)}>
                     {steps[row.id].title}
                   </span>
-                  <span className={css.lanes}>
+                  <span className={css.lanes} aria-hidden="true">
                     {[base.rows[i], row].map((r, j) => (
                       <span
                         key={j}
@@ -341,8 +342,8 @@ export function RunDesk({
               Launch approved in sandbox. Nothing published.
             </p>
           )}
-          <div className={css.desk}>
-            <section className={css.surface + " " + css.production}>
+          <div className={css.desk + " " + css.production}>
+            <section className={css.surface}>
               <FieldTitle title="Launch outputs">
                 {count} / {ids.length} approved
               </FieldTitle>

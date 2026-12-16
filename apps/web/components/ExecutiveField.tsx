@@ -84,6 +84,7 @@ export function Field({
             {systems.length > 0 && (
               <div className={css.canvas}>
                 <Topology
+                  overviewLayout
                   systems={systems}
                   links={links}
                   selected={selected}

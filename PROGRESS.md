@@ -1,5 +1,9 @@
 # Implementation progress
 
+## Handoff labels and workload inspection
+
+Fixed a 320 px label collision, sizing of rehearsal outputs and collapsed comparison bars found by visual review. Additional assertions check these in the browser. The new build, typecheck, 13 Node checks and 2D delivery review passed. The earlier export passed the WebGL and 2D team and agency suites, four-role journey, guest and expert, session recovery on all 11 routes, and three-width release checks. Rerunning on the updated export. The previous Studio run was stopped after the export changed.
+
 ## Shared visual language and scheduling
 
 Reused Overview's feed and header styling, navigation elements, focus trails and live topology in the two requested areas. Executive stage exploration opens the underlying work. A read-only approval comparison reuses the scheduler and checks both capacity and project revisions. Department effort now links to its deliverables. The rehearsal includes linked dependencies and searchable output history. Typecheck, build, 235 API tests, five-width team fields and the new delivery review check passed in 2D. The first review test left its own unsaved fictional intake open. The test now verifies and accepts that specific discard prompt before continuing. WebGL and remaining workflow checks are still running.

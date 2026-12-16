@@ -148,6 +148,7 @@
   text-align: center;
 }
 .stack {
+  position: relative;
   display: block;
   width: 100%;
   max-height: 268px;
@@ -374,6 +375,18 @@
   right: 0;
   top: 4px;
 }
+.rail .switchProject {
+  height: 36px;
+  min-width: 0;
+  width: 100%;
+  color: #c4f7e8;
+  padding: 4px 7px;
+  background: #0c211f;
+  border-color: #65e2bc35;
+  text-overflow: ellipsis;
+  font-size: 13px;
+  margin-bottom: 4px;
+}
 .rail button {
   white-space: normal;
   min-height: 42px;
@@ -504,6 +517,7 @@
     margin: 0;
   }
   .rail button[data-break]::before,
+  .rail .switchProject,
   .railHead {
     display: none;
   }
@@ -554,8 +568,33 @@
 .timeline {
   width: 100%;
 }
-.load > div:last-child {
-  height: 5px;
+.calendar .load summary {
+  display: block;
+  padding: 8px 0;
+  cursor: pointer;
+}
+.calendar .load summary::before {
+  float: right;
+  margin-left: 5px;
+}
+.calendar .load button {
+  width: 100%;
+  text-align: left;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 0;
+  color: var(--ov-mint);
+  border-bottom: 1px solid #aaffdf1a;
+}
+.load button small {
+  display: block;
+}
+.loadline {
+  display: flex;
+  overflow: hidden;
+  height: 8px;
   border-radius: 4px;
   background: #ffffff0d;
   margin-top: 8px;
@@ -563,9 +602,51 @@
 .load i {
   display: block;
   height: 100%;
-  border-radius: 4px;
-  background: linear-gradient(90deg, #498c7c, #95e7cc);
+  background: linear-gradient(90deg, #416679, #6194a2);
+  border-right: 2px solid #102624;
 }
+.load i:nth-child(even) {
+  background: linear-gradient(90deg, #494779, #8077a8);
+}
+.load .loadline i[data-current="true"] {
+  background: linear-gradient(90deg, #45b99b, #99ffdb);
+  box-shadow: 0 0 10px #6af8cd70;
+}
+.timeline .axis button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font:
+    13px "DM Sans Variable",
+    sans-serif;
+}
+.timeline[data-wide="true"]
+  :is(td, th):is(:nth-child(2), :nth-child(3), :nth-child(4)) {
+  display: none;
+}
+.timeline[data-wide="true"] th:last-child {
+  width: 62%;
+}
+.timeline[data-wide="true"] td:last-child {
+  background: linear-gradient(90deg, #64e1bb08, transparent);
+}
+.timeline[data-wide="true"] .track {
+  height: 12px;
+}
+.timeline[data-wide="true"] .track i {
+  box-shadow: 0 0 14px #70ffd340;
+}
+.timeline[data-wide="true"] .track i[data-late="true"] {
+  box-shadow: 0 0 14px #ffb05555;
+}
+.timeline thead tr th {
+  background: #12312b96;
+  font: 11px/1.4 var(--mono);
+}
+.timeline tbody tr:hover .track i {
+  filter: brightness(1.28);
+}
+
 .timeline {
   container-type: inline-size;
 }
@@ -757,7 +838,23 @@
   z-index: -1;
   opacity: 0.66;
 }
+.object .wave {
+  position: absolute;
+  pointer-events: none;
+  top: -7%;
+  left: -43%;
+  width: 181%;
+  height: 111%;
+  mix-blend-mode: screen;
+  opacity: 0.88;
+  mask-image: radial-gradient(
+    ellipse 52% 49% at 50% 46%,
+    black 44%,
+    transparent 100%
+  );
+}
 .object > button {
+  position: relative;
   width: 100%;
   cursor: zoom-in;
 }
@@ -949,5 +1046,17 @@
 @media (max-width: 800px) {
   .work .decisions {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.work .decisions .downstream {
+  display: block;
+  font: 11px/1.6 var(--mono);
+  color: var(--tone);
+  margin: 0;
+}
+@media (max-width: 620px) {
+  .object .wave {
+    opacity: 0.44;
   }
 }

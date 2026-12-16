@@ -209,8 +209,10 @@
 .surface .track {
   margin: -5px 0;
 }
-.track summary {
-  grid-template-columns: minmax(104px, 25%) 1fr 44px;
+.page details.track > summary {
+  display:grid;
+  align-items:center;
+  grid-template-columns: 9px minmax(104px, 25%) minmax(0, 1fr) 44px;
   font-size: 13px;
   padding: 4px 0;
 }
@@ -227,6 +229,8 @@
 }
 .lanes {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width:0;
   gap: 3px;
   background: repeating-linear-gradient(
     90deg,
@@ -299,8 +303,9 @@
   .tabs button {
     padding: 6px 9px;
   }
-  .track summary {
-    grid-template-columns: 90px 1fr 40px;
+  .page details.track > summary {
+    grid-template-columns: 8px minmax(68px,30%) minmax(0,1fr) 40px;
+    gap:6px;
     font-size: 12px;
   }
   .page .buttons {
@@ -1427,3 +1432,8 @@
   .surface.launch {grid-template-columns:minmax(0,1fr);}
   .launch > svg {max-height:144px;grid-row:1;}
 }
+
+/* Restore space for long local output names within the launch list. */
+.page .desk .list button {width:100%; min-height:38px; line-height:1.25;}
+.page .desk .list button small {flex:none;}
+.page .notice {display:flex;gap:12px;align-items:center; border-style:solid; background:linear-gradient(100deg,#a9754118,transparent);}

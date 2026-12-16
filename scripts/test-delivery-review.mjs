@@ -135,17 +135,47 @@ try {
   await page.getByText("Fictional launch", { exact: true }).waitFor();
   await snap("intake");
   await page.getByLabel("Project or client").clear();
-  page.once("dialog", async dialog => {
+  page.once("dialog", async (dialog) => {
     assert.match(dialog.message(), /Discard your unsaved team edits/);
     await dialog.accept();
   });
   await tab("Schedule");
   await page.getByText("Team workload", { exact: true }).waitFor();
+  await button("Focus on dates").press("Enter");
+  await button("Show assignments").waitFor();
+  await page.locator("summary").filter({ hasText: "Producer" }).first().click();
+  await button(/^Birch & Reed Law.*assignment/).waitFor();
   await snap("schedule");
+  await button("Show assignments").press("Enter");
   await tab("Execution");
   for (const width of [1024, 768, 390, 320]) {
     await page.setViewportSize({ width, height: 920 });
     if (width === 768) await button(/^Explore handoffs/).press("Enter");
+    if (gl) {
+      const labels = page.locator('button[aria-label$=". Inspect"]');
+      await labels.first().waitFor();
+      if (width < 490)
+        await page.locator("button[data-tiled]").first().waitFor();
+      await page
+        .getByLabel("Inspect a handoff")
+        .evaluate((el) =>
+          el.closest("section")?.scrollIntoView({ block: "center" }),
+        );
+      const boxes = await labels.evaluateAll((els) =>
+        els.map((el) => el.getBoundingClientRect().toJSON()),
+      );
+      assert.equal(boxes.length, 4);
+      for (const [i, a] of boxes.entries())
+        for (const b of boxes.slice(0, i)) {
+          assert.ok(
+            a.bottom <= b.top + 1 ||
+              b.bottom <= a.top + 1 ||
+              a.right <= b.left + 1 ||
+              b.right <= a.left + 1,
+            "Handoff labels overlap at " + width,
+          );
+        }
+    }
     await snap("handoffs");
   }
 } finally {

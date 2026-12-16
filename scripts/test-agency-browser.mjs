@@ -86,6 +86,14 @@ try {
       if (webgl) await page.locator('[data-renderer="webgl"]').waitFor();
       await check("evidence");
       await click("Simulate delivery");
+      const comparison = page
+        .locator('details > summary > span[aria-hidden="true"]')
+        .first();
+      const lane = await comparison.boundingBox();
+      assert.ok(
+        lane && lane.width >= 60,
+        "Collapsed schedule comparison at " + width,
+      );
       await check("simulation");
       await page
         .getByRole("slider", { name: /Review window/ })
@@ -94,6 +102,11 @@ try {
       await page.getByLabel("Simulate one sitemap timeout").check();
       await click("Generate launch package");
       await button("Approve scope").waitFor();
+      const outputs = page.getByRole("group", { name: "Launch outputs" });
+      assert.ok(
+        (await outputs.boundingBox()).width >= 185,
+        "Collapsed outputs at " + width,
+      );
       await check("execution");
       if (width === 1440 || width === 390) {
         await click("Approve scope");

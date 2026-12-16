@@ -52,6 +52,7 @@ export type TopologyProps = {
   ariaLabel?: string;
   unit?: string;
   prefer2d?: boolean;
+  overviewLayout?: boolean;
 };
 function pathD(r: Route) {
   return `M ${r.a.x} ${r.a.y} C ${r.b.x} ${r.b.y} ${r.c.x} ${r.c.y} ${r.d.x} ${r.d.y}`;
@@ -143,6 +144,7 @@ export default function Topology(props: TopologyProps) {
     return (
       <FieldBoundary key={attempt} onUnavailable={unavailable}>
         <WebGLTopology
+          overviewLayout={props.overviewLayout}
           systems={props.systems}
           links={props.links}
           selected={props.selected}

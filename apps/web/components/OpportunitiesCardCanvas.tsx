@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef } from "react";
+import { ambientPlayback } from "./overview/ambientPlayback";
 
 // Sculpted 3D perspective-warped particle membrane matching MONOLITH's
 // Operational Field and HandoffBackdrop visual language.
@@ -22,8 +23,7 @@ export default function OpportunitiesCardCanvas({
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
-    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    let raf = 0;
+    let time = 2200;
     let w = 220;
     let h = 280;
     let dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -136,26 +136,22 @@ export default function OpportunitiesCardCanvas({
         ctx.lineWidth = idx === 1 ? 0.95 : 0.65;
         ctx.stroke();
       });
-
-      if (!reduced) {
-        raf = requestAnimationFrame(draw);
-      }
     };
 
-    // Resizing clears the canvas, including the observer's initial delivery.
+    // Share Overview's visibility and motion policy. Resizing the canvas
+    // clears the image even while the animation is paused.
+    const playback = ambientPlayback(canvas, (seconds) => {
+      time = 2200 + seconds * 1000;
+      draw(time);
+    });
     const ro = new ResizeObserver(() => {
       resize();
-      if (reduced) draw(2200);
+      draw(time);
     });
     ro.observe(canvas);
-    if (reduced) {
-      draw(2200);
-    } else {
-      raf = requestAnimationFrame(draw);
-    }
 
     return () => {
-      cancelAnimationFrame(raf);
+      playback.dispose();
       ro.disconnect();
     };
   }, []);

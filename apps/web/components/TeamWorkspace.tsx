@@ -265,27 +265,71 @@ function Schedule({
           Contributors available for matching ·{" "}
           {team.writers.join(", ") || "None"}
         </p>
-        {Object.entries(team.schedule.loads).map(([name, value]) => (
-          <div className={ds.load} key={name}>
-            <div className={css.bar}>
-              <strong>{name}</strong>
-              <small>
-                {value} h planned · {capacity.people[name]} h/day
-              </small>
-            </div>
-            <div>
-              <i
-                style={{
-                  width:
-                    (value /
-                      Math.max(1, ...Object.values(team.schedule.loads))) *
-                      100 +
-                    "%",
-                }}
-              />
-            </div>
-          </div>
-        ))}
+        {Object.entries(team.schedule.loads).map(([name, value]) => {
+          const allocations = rankProjects(team)
+            .map((project) => ({
+              project,
+              tasks: team.schedule.plans[project.id].tasks.filter(
+                (t) => t.owner === name && t.hours > 0,
+              ),
+            }))
+            .map(({ project, tasks }) => ({
+              project,
+              tasks,
+              hours: tasks.reduce((sum, t) => sum + t.hours, 0),
+            }))
+            .filter((a) => a.hours);
+          return (
+            <details key={name} className={ds.load}>
+              <summary>
+                <div className={css.bar}>
+                  <strong>{name}</strong>
+                  <small>
+                    {value} h planned · {capacity.people[name]} h/day
+                  </small>
+                </div>
+                <div className={ds.loadline} aria-hidden="true">
+                  {allocations.map(({ project, hours }) => (
+                    <i
+                      key={project.id}
+                      data-current={project.id === p.id}
+                      style={{
+                        width:
+                          (hours /
+                            Math.max(
+                              1,
+                              ...Object.values(team.schedule.loads),
+                            )) *
+                            100 +
+                          "%",
+                      }}
+                    />
+                  ))}
+                </div>
+              </summary>
+              {allocations.map(({ project, hours, tasks }) => (
+                <button
+                  key={project.id}
+                  onClick={() => go({ view: "Schedule", project: project.id })}
+                >
+                  <span>
+                    {project.name}
+                    <small>
+                      {tasks.length}{" "}
+                      {tasks.length === 1 ? "assignment" : "assignments"}
+                    </small>
+                  </span>
+                  {Number(hours.toFixed(2))} h →
+                </button>
+              ))}
+              {!allocations.length && <small>No booked effort.</small>}
+            </details>
+          );
+        })}
+        <small>
+          Mint marks this project. Expand a person to see their bookings across
+          the portfolio.
+        </small>
         {team.identity.role === "admin" ? (
           <form
             className={css.form}
@@ -749,6 +793,20 @@ export function TeamWorkspace({
                 <strong>Agency</strong>
                 <small>{team.identity.actor}</small>
               </div>
+              {p && view !== "Intake" && view !== "My Work" && (
+                <select
+                  aria-label="Switch active project"
+                  className={ds.switchProject}
+                  value={p.id}
+                  onChange={(e) => select(e.target.value)}
+                >
+                  {team.projects.map((project) => (
+                    <option key={project.id} value={project.id}>
+                      {project.name}
+                    </option>
+                  ))}
+                </select>
+              )}
               {tabs.map((name) => {
                 const Icon = viewIcons[name];
                 return (

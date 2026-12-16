@@ -66,8 +66,13 @@
   align-self: center;
 }
 .map {
-  height: clamp(244px, 19vw, 310px);
+  height: clamp(254px, 20vw, 320px);
   mix-blend-mode: screen;
+  /* Fade the compatibility canvas into the same glass as WebGL. */
+  mask-image:
+    linear-gradient(90deg, transparent, black 2%, black 98%, transparent),
+    linear-gradient(transparent, black 2%, black 98%, transparent);
+  mask-composite: intersect;
   margin-top: 12px;
   position: relative;
   isolation: isolate;
@@ -551,4 +556,8 @@
   z-index: -1;
   width: 50%;
   opacity: 0.8;
+}
+
+.map[data-dense="true"] {
+  height: clamp(355px, 32vw, 460px);
 }

@@ -1,5 +1,11 @@
 # Executive Intelligence and Agency Operations
 
+## Responsive delivery checkpoint after 9fb55c2
+
+Continue only from the latest feature/executive-agency-v96 tip. The code and build include active layer inspection, a sticky project switcher, per-person bookings, date focus, an opt-in Overview composition for small fields, separate phone targets and restored rehearsal timelines. The Overview markup and other screens retain their existing behavior. See the verification commands below, including the new sizing and label collision regressions. The preview uses a temporary owner-authenticated gateway. An unsigned HTTP request returns 401. Never send account tokens or credentials.
+
+Final browser reruns are in progress. If interrupted, start with scripts/test-delivery-review.mjs, both field and agency checks, and the Studio regression. No paid AI, deployment, live accounts or merge.
+
 ## Overview components and delivery simulation after 5d25368
 
 Use the feature branch tip. Keep the actual Overview feed, field headings, glass surfaces, WorkspaceNav links, particle membrane and existing WebGL and canvas engines. Open Executive intelligence on the seeded server, try Test approval windows, then Explore layers. Select a layer and inspect connected work in Execution. The comparison is a read-only scheduling query using the caller's own projects. The shared controls and review versions remain authoritative. The static rehearsal has a separate cost and delay comparison, prerequisite navigation and version history.
@@ -117,6 +123,8 @@ After the production build, run these from the root. The field checks require a 
 node --test scripts/test-agency.mjs scripts/test-live-archive-reader.mjs scripts/test-team-work.mjs
 node scripts/test-team-journeys.mjs
 node scripts/test-preview-session.mjs
+MONOLITH_2D=1 node scripts/test-delivery-review.mjs
+node scripts/test-delivery-review.mjs
 MONOLITH_2D=1 node scripts/test-team-fields.mjs
 node scripts/test-team-fields.mjs
 MONOLITH_2D=1 node scripts/test-agency-browser.mjs

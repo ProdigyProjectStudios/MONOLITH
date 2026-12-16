@@ -33,7 +33,19 @@ export function DeliveryStack({
         </linearGradient>
       </defs>
       <ellipse cx="180" cy="205" rx="178" ry="115" fill={paint("aura")} />
-      <g stroke="#8ae7cf" opacity=".14" strokeWidth=".7">
+      <g fill="none" stroke="#8ae7cf" strokeWidth=".72" opacity=".48">
+        <path d="M47 108V74l30 -15 M283 59l30 15v34 M47 208v28l30 15 M283 251l30 -15v-28" />
+        {states.map((state, i) => (
+          <path
+            key={i}
+            opacity={i === highlight ? 1 : 0.72}
+            d={`M42 ${228 - (i * 138) / Math.max(1, states.length - 1)}h${i === highlight ? 22 : state === "review" ? 12 : 5}`}
+            stroke={state === "review" ? "#ffc683" : "#b6fff2"}
+            strokeWidth={highlight === i ? 4 : 2}
+          />
+        ))}
+      </g>
+      <g stroke="#8ae7cf" opacity=".16" strokeWidth=".7">
         {Array.from({ length: 11 }, (_, i) => (
           <path
             key={i}
@@ -92,6 +104,19 @@ export function DeliveryStack({
                 stroke={colour ? "#ffffec" : paint("edge")}
               />
               <path d="M-106 0L0 53v5L-106 5Z" fill="#030f10" opacity=".29" />
+              <path
+                d="M-105 3L0 55.5 105 3"
+                stroke={colour ?? paint("edge")}
+                strokeWidth=".9"
+                fill="none"
+                opacity=".8"
+              />
+              <path
+                d="M-6 51L0 54 6 51"
+                stroke="#d7fff7"
+                strokeWidth="1.2"
+                fill="none"
+              />
               {i === states.length - 1 && (
                 <g
                   transform="scale(1 .5) rotate(45)"

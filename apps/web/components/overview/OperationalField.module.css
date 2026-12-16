@@ -340,3 +340,19 @@
     transition: none;
   }
 }
+
+/* Compact Executive and Agency fields reserve a separate touch area per node. */
+.field .label[data-tiled] {
+  width: calc(50% - 6px);
+  max-width: none;
+  min-height: 40px;
+  padding: 3px 5px;
+}
+.field .label[data-tiled] strong {
+  font-size: 12px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.field .label[data-tiled] span {font-size: 10px;}
+.field .label[data-tiled] em {display:none}

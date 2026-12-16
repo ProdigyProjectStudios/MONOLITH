@@ -10,6 +10,7 @@ import ds from "./Delivery.module.css";
 import { FocusStream } from "./Overview";
 import skin from "./Overview.module.css";
 import { ApprovalTrial } from "./ApprovalTrial";
+import OpportunitiesCardCanvas from "./OpportunitiesCardCanvas";
 import HandoffBackdrop from "./HandoffBackdrop";
 import { DeliveryStack } from "./DeliveryStack";
 
@@ -59,6 +60,11 @@ export function Priorities({ team, visit }: { team: Team; visit: Visit }) {
   const show = (view: "Schedule" | "Evidence" | "Commercial value") =>
     visit({ view, project: p.id });
   const stages = items(team, p);
+  function toggleLayers() {
+    highlight(undefined);
+    expose(!layers);
+    showTrial(false);
+  }
   const approved = stages.filter((w) => w.state === "approved").length;
   return (
     <section
@@ -167,27 +173,34 @@ export function Priorities({ team, visit }: { team: Team; visit: Visit }) {
           <button
             aria-label="Explore delivery layers"
             aria-expanded={layers}
-            onClick={() => {
-              expose(!layers);
-              showTrial(false);
+            onClick={toggleLayers}
+            onPointerMove={(event) => {
+              if (event.pointerType !== "mouse" || layers) return;
+              const bounds = event.currentTarget.getBoundingClientRect();
+              const position = (event.clientY - bounds.top) / bounds.height;
+              highlight(
+                Math.min(
+                  stages.length - 1,
+                  Math.max(
+                    0,
+                    Math.round(((0.88 - position) * stages.length) / 0.76),
+                  ),
+                ),
+              );
             }}
+            onPointerLeave={() => highlight(undefined)}
           >
+            <OpportunitiesCardCanvas className={ds.wave} />
             <DeliveryStack
               states={stages.map((w) => w.state)}
-              highlight={layers ? layer : undefined}
+              highlight={layer}
             />
           </button>
           <figcaption>
-            {layers && layer != null && stages[layer]
-              ? stages[layer].title
+            {layer != null && stages[layer]
+              ? stages[layer].title + " · " + stages[layer].status
               : `${approved} of ${stages.length} stages approved`}
-            <button
-              aria-expanded={layers}
-              onClick={() => {
-                expose(!layers);
-                showTrial(false);
-              }}
-            >
+            <button aria-expanded={layers} onClick={toggleLayers}>
               {layers ? "Hide layers" : "Explore layers"}{" "}
               <ArrowRight size={13} />
             </button>
@@ -230,6 +243,7 @@ export function Priorities({ team, visit }: { team: Team; visit: Visit }) {
               onClick={() => {
                 showTrial(!trial);
                 expose(false);
+                highlight(undefined);
               }}
             >
               {trial ? "Close trial" : "Test approval windows"}

@@ -174,8 +174,9 @@ export function SpecialistField({
       >
         {shown ? "Hide handoffs" : "Explore handoffs"} · {links.length}
       </button>
-      <div className={s.map}>
+      <div className={s.map} data-dense={systems.length > 4}>
         <Topology
+          overviewLayout
           systems={systems}
           links={links}
           unit="estimated h"
@@ -199,7 +200,8 @@ export function SpecialistField({
         </select>
         {focus === selected ? (
           <small>
-            {links.length} linked {links.length === 1 ? "step" : "steps"}
+            {links.length} linked {links.length === 1 ? "step" : "steps"} ·{" "}
+            {p.budget.estimates[focus]} h estimated
           </small>
         ) : (
           <button onClick={() => visit(w.target)}>{w.status} · View →</button>

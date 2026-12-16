@@ -39,7 +39,7 @@ function Decision({ w, team, visit }: { w: Work; team: Team; visit: Visit }) {
         <strong>
           {wait ? (
             <>
-              {Number(wait.hours.toFixed(1))}
+              {wait.hours < 0.1 ? "<0.1" : Number(wait.hours.toFixed(1))}
               <small>h</small>
             </>
           ) : (
@@ -48,6 +48,11 @@ function Decision({ w, team, visit }: { w: Work; team: Team; visit: Visit }) {
         </strong>
         <span>
           {wait ? "awaiting review" : "dependent steps"} · {w.p.name}
+          {wait && depends > 0 && (
+            <small className={ds.downstream}>
+              {depends} dependent {depends === 1 ? "step" : "steps"}
+            </small>
+          )}
         </span>
       </div>
       <footer>

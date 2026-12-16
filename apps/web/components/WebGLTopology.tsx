@@ -22,6 +22,7 @@ const fmt = new Intl.NumberFormat("en-US");
 
 export type WebGLTopologyProps = {
   systems: FieldSystem[];
+  overviewLayout?: boolean;
   links: FieldLink[];
   selected?: string;
   selectedLink?: string;
@@ -36,6 +37,7 @@ export type WebGLTopologyProps = {
 
 export default function WebGLTopology({
   systems,
+  overviewLayout = false,
   links,
   selected,
   selectedLink,
@@ -70,7 +72,17 @@ export default function WebGLTopology({
       ? makeScene(systems, links, stageSize.width, stageSize.height)
       : null;
     const posByKey = new Map<string, [number, number]>();
-    if (useSceneLayout && compact) {
+    if (overviewLayout && stageSize.width < 490) {
+      // One touch label per cell, above its sheet. Keep names and targets
+      // aligned even when the active project's titles wrap to two lines.
+      const rows = Math.ceil(systems.length / 2);
+      systems.forEach((system, i) => {
+        posByKey.set(system.id ?? system.name, [
+          i % 2 ? 0.78 : 0.22,
+          0.5 + ((Math.floor(i / 2) + 0.67) / rows - 0.5) / 0.86,
+        ]);
+      });
+    } else if (useSceneLayout && compact) {
       const rows = Math.ceil(systems.length / 2);
       const ordered = systems.slice().sort((a, b) =>
         (a.id ?? a.name).localeCompare(b.id ?? b.name, "en"),
@@ -123,16 +135,17 @@ export default function WebGLTopology({
     }
 
     return { engineSystems, engineLinks, byKey, linkById };
-  }, [systems, links, stageSize]);
+  }, [systems, links, stageSize, overviewLayout]);
 
-  // Mount the shared Three.js FieldEngine once.
+  const composition = overviewLayout && systems.length <= 4 ? "overview" : "topology";
+  // Share the overview's orbits and full-size forms for small decision fields.
   useEffect(() => {
     const el = canvas.current;
     const box = host.current;
     if (!el || !box) return;
     let fx: FieldEngine;
     try {
-      fx = new FieldEngine(el, "topology");
+      fx = new FieldEngine(el, composition);
     } catch {
       unavailable.current();
       return;
@@ -186,7 +199,7 @@ export default function WebGLTopology({
       fx.dispose();
       engine.current = null;
     };
-  }, []);
+  }, [composition]);
 
   useEffect(() => {
     if (!measured) return;
@@ -201,7 +214,7 @@ export default function WebGLTopology({
   useEffect(() => {
     const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
     engine.current?.setPlaying(!paused && !reduced);
-  }, [paused]);
+  }, [paused, composition]);
 
   const activePick: FieldPick = useMemo(() => {
     if (selectedLink && linkById.has(selectedLink)) {
@@ -226,7 +239,7 @@ export default function WebGLTopology({
       console.error("3D map focus failed; using the compatibility renderer.", error);
       unavailable.current();
     }
-  }, [activePick, hovered, emptyEmphasis]);
+  }, [activePick, hovered, emptyEmphasis, composition]);
 
   const same = (a: FieldPick, b: FieldPick) => {
     if (!a || !b) return a === b;
@@ -275,18 +288,23 @@ export default function WebGLTopology({
       />
 
       {labels &&
-        anchors?.systems.map((a) => {
+        anchors?.systems.map((a, index) => {
           const s = byKey.get(a.name);
           if (!s) return null;
           const active = activePick?.kind === "system" && activePick.name === a.name;
           const pressure = s.tone === "pressure";
-          const { left, top } = fieldLabelPosition(a, anchors.width, anchors.height);
+          const tiled = overviewLayout && anchors.width < 490;
+          const { left, top } = tiled ? {
+            left: (index % 2) * anchors.width / 2 + 3,
+            top: Math.floor(index / 2) * anchors.height / Math.ceil(systems.length / 2) + 2,
+          } : fieldLabelPosition(a, anchors.width, anchors.height);
           const sub = s.detail ?? `${fmt.format(s.count)} ${unit}`;
           return (
             <button
               key={a.name}
               type="button"
               className={fieldStyles.label}
+              data-tiled={tiled || undefined}
               data-active={active || undefined}
               data-pressure={pressure || undefined}
               style={{ transform: `translate(${left}px, ${top}px)` }}
