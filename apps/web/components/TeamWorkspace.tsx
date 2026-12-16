@@ -18,6 +18,7 @@ import {
   readTarget,
   views,
   writeTarget,
+  type QueueOrigin,
   type Target,
   type Visit,
   type View,
@@ -447,27 +448,67 @@ export function TeamWorkspace({
     setError("");
     notify("");
   });
-  const navigate = (to: Target) => {
+  // Keep the queue on the browser entry, out of shared Execution URLs.
+  // Only restore navigation identifiers still present in the current team.
+  function returnQueue(): QueueOrigin | undefined {
+    const origin: QueueOrigin | undefined = history.state?.workOrigin;
+    if (
+      tab !== "Execution" ||
+      !origin ||
+      !team?.projects.some((x) => x.id === origin.project) ||
+      !team.projects.some((x) => x.id === origin.focus?.project) ||
+      !Object.hasOwn(team.steps, origin.focus.step)
+    )
+      return;
+    return origin;
+  }
+  const navigate = (
+    to: Target,
+    origin: QueueOrigin | null | undefined = to.view === "Execution"
+      ? returnQueue()
+      : undefined,
+  ) => {
     const url = new URL(location.href);
     writeTarget(url, to);
-    if (url.href !== location.href) history.pushState(history.state, "", url);
+    if (url.href !== location.href) {
+      if (tab === "My Work" && origin) {
+        history.replaceState({ ...history.state, workFocus: origin.focus }, "");
+      }
+      history.pushState(
+        {
+          ...history.state,
+          workOrigin: to.view === "Execution" ? origin : undefined,
+          workFocus: to.view === "My Work" ? origin?.focus : undefined,
+        },
+        "",
+        url,
+      );
+    }
     setTarget(to);
     setError("");
     notify("");
   };
-  const go: Visit = (to) => {
-    if (confirmTeamExit()) navigate(to);
+  const go = (to: Target, origin?: QueueOrigin) => {
+    if (!confirmTeamExit()) return;
+    const back =
+      to.view === "My Work" && !to.specialty && !to.queue && returnQueue();
+    if (back) {
+      const { project, queue, specialty, workScope } = back;
+      navigate({ view: "My Work", project, queue, specialty, workScope }, back);
+    } else navigate(to, origin);
   };
   const visit = (view: View) => go({ view, project: p?.id });
-  const select = (project: string) =>
-    go(
-      tab === "My Work"
-        ? { ...target, project, workScope: "project" }
-        : {
-            project,
-            view: tab === "Intake" ? "Portfolio" : tab,
-          },
-    );
+  const select = (project: string) => {
+    if (!confirmTeamExit()) return;
+    if (tab === "Execution") {
+      navigate({ view: tab, project, step: target.step }, null);
+    } else
+      navigate(
+        tab === "My Work"
+          ? { ...target, project, workScope: "project" }
+          : { project, view: tab === "Intake" ? "Portfolio" : tab },
+      );
+  };
   const [error, setError] = useState(""),
     [busy, setBusy] = useState(false),
     [changed, setChanged] = useState(false);

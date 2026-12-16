@@ -248,6 +248,8 @@ try {
     dismissed.push(dialog.message());
     await dialog.dismiss();
   });
+  await click(analyst, "← My Work");
+  await click(analyst, /^Follow handoff · Positioning/);
   await tab(analyst, "Schedule");
   await click(analyst, "Refresh team");
   await click(analyst, "← Workspace metrics");
@@ -255,12 +257,12 @@ try {
   await analyst
     .getByLabel("Team project")
     .selectOption({ label: "Harbour Studio" });
-  assert.equal(dismissed.length, 5);
+  assert.equal(dismissed.length, 7);
   const backDialog = analyst.waitForEvent("dialog");
   await analyst.goBack();
   await backDialog;
   await analyst.waitForURL(original);
-  assert.equal(dismissed.length, 6);
+  assert.equal(dismissed.length, 8);
   assert.equal(analyst.url(), original);
   assert.equal(await draft(analyst).inputValue(), "An unsaved alternative");
   const review = await signIn("review", 390, ops.url());
@@ -510,6 +512,47 @@ try {
     await click(viewer, "Return to portfolio");
     await viewer.getByRole("region", { name: "Project progress" }).waitFor();
   }
+  // An upstream release belongs to a different project. Follow it from a
+  // scoped queue, inspect the reverse edge, then restore the original task.
+  await tab(ops, "Intake");
+  await ops.getByLabel("Project or client").fill("Harbour Events");
+  await ops.getByLabel("Project owner").fill("Jamie");
+  await ops.getByLabel("Requested deadline").fill("2035-10-10");
+  await ops
+    .getByLabel("Website depends on release of")
+    .selectOption({ label: "Harbour Studio" });
+  await material(ops, "Fictional page for local events.");
+  await click(ops, "Create project");
+  await heading(ops, "Harbour Events");
+  const eventsId = project(ops);
+  await tab(ops, "My Work");
+  await ops
+    .getByRole("group", { name: "Work scope" })
+    .getByRole("button", { name: "Harbour Events" })
+    .click();
+  await ops
+    .getByLabel("Specialist workspace")
+    .selectOption({ label: "Website development" });
+  await click(ops, /^Blocked ·/);
+  await click(ops, /^Website production Harbour Events/);
+  await click(ops, /^Follow handoff · Harbour Studio \/ Launch authorisation/);
+  await heading(ops, "Launch authorisation");
+  assert.notEqual(project(ops), eventsId);
+  await click(ops, /^Next steps/);
+  await button(
+    ops,
+    /^Follow handoff · Harbour Events \/ Website production/,
+  ).waitFor();
+  await click(ops, "← My Work");
+  const spot = ops.getByRole("region", { name: "Work spotlight" });
+  await spot.getByRole("heading", { name: "Website production" }).waitFor();
+  assert.equal(project(ops), eventsId);
+  assert.equal(new URL(ops.url()).searchParams.get("workScope"), "project");
+  assert.equal(
+    await ops.getByLabel("Specialist workspace").inputValue(),
+    "Website development",
+  );
+  console.log("Cross-project handoffs and scoped return passed.");
   assert.deepEqual(errors, []);
   console.log(
     "Specialist handoffs, role boundaries, recovery and signed ZIP passed.",

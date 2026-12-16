@@ -1,20 +1,14 @@
 # Executive Intelligence and Agency Operations
 
-## Start here · Agency Operations after d5ce38b
+## Start here · Execution and departmental handoffs after 1b5c552
 
-**Prompt for the next Codex chat**
+Continue from the remote tip of `feature/executive-agency-v96`. Verify ancestry and preserve newer work. Push only to that branch. No merge, force push, deployment, paid AI or live client accounts. Read AGENTS.md, PROGRESS.md, ROADMAP.md, docs/agency-usability/BRIEF.md and the [current walkthrough](docs/agency-usability/delivery/README.md). Keep the Overview renderer, v9.6 typography, compact navigation, existing studios and all review, QA and permission gates. Conserve usage.
 
-> Continue ProdigyProjectStudios/MONOLITH from the latest GitHub tip of feature/executive-agency-v96. Confirm d5ce38b is an ancestor and read the newest checkpoint at the branch tip. Preserve my work, v9.6, the new studios, compact navigation, and approval, permission and QA gates. Push only to the feature branch. No main merge, force push, deployment, external accounts or paid AI calls.
->
-> Read the top entries of HANDOVER.md and PROGRESS.md, AGENTS.md, ROADMAP.md, docs/agency-usability/BRIEF.md and docs/agency-usability/delivery/README.md. Treat older transcript instructions as history. Start the private preview on a disposable seeded demo using the commands below. Give me fresh direct links to Executive, Team Portfolio, Brand system, Page copy and Website production. Never approve work just to unlock a demo.
->
-> Focus on visual impact and ease of use for an agency owner walkthrough for Tracy. Inspect the running app and the saved screenshots first. Check the latest verification notes. Start the next design pass in Execution. Follow the active task from My Work into its specialist workspace, show prerequisites and consequences, and make returning to the same queue easy. Then move to Schedule, capacity and commercial reporting. Preserve the Executive views. Defer deeper Brand and Copy studio tools and specialist-controlled AI to a separate pass. Keep forecasts separate from verified savings. Preserve the difference between concept previews and the actual website package. Work in focused increments, verify the changed journeys, update the handover and push checkpoints. Conserve usage.
+Seed a new disposable private preview with the commands below. Owner links and SQLite files are temporary. Use `#executive-intelligence`, `?agency=team&view=Portfolio#agency-operations` and `?agency=team&view=Execution&step=position#agency-operations`. Substitute `brand`, `copy` or `build` for the studio links. Keep the demo unapproved. The Willow exercise and sample proof are separate from a real saved project.
 
-### Exact continuation point
+The selected Executive project now carries into Portfolio. In Birch’s Reviews queue, follow Positioning, compare Inputs with Next steps, then open Discovery brief. Its approval alone cannot unlock positioning. Select the amber version to read the work. My Work returns to the originating task and filters even after following other handoffs or reloading. The return context belongs to browser history. Direct links remain self-contained. Switching projects in the header clears the return context. Only available projects and current queue members can be restored. See PROGRESS.md for verification limits.
 
-Executive Intelligence is at f206120. Portfolio and My Work landed in d5ce38b. The following checkpoint includes a short-portfolio mobile fix and handoff material. Start from the latest feature tip. No need to replay older changes. Use [the current screenshots](docs/agency-usability/delivery/README.md) as the visual baseline. Keep the compact top navigation, amber deadline risks, independent cost indicators and reduced-motion support. Preserve the existing studios and site proofs. The owner wants substantial improvements in workflow and art direction for Tracy’s walkthrough. After operations, revisit specialist-controlled Branding and Copywriting tools. Leave live provider wiring and final production setup to Replit.
-
-Use a new preview in the other account. Previous owner-only URLs and local demo databases do not transfer. After a fresh seed Birch may also have Brand system waiting for review. Do not approve it to match a screenshot. The current Executive Team workspace button opens the default portfolio project. A useful next improvement is to carry the selected Executive project through that transition. Browser Back already restores a scoped queue. The explicit My Work link in Execution still opens the general queue. Test both routes with two projects, unsaved edits and restricted roles.
+**Next focused pass** follows the task into Schedule, shared capacity and commercial reporting. Preserve the existing Executive decision views, other nine screens and departmental handoffs. Keep waiting separate from labour and forecasts separate from measured outcomes. Revisit specialist-controlled Brand and Copy tools in a separate pass. Live integrations, model setup and production validation remain separate.
 
 ### Agency Operations · Portfolio and My Work
 

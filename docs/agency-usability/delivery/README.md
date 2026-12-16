@@ -21,6 +21,15 @@ These are fictional forecasts. The slider adds up to 40 whole hours at one depar
 
 The captures use the existing fictional demo with Birch’s brand already approved. A freshly seeded demo can show an additional pending review. Nothing in this walkthrough requires approval.
 
+## From a blocked deliverable to a decision
+
+1. In Executive, select Birch & Reed Law, then Team workspace. In Portfolio open Birch’s reviews. Follow Positioning from the Discovery brief spotlight.
+2. On [Positioning](execution-positioning.webp), inspect Inputs. In this fresh demo both Brand system and Discovery brief are awaiting review. The cost limit still depends on the brief. Switch to Next steps. Creative direction needs positioning. Page copy also needs search strategy.
+3. Switch back to Inputs and follow Discovery brief. [On a phone](execution-approval-mobile.webp), the next steps are visible before you expand the map. Approval would unblock only Cost and scope limit. Tap the amber version to read the draft. No approval is needed for this tour.
+4. Choose My Work to return to the same project, discipline, queue and task while it still matches the filter. Try the Brand system and Page copy studios. Show dependency map reveals the same handoffs alongside each studio.
+
+The diagram uses direct project dependencies. The working brief cites signed versions further upstream. If a website requires another project’s release, the project name appears on that link. Estimated hours describe effort. Opening a handoff records no work or savings.
+
 ## A short owner demonstration
 
 1. Switch between [Birch & Reed Law](executive-risk.webp) and [Eastmere Arts](executive-healthy.webp). Birch is forecast late but below its cost baseline. Eastmere has time to spare yet costs more than its baseline. Select the cost to investigate the difference. These are separate schedule and financial signals.

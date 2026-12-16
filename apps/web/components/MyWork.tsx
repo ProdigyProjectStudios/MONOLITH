@@ -5,7 +5,7 @@ import { ArrowRight, AudioLines } from "lucide-react";
 import { type Team, type Project, when } from "../lib/team";
 import {
   type Target,
-  type Visit,
+  type QueueOrigin,
   type Work,
   items,
   practices,
@@ -25,7 +25,7 @@ export function MyWork({
   team: Team;
   target: Target;
   project: Project;
-  visit: Visit;
+  visit: (to: Target, origin?: QueueOrigin) => void;
 }) {
   const me = team.identity;
   const writer = me.permissions.includes("sources:write");
@@ -57,6 +57,15 @@ export function MyWork({
     target.queue && Object.hasOwn(filters, target.queue)
       ? target.queue
       : defaultQueue;
+  function openTask(to: Target, from: Work) {
+    visit(to, {
+      project: project.id,
+      workScope: scoped ? "project" : undefined,
+      queue: active,
+      specialty: discipline?.name,
+      focus: { project: from.p.id, step: from.key },
+    });
+  }
   const rows = all
     .filter(filters[active])
     .sort(
@@ -172,7 +181,7 @@ export function MyWork({
           key={JSON.stringify([active, discipline?.name, scoped])}
           rows={priorities}
           team={team}
-          visit={visit}
+          visit={openTask}
         />
       )}
       {!rows.length && (
@@ -206,7 +215,7 @@ export function MyWork({
                   "due " + w.p.deadline,
                 ].join(" ")}
                 data-state={w.state}
-                onClick={() => visit(w.target)}
+                onClick={() => openTask(w.target, w)}
               >
                 <span>
                   {w.title}

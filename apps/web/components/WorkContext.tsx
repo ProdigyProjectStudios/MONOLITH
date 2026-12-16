@@ -51,7 +51,11 @@ export function WorkContext({
       view,
       project: p.id,
       ...(view === "My Work"
-        ? { specialty: w.practice?.name, queue: "All" }
+        ? {
+            specialty: w.practice?.name,
+            queue: "All",
+            workScope: "project" as const,
+          }
         : {}),
     });
   if (reference)

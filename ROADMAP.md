@@ -4,6 +4,8 @@
 
 The [phase brief](docs/agency-usability/BRIEF.md) and [walkthroughs](docs/agency-usability/README.md) cover executive decisions, My Work, specialist context, assignment, capacity, recovery and release. The v9.6 interface now connects these to the same team projects and review records. See [progress and validation limits](PROGRESS.md).
 
+Execution now connects the selected Executive project, scoped work queues, departmental dependencies and current review versions. See [the decision walkthrough](docs/agency-usability/delivery/README.md#from-a-blocked-deliverable-to-a-decision). Next, follow the same work through Schedule, shared capacity and commercial reporting. Keep forecast effects, active labour and reconciled savings distinct.
+
 ## Engineering ownership
 
 Replit is stopped. Codex owns the Executive and Agency interface, product workflows and Expert Intelligence layer. The [Replit notes](docs/agency-usability/REPLIT.md) document the earlier handoff. The [expert and demo workflows](docs/agency-usability/EXPERT.md) now support server-side context retrieval, shared project discussions, versioned citations, human-approved guidance, downstream re-review and specialist-defined checks. Guests receive a fresh fictional tenant with a 24-hour deadline and revocable access. Model calls require separate operator configuration and explicit consent.

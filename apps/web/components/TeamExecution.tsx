@@ -1,15 +1,21 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import * as api from "../lib/client";
 import { type Desk, type Connections, when } from "../lib/team";
-import { affected, nextStep, work, type Visit } from "../lib/teamWork";
+import {
+  affected,
+  nextStep,
+  work,
+  handoffFlow,
+  type Visit,
+} from "../lib/teamWork";
 import { confirmTeamExit } from "./teamEdits";
 import {
   SpecialistField,
   SpecialistPath,
   RevisionCompare,
 } from "./SpecialistPath";
-import { FileText, ShieldCheck, History } from "lucide-react";
+import { ArrowDown, FileText, ShieldCheck, History } from "lucide-react";
 import s from "./Specialist.module.css";
 import rec from "./Records.module.css";
 import { Mail, Folder, ListChecks, Shield, ArrowRight } from "lucide-react";
@@ -28,7 +34,9 @@ export function Execution(desk: Desk & { step?: string; visit: Visit }) {
     (k) => p.nodes[k].ready && p.nodes[k].state === "pending",
   );
   const key = step || nextStep(team, p).key;
-  const item = work(team, p, key);
+  const item = useMemo(() => work(team, p, key), [team, p, key]);
+  const flow = useMemo(() => handoffFlow(team, item), [team, item]);
+  const documentRef = useRef<HTMLElement>(null);
   const reopens = affected(team, p, key);
   const node = p.nodes[key],
     v = node.versions.at(-1),
@@ -36,7 +44,8 @@ export function Execution(desk: Desk & { step?: string; visit: Visit }) {
   const [draft, setDraft] = useState<string>();
   useEffect(() => setDraft(undefined), [key, p.id, v?.version]);
   const field = useRef<HTMLTextAreaElement>(null);
-  const [expanded, expand] = useState(false);
+  const [mapStep, showMap] = useState("");
+  const expanded = mapStep === key;
   const studio = ["brand", "creative", "seo", "copy"].includes(key);
   const showProof =
     key === "build" &&
@@ -98,24 +107,45 @@ export function Execution(desk: Desk & { step?: string; visit: Visit }) {
   return (
     <div className={s.studio} data-art={studio || showProof}>
       <header className={s.hero}>
-        <div
-          className={s.stageLead}
-          data-compact={(studio || showProof) && !expanded}
+        <SpecialistField
+          desk={desk}
+          key={key}
+          item={item}
+          flow={flow}
+          visit={visit}
+          compact={(studio || showProof) && !expanded}
+          expanded={expanded}
         >
-          <div className={s.name}>
-            <div className={s.line}>
-              <button onClick={() => visit({ view: "My Work", project: p.id })}>
-                ← My Work
-              </button>
-              <span>
-                {p.name} · revision {p.revision}
-              </span>
+          <div className={s.line}>
+            <button onClick={() => visit({ view: "My Work", project: p.id })}>
+              ← My Work
+            </button>
+            <span>
+              {p.name} · revision {p.revision}
+            </span>
+          </div>
+          <div className={css.bar}>
+            <div>
+              <Kicker>{item.practice?.name ?? dept}</Kicker>
+              <h2>{title}</h2>
             </div>
-            <div className={css.bar}>
-              <div>
-                <Kicker>{item.practice?.name ?? dept}</Kicker>
-                <h2>{title}</h2>
-              </div>
+            {v && node.state === "review" ? (
+              <button
+                type="button"
+                className={s.signal}
+                data-state={item.state}
+                aria-label={
+                  "Jump to " + title + " v" + v.version + " · " + item.status
+                }
+                onClick={() => {
+                  documentRef.current?.focus({ preventScroll: true });
+                  documentRef.current?.scrollIntoView({ block: "start" });
+                }}
+              >
+                <i />
+                {item.status} · v{v.version} <ArrowDown size={14} />
+              </button>
+            ) : (
               <div className={s.signal} data-state={item.state}>
                 <i />
                 {item.status}
@@ -123,27 +153,34 @@ export function Execution(desk: Desk & { step?: string; visit: Visit }) {
                   ? " · v" + v.version
                   : ""}
               </div>
-            </div>
-            <small>{item.practice?.method}</small>
-            {(studio || showProof) && (
-              <button
-                className={css.inline}
-                onClick={() => expand(!expanded)}
-                aria-expanded={expanded}
-              >
-                {expanded ? "Hide dependency map" : "Show dependency map"}
-              </button>
             )}
           </div>
-          {(!(studio || showProof) || expanded) && (
-            <SpecialistField
-              desk={desk}
-              key={key}
-              selected={key}
-              visit={visit}
-            />
+          <small>{item.practice?.method}</small>
+          {(studio || showProof) && (
+            <button
+              className={s.revealMap}
+              onClick={() => showMap(expanded ? "" : key)}
+              aria-expanded={expanded}
+            >
+              {expanded ? (
+                "Hide dependency map"
+              ) : (
+                <>
+                  Show dependency map
+                  <span>
+                    {item.blockers.length
+                      ? item.blockers.length +
+                        (item.blockers.length === 1
+                          ? " input needed"
+                          : " inputs needed")
+                      : flow.outputs.length +
+                        (flow.outputs.length === 1 ? " handoff" : " handoffs")}
+                  </span>
+                </>
+              )}
+            </button>
           )}
-        </div>
+        </SpecialistField>
         <SpecialistPath desk={desk} selected={key} visit={visit} />
       </header>
       {showProof && <WebsiteProof desk={desk} visit={visit} />}
@@ -252,7 +289,12 @@ export function Execution(desk: Desk & { step?: string; visit: Visit }) {
             </p>
           </div>
         </aside>
-        <section className={s.document}>
+        <section
+          className={s.document}
+          ref={documentRef}
+          tabIndex={-1}
+          aria-label={title + " work surface"}
+        >
           <WorkContext w={item} desk={desk} visit={visit} />
           {(!v || node.state === "pending") && (
             <div className={s.empty} data-study={studio ? key : undefined}>

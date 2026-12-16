@@ -3,6 +3,7 @@ import { test } from "node:test";
 import {
   affected,
   handoffs,
+  handoffFlow,
   nextStep,
   specialistContext,
   work,
@@ -159,4 +160,58 @@ test("Scoped queues preserve unrelated URL state and clear on exit", () => {
   writeTarget(url, { view: "Execution", project: "fir", step: "copy" });
   assert.equal(url.searchParams.has("workScope"), false);
   assert.equal(url.searchParams.get("agency"), "team");
+});
+
+test("Only a final outstanding approval clears an immediate dependency", () => {
+  const { team, p, nodes } = fixture();
+  nodes.position.state = "review";
+  nodes.copy.state = "pending";
+  nodes.seo.state = "rejected";
+  const position = () => handoffFlow(team, work(team, p, "position"));
+  assert.deepEqual(position().clears, []);
+  assert.deepEqual(
+    position()
+      .remaining(position().outputs[0])
+      .map((b) => b.key),
+    ["seo"],
+  );
+  nodes.seo.state = "approved";
+  assert.deepEqual(
+    position().clears.map((x) => x.key),
+    ["copy"],
+  );
+  nodes.position.state = "ready";
+  assert.deepEqual(position().clears, []);
+});
+test("A predecessor launch counts independently for each project's build", () => {
+  const { team, p, nodes } = fixture();
+  team.steps.launch = ["Release", "Delivery", 1, ["build"]];
+  nodes.launch = { state: "review", versions: [] };
+  for (const id of ["ash", "oak"]) {
+    team.projects.push({
+      ...p,
+      id,
+      after: p.id,
+      nodes: {
+        ...nodes,
+        build: { state: "pending", versions: [] },
+        copy: { state: id === "ash" ? "review" : "approved", versions: [] },
+      },
+    });
+    team.schedule.plans[id] = { tasks: [] };
+  }
+  const route = handoffFlow(team, work(team, p, "launch"));
+  assert.deepEqual(
+    route.clears.map((w) => w.target.project),
+    ["oak"],
+  );
+  const inputs = handoffFlow(
+    team,
+    work(team, team.projects[2], "build"),
+  ).inputs;
+  assert.deepEqual(
+    inputs.map((x) => x.target.project),
+    ["oak", "fir"],
+  );
+  assert.equal(inputs[1].target.step, "launch");
 });

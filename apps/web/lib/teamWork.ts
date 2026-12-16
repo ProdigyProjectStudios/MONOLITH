@@ -21,6 +21,13 @@ export type Target = {
   workScope?: "project";
 };
 export type Visit = (target: Target) => void;
+export type QueueOrigin = {
+  project: string;
+  queue: string;
+  specialty?: string;
+  workScope?: "project";
+  focus: { project: string; step: string };
+};
 export function readTarget(): Target {
   const q = new URL(location.href).searchParams;
   return {
@@ -190,16 +197,20 @@ export const statuses = {
 };
 type Status = keyof typeof statuses;
 
-export function work(team: Team, p: Project, key: string) {
-  const node = p.nodes[key];
-  const [title, , , deps] = team.steps[key];
-  const blockers = deps
-    .filter((d) => p.nodes[d].state !== "approved")
-    .map((d) => ({ p, key: d }));
+function requiredInputs(team: Team, p: Project, key: string) {
+  const inputs = team.steps[key][3].map((step) => ({ p, key: step }));
   const predecessor =
     key === "build" && team.projects.find((x) => x.id === p.after);
-  if (predecessor && predecessor.nodes.launch.state !== "approved")
-    blockers.push({ p: predecessor, key: "launch" });
+  if (predecessor) inputs.push({ p: predecessor, key: "launch" });
+  return inputs;
+}
+
+export function work(team: Team, p: Project, key: string) {
+  const node = p.nodes[key];
+  const [title] = team.steps[key];
+  const blockers = requiredInputs(team, p, key).filter(
+    (b) => b.p.nodes[b.key].state !== "approved",
+  );
   const state: Status =
     node.state === "pending"
       ? node.ready
@@ -296,6 +307,10 @@ export function handoffs(team: Team, w: Work) {
       incoming: true,
       links: w.blockers.map((b) => work(team, b.p, b.key)),
     };
+  return { incoming: false, links: recipients(team, w) };
+}
+
+function recipients(team: Team, w: Work) {
   const links = items(team, w.p).filter((x) =>
     team.steps[x.key][3].includes(w.key),
   );
@@ -305,5 +320,24 @@ export function handoffs(team: Team, w: Work) {
         links.push(work(team, project, "build"));
     }
   }
-  return { incoming: false, links };
+  return links;
+}
+
+// A direct consumer may still need other work. Never count it as unblocked
+// unless this review is its last outstanding input, including prior launches.
+export function handoffFlow(team: Team, w: Work) {
+  const inputs = requiredInputs(team, w.p, w.key).map((b) =>
+    work(team, b.p, b.key),
+  );
+  const outputs = recipients(team, w);
+  const remaining = (x: Work) =>
+    x.blockers.filter((b) => b.p.id !== w.p.id || b.key !== w.key);
+  const clears = outputs.filter(
+    (x) =>
+      w.state === "review" &&
+      x.state === "blocked" &&
+      x.blockers.length === 1 &&
+      remaining(x).length === 0,
+  );
+  return { inputs, outputs, remaining, clears };
 }

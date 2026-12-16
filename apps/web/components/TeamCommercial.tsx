@@ -19,7 +19,13 @@ import css from "./Executive.module.css";
 const rounded = (n: number) => Number(n.toFixed(2));
 const hours = (n: number | null) => (n == null ? "—" : rounded(n) + " h");
 
-export function ValueSummary({ open }: { open: Visit }) {
+export function ValueSummary({
+  open,
+  onProjectChange,
+}: {
+  open: Visit;
+  onProjectChange: (id?: string) => void;
+}) {
   const [error, fail] = useState(false);
   const [team, setTeam] = useState<Team>();
   useEffect(() => {
@@ -75,7 +81,12 @@ export function ValueSummary({ open }: { open: Visit }) {
   const rows = list.flatMap((p) => p.commercial.rows);
   return (
     <div className={css.page}>
-      <Priorities team={team} visit={open} executive />
+      <Priorities
+        team={team}
+        visit={open}
+        executive
+        onProjectChange={onProjectChange}
+      />
       <details className={css.economics}>
         <summary>
           <span>Delivery economics</span> · forecast and reconciled savings
@@ -266,7 +277,7 @@ export function CommercialView({
   const depts = Object.keys(b.rates);
   return (
     <div className={css.page}>
-      <CommercialLedger key={p.id} p={p} team={team} go={go}/>
+      <CommercialLedger key={p.id} p={p} team={team} go={go} />
       <section className={css.surface + " " + l.audit}>
         <details>
           <summary>Cost, savings and margin breakdown</summary>

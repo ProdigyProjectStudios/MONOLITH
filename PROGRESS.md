@@ -1,5 +1,14 @@
 # Implementation progress
 
+## Execution and departmental handoffs after 1b5c552
+
+- Executive opens the project selected in the active lens, including the default first result. My Work preserves the task, filters and original project through stage changes, reload, browser Back and the explicit return. Browser history stores only navigation identifiers. No drafts, source excerpts or credentials are saved there.
+- The Overview topology and Execution list share the direct inputs and next steps, including release dependencies between projects. Select a map node to inspect the corresponding direction. Follow a row to open the specialist work. The view identifies final blockers separately from other outstanding approvals. Selecting a review version moves focus to the work without saving or approving it. Compact studio headers retain their proofs and offer the same map.
+- TypeScript, the production export, 239 API tests and 21 Node checks passed. Executive and Operations passed in Chromium at 1440, 1024, 768, 390 and 320 px. The small portfolio shows all three seeded projects. The read-only creative studio and 2D delivery checks passed. The same-origin session test loaded all eleven routes and exercised reload and expiry. The isolated release test reached ZIP download at 1440, 768 and 390. Its first pass hit the production rate limit on the third fixture. Spacing the test cases resolved this without changing the service.
+- The four-role browser journey passed, including unsaved edits, stale device handling, approved inputs, copy revision, QA repair, ZIP integrity, invalid links, a cross-project launch dependency and the return to its original scoped task. Guest authentication, expert guidance, re-review, propagation and revocation also passed. Team field checks passed in 2D.
+- Verified Executive, Portfolio, Positioning, Brand, Copy and Website in Chromium against the fresh preview by loopback and direct machine address. The environment proxy returned 503 for the internal address. A direct connection succeeded. The private HTTPS gateway requires its owner session. An anonymous request returned 401. The signed-in owner session remains unverified. Demo and test databases are separate. No live credentials, paid models, external messages or deployment.
+- [Walkthrough and captures](docs/agency-usability/delivery/README.md#from-a-blocked-deliverable-to-a-decision). Next focus is Schedule, capacity and commercial reporting. Real-world time savings, production integration and physical-device validation remain open.
+
 ## Agency Operations · Portfolio and My Work after f206120
 
 The portfolio compares release buffers, projected costs against baseline, forecast profit and review queues. Open a project’s review count to see outstanding inputs and direct dependants in My Work. Specialty, project scope and queue survive reload and browser Back. The spotlight uses existing role-aware action labels. No API or provider changes.

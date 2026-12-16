@@ -1,5 +1,6 @@
 import { chooseView, teamTrigger } from "./team-menu.mjs";
 import assert from "node:assert/strict";
+import { setTimeout as delay } from "node:timers/promises";
 import { chromium } from "playwright-core";
 
 const origin = "http://127.0.0.1:9016";
@@ -145,7 +146,15 @@ async function release(width) {
   await other.close();
 }
 try {
-  for (const width of [1440, 768, 390]) await release(width);
+  // Three complete launches on one account can exhaust the production
+  // request budget. Space the fixtures without retrying approval writes.
+  let nextStart = 0;
+  for (const width of [1440, 768, 390]) {
+    const wait = nextStart - Date.now();
+    if (wait > 0) await delay(wait);
+    nextStart = Date.now() + 31000;
+    await release(width);
+  }
 } catch (e) {
   for (const ctx of browser.contexts())
     for (const p of ctx.pages())

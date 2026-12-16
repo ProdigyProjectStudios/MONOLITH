@@ -1,9 +1,9 @@
 "use client";
 import { Topology } from "./Overview";
-import { useMemo, useState } from "react";
-import { Check, ListOrdered, LockKeyhole } from "lucide-react";
+import { useMemo, useState, type ReactNode } from "react";
+import { ArrowUpRight, Check, ListOrdered, LockKeyhole } from "lucide-react";
 import { type Desk } from "../lib/team";
-import { work, type Visit } from "../lib/teamWork";
+import { work, type Work, type Visit, type handoffFlow } from "../lib/teamWork";
 import s from "./Specialist.module.css";
 
 export function SpecialistPath({
@@ -120,93 +120,226 @@ export function RevisionCompare({
   );
 }
 
-// Use the same WebGL/2D renderer as Overview. Nodes are the immediate handoffs
-// on this version's project, never evidence from the Northstar report.
+// The same direct edges drive the map, keyboard list and approval impact.
+// Local IDs stay compatible with deep links. A project boundary is explicit.
 export function SpecialistField({
   desk,
-  selected,
+  item,
+  flow,
   visit,
+  compact,
+  expanded,
+  children,
 }: {
   desk: Desk;
-  selected: string;
+  item: Work;
+  flow: ReturnType<typeof handoffFlow>;
   visit: Visit;
+  compact: boolean;
+  expanded: boolean;
+  children: ReactNode;
 }) {
   const { team, p } = desk;
+  const { inputs, outputs, clears, remaining } = flow;
   const [shown, reveal] = useState(false);
-  const [focus, set] = useState(selected);
-  const { systems, links } = useMemo(() => {
-    const upstream = team.steps[selected][3];
-    const downstream = Object.keys(team.steps).filter((k) =>
-      team.steps[k][3].includes(selected),
-    );
-    const systems = [...upstream, selected, ...downstream].map((k) => {
-      const w = work(team, p, k);
-      return {
-        id: k,
-        name: w.title,
-        count: p.budget.estimates[k],
-        detail: w.status,
-        tone:
-          k === selected
-            ? ("investigation" as const)
-            : ["review", "failed", "rejected", "qa"].includes(w.state)
-              ? ("pressure" as const)
-              : ("flow" as const),
-      };
-    });
+  const [side, choose] = useState<"inputs" | "outputs">();
+  const [selection, set] = useState("");
+  // Keep the Overview scene intact when focusing another row or typing.
+  const { id, label, nodes, systems, links } = useMemo(() => {
+    const id = (x: Work) => (x.p.id === p.id ? x.key : x.p.id + "/" + x.key);
+    const label = (x: Work) =>
+      x.p.id === p.id ? x.title : x.p.name + " / " + x.title;
+    const nodes = [...inputs, item, ...outputs];
+    const systems = nodes.map((x) => ({
+      id: id(x),
+      name: label(x),
+      count: x.p.budget.estimates[x.key],
+      detail: x.status,
+      tone:
+        x === item
+          ? ("investigation" as const)
+          : ["review", "failed", "expired", "rejected", "qa"].includes(x.state)
+            ? ("pressure" as const)
+            : ("flow" as const),
+    }));
     const links = [
-      ...upstream.map((source) => ({ source, target: selected })),
-      ...downstream.map((target) => ({ source: selected, target })),
+      ...inputs.map((x) => ({ source: id(x), target: item.key })),
+      ...outputs.map((x) => ({ source: item.key, target: id(x) })),
     ].map((link) => ({
       ...link,
       count: 1,
       id: link.source + "-" + link.target,
     }));
-    return { systems, links };
-  }, [p, team, selected]);
-  const w = work(team, p, focus);
+    return { id, label, nodes, systems, links };
+  }, [p.id, inputs, outputs, item]);
+  const selected = nodes.find((x) => id(x) === selection) ?? item;
+  const incoming =
+    inputs.length > 0 &&
+    (!outputs.length || (side ? side === "inputs" : !!item.blockers.length));
+  const rows = incoming ? inputs : outputs;
+  const changeSide = (next: "inputs" | "outputs") => {
+    choose(next);
+    set("");
+  };
+  function inspect(value: string) {
+    set(value);
+    if (value && value !== item.key)
+      choose(inputs.some((x) => id(x) === value) ? "inputs" : "outputs");
+  }
   return (
-    <div className={s.handoffs} data-open={shown}>
-      <button
-        className={s.showPath}
-        aria-expanded={shown}
-        onClick={() => reveal(!shown)}
-      >
-        {shown ? "Hide handoffs" : "Explore handoffs"} · {links.length}
-      </button>
-      <div className={s.map} data-dense={systems.length > 4}>
-        <Topology
-          overviewLayout
-          systems={systems}
-          links={links}
-          unit="estimated h"
-          ariaLabel="Deliverable handoffs"
-          controls={false}
-          selected={focus}
-          onSelect={(id) => set(id || selected)}
-        />
-      </div>
-      <div className={s.mapFoot}>
-        <select
-          aria-label="Inspect a handoff"
-          value={focus}
-          onChange={(e) => set(e.target.value)}
-        >
-          {systems.map((n) => (
-            <option key={n.id} value={n.id}>
-              {n.name}
-            </option>
-          ))}
-        </select>
-        {focus === selected ? (
-          <small>
-            {links.length} linked {links.length === 1 ? "step" : "steps"} ·{" "}
-            {p.budget.estimates[focus]} h estimated
-          </small>
-        ) : (
-          <button onClick={() => visit(w.target)}>{w.status} · View →</button>
+    <div className={s.stageLead} data-compact={compact}>
+      <div className={s.name}>
+        {children}
+        {!compact && rows.length > 0 && (
+          <section className={s.transfer} aria-label="Department handoffs">
+            <div
+              className={s.directions}
+              role="group"
+              aria-label="Handoff direction"
+            >
+              {inputs.length > 0 && (
+                <button
+                  aria-pressed={incoming}
+                  onClick={() => changeSide("inputs")}
+                >
+                  Inputs{" "}
+                  <b>
+                    {inputs.length - item.blockers.length} / {inputs.length}
+                  </b>
+                </button>
+              )}
+              {outputs.length > 0 && (
+                <button
+                  aria-pressed={!incoming}
+                  onClick={() => changeSide("outputs")}
+                >
+                  Next steps <b>{outputs.length}</b>
+                </button>
+              )}
+            </div>
+            <div
+              key={incoming ? "inputs" : "outputs"}
+              className={s.routes}
+              aria-live="polite"
+            >
+              <p>
+                {incoming
+                  ? item.blockers.length
+                    ? item.blockers.length === 1
+                      ? "One approval still needed"
+                      : item.blockers.length + " approvals still needed"
+                    : "All required inputs approved"
+                  : clears.length
+                    ? "Approval unblocks " + clears.map(label).join(" and ")
+                    : "Work that depends on " + item.title}
+              </p>
+              {rows.map((x) => {
+                const v = x.p.nodes[x.key].versions.at(-1);
+                const version =
+                  v &&
+                  x.p.nodes[x.key].state !== "pending" &&
+                  (x.state !== "approved" || v.decision === "approved")
+                    ? " · v" + v.version
+                    : "";
+                const other = remaining(x);
+                const detail = clears.includes(x)
+                  ? "Waiting only on this"
+                  : !incoming && x.state === "blocked" && other.length
+                    ? (item.state === "approved" ? "Needs " : "Also needs ") +
+                      other
+                        .map(
+                          (b) =>
+                            (b.p.id !== p.id ? b.p.name + " / " : "") +
+                            team.steps[b.key][0],
+                        )
+                        .join(", ")
+                    : x.status +
+                      version +
+                      (x.state === "approved" &&
+                      v?.decision === "approved" &&
+                      v.reviewer
+                        ? " by " + v.reviewer
+                        : "");
+                return (
+                  <button
+                    key={id(x)}
+                    aria-label={
+                      "Follow handoff · " +
+                      label(x) +
+                      " · " +
+                      team.steps[x.key][1] +
+                      (x.assignee ? " · " + x.assignee : "") +
+                      " · " +
+                      detail
+                    }
+                    data-state={x.state}
+                    data-selected={selected === x}
+                    onFocus={() => set(id(x))}
+                    onMouseEnter={() => set(id(x))}
+                    onClick={() => visit(x.target)}
+                  >
+                    <span>
+                      <b>{label(x)}</b>
+                      <small>
+                        {team.steps[x.key][1]}
+                        {x.assignee ? " · " + x.assignee : ""}
+                      </small>
+                    </span>
+                    <span>{detail}</span>
+                    <ArrowUpRight size={16} />
+                  </button>
+                );
+              })}
+            </div>
+          </section>
         )}
       </div>
+      {!compact && (
+        <div className={s.handoffs} data-open={shown || expanded}>
+          {!expanded && (
+            <button
+              className={s.showPath}
+              aria-expanded={shown}
+              onClick={() => reveal(!shown)}
+            >
+              {shown ? "Hide handoffs" : "Explore handoffs"} · {links.length}
+            </button>
+          )}
+          <div className={s.map} data-dense={systems.length > 4}>
+            <Topology
+              overviewLayout
+              systems={systems}
+              links={links}
+              unit="estimated h"
+              ariaLabel="Deliverable handoffs"
+              controls={false}
+              selected={id(selected)}
+              onSelect={(value) => inspect(value || item.key)}
+            />
+          </div>
+          <div className={s.mapFoot}>
+            <select
+              aria-label="Inspect a handoff"
+              value={id(selected)}
+              onChange={(e) => inspect(e.target.value)}
+            >
+              {systems.map((n) => (
+                <option key={n.id} value={n.id}>
+                  {n.name}
+                </option>
+              ))}
+            </select>
+            <small>
+              {selected.p.budget.estimates[selected.key]} h estimated
+            </small>
+            {selected !== item && (
+              <button onClick={() => visit(selected.target)}>
+                {selected.status} · View →
+              </button>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

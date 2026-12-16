@@ -119,8 +119,69 @@ try {
     .getByRole("heading", { name: "Positioning", exact: true })
     .waitFor();
   assert.equal(new URL(page.url()).searchParams.has("workScope"), false);
+  const flow = page.getByRole("region", { name: "Department handoffs" });
+  await flow
+    .getByRole("button", { name: /^Inputs 0 \/ 3/, pressed: true })
+    .waitFor();
+  await capture("positioning");
+  await click(/^Next steps/, flow);
+  assert.match(await flow.innerText(), /Also needs Search strategy/);
+  await click(/^Inputs/, flow);
+  await click(/^Follow handoff · Discovery brief/, flow);
+  await flow.getByText(/Approval unblocks Cost and scope limit/).waitFor();
+  await capture("discovery");
+  await click(/^Jump to Discovery brief v1/);
+  assert.ok(
+    await page
+      .getByRole("region", { name: "Discovery brief work surface" })
+      .evaluate((el) => document.activeElement === el),
+  );
+  await page.goBack();
+  await page
+    .getByRole("heading", { name: "Positioning", exact: true })
+    .waitFor();
   await page.goBack();
   await spot.getByRole("heading", { name: "Discovery brief" }).waitFor();
+  const query = () => new URL(page.url()).searchParams;
+  const birch = query().get("project");
+  await click(/^Blocked ·/);
+  await click("Next task", spot);
+  const title = await spot.getByRole("heading").innerText();
+  await click(/task ·/, spot);
+  await page.getByRole("heading", { name: title, exact: true }).waitFor();
+  await page.reload();
+  await click("← My Work");
+  await spot.getByRole("heading", { name: title, exact: true }).waitFor();
+  assert.equal(query().get("workScope"), "project");
+  assert.equal(query().get("queue"), "Blocked");
+  assert.equal(query().get("project"), birch);
+  await page
+    .getByLabel("Specialist workspace")
+    .selectOption({ label: "Copywriting & content" });
+  await click(/task · Page copy/, spot);
+  await click(/^Show dependency map/);
+  await page.getByLabel("Inspect a handoff").waitFor();
+  await page.getByLabel("Inspect a handoff").selectOption("build");
+  await flow
+    .getByRole("button", { name: /^Next steps/, pressed: true })
+    .waitFor();
+  await page.getByLabel("Inspect a handoff").selectOption("position");
+  await flow.getByRole("button", { name: /^Inputs/, pressed: true }).waitFor();
+  await click(/^Follow handoff · Positioning/, flow);
+  await click("← My Work");
+  await spot.getByRole("heading", { name: "Page copy" }).waitFor();
+  assert.equal(query().get("specialty"), "Copywriting & content");
+  assert.equal(query().get("workScope"), "project");
+  await click(/task · Page copy/, spot);
+  await page
+    .getByLabel("Team project")
+    .selectOption({ label: "Eastmere Arts" });
+  await page.getByRole("heading", { name: "Page copy", exact: true }).waitFor();
+  await click("← My Work");
+  await spot.waitFor();
+  assert.notEqual(query().get("project"), birch);
+  assert.equal(query().has("workScope"), false);
+  assert.equal(query().has("specialty"), false);
   assert.deepEqual(errors, []);
   console.log("Scoped handoffs, sorting, filters and Back passed.");
 } finally {

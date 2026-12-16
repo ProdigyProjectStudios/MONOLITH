@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   ArrowRight,
   Clock3,
@@ -115,10 +115,12 @@ export function Priorities({
   team,
   visit,
   executive = false,
+  onProjectChange,
 }: {
   team: Team;
   visit: Visit;
   executive?: boolean;
+  onProjectChange?: (id?: string) => void;
 }) {
   const all = ranked(team);
   const open = all.filter((x) => !team.schedule.plans[x.id].delivered);
@@ -164,6 +166,11 @@ export function Priorities({
     highlight(undefined);
   }
   const p = projects.find((x) => x.id === picked) ?? projects[0];
+
+  useEffect(() => {
+    onProjectChange?.(p.id);
+    return () => onProjectChange?.(undefined);
+  }, [p.id, onProjectChange]);
 
   const risk = open.filter((x) => team.schedule.plans[x.id].late > 0);
   const reviews = open

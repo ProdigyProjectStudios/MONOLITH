@@ -58,6 +58,7 @@ export function Executive({
   map: (mode: "atlas" | "twin" | "topology") => void;
   runs: InvestigationRun[];
 }) {
+  const [project, selectProject] = useState<string>();
   const r = s.report,
     signals = workspaceSignals(s, runs);
   const { trend, actions, finished, completed, verified } = signals;
@@ -77,7 +78,10 @@ export function Executive({
           >
             My Work
           </button>
-          <button className="btn" onClick={() => openAgency(true)}>
+          <button
+            className="btn"
+            onClick={() => openAgency(true, { view: "Portfolio", project })}
+          >
             <Users size={15} /> Team workspace
           </button>
           <button className="btn" onClick={() => openAgency(false)}>
@@ -86,7 +90,10 @@ export function Executive({
           </button>
         </nav>
       </header>
-      <ValueSummary open={(target) => openAgency(true, target)} />
+      <ValueSummary
+        onProjectChange={selectProject}
+        open={(target) => openAgency(true, target)}
+      />
       <div className={css.sectionHead}>
         <Kicker>
           Operational evidence · {s.tenant} · {r.days} days

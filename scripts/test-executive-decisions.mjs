@@ -115,6 +115,23 @@ try {
     assert.deepEqual(errors, []);
     console.log("Executive forecasts passed at", width);
   }
+  // Verify the effective lens selection as well as a manually selected project.
+  for (const manual of [false, true]) {
+    await press(/^Cost overruns/i);
+    const picker = board.getByRole("combobox", { name: /Projects by cost/i });
+    if (manual) await picker.selectOption({ index: 1 });
+    const id = await picker.inputValue();
+    await page
+      .getByRole("button", { name: "Team workspace", exact: true })
+      .press("Enter");
+    await page.getByRole("region", { name: "Portfolio outlook" }).waitFor();
+    assert.equal(await page.getByLabel("Team project").inputValue(), id);
+    assert.equal(new URL(page.url()).searchParams.get("project"), id);
+    await page.goBack();
+    await board.waitFor();
+  }
+  assert.deepEqual(errors, []);
+  console.log("Executive project carried into Team Portfolio.");
 } finally {
   await browser.close();
 }

@@ -7,7 +7,7 @@ import {
   ChevronRight,
   Clock3,
 } from "lucide-react";
-import { handoffs, type Visit, type Work } from "../lib/teamWork";
+import { handoffs, type Target, type Work } from "../lib/teamWork";
 import type { Team } from "../lib/team";
 import s from "./Operations.module.css";
 
@@ -47,9 +47,15 @@ export function WorkFocus({
 }: {
   team: Team;
   rows: Work[];
-  visit: Visit;
+  visit: (to: Target, from: Work) => void;
 }) {
-  const [offset, setOffset] = useState(0);
+  const [offset, setOffset] = useState(() => {
+    const focus = history.state?.workFocus;
+    return Math.max(
+      0,
+      rows.findIndex((x) => x.p.id === focus?.project && x.key === focus?.step),
+    );
+  });
   const index = offset % rows.length;
   const w = rows[index];
   const { p } = w;
@@ -109,7 +115,7 @@ export function WorkFocus({
           )}
           <button
             className="btn primary"
-            onClick={() => visit(w.target)}
+            onClick={() => visit(w.target, w)}
             aria-label={w.action + " task · " + w.title + " · " + p.name}
           >
             {w.action} {w.title}
@@ -134,7 +140,7 @@ export function WorkFocus({
                     aria-label={
                       "Inspect handoff · " + x.title + " · " + x.p.name
                     }
-                    onClick={() => visit(x.target)}
+                    onClick={() => visit(x.target, w)}
                   >
                     <span>
                       {x.p.id !== p.id ? x.p.name + " / " : ""}
@@ -160,7 +166,9 @@ export function WorkFocus({
                 ? "Release authorised"
                 : "Forecast release · " + plan.eta}
             </p>
-            <button onClick={() => visit({ view: "History", project: p.id })}>
+            <button
+              onClick={() => visit({ view: "History", project: p.id }, w)}
+            >
               Inspect decisions <ArrowRight size={15} />
             </button>
           </div>

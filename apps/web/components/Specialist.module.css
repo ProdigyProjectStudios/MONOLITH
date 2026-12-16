@@ -179,6 +179,10 @@
   color: var(--amber);
   border-color: #ffb57748;
 }
+button.signal:is(:hover, :focus-visible) {
+  background: #ffc59218;
+  border-color: currentColor;
+}
 .signal i {
   width: 7px;
   height: 7px;
@@ -271,6 +275,7 @@
 }
 .document {
   grid-area: 1/1;
+  scroll-margin-top: 85px;
   gap: 18px;
   padding: clamp(16px, 2vw, 30px);
 
@@ -659,4 +664,150 @@
   padding: 10px 18px;
   border-radius: 12px;
   border: 1px solid #ffc59742;
+}
+
+/* Each row is an edge in the adjacent Overview field. */
+.transfer {
+  min-width: 0;
+  margin-top: 5px;
+}
+.directions,
+.revealMap,
+.directions button {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.directions {
+  gap: clamp(16px, 2vw, 32px);
+  border-bottom: 1px solid var(--rim);
+}
+.directions button,
+.revealMap {
+  font-size: 14px;
+  min-height: 40px;
+  color: #aec6bf;
+}
+.directions button[aria-pressed="true"],
+.revealMap {
+  color: var(--lit);
+}
+.directions button[aria-pressed="true"] {
+  box-shadow: inset 0 -2px var(--lit);
+}
+.directions b,
+.revealMap span {
+  font: 11px var(--mono);
+  padding: 4px 8px;
+  background: #99eedb0d;
+  border-radius: 20px;
+}
+.transfer .routes p {
+  margin: 12px 0 6px;
+  color: #ceded9;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.routes button {
+  --beacon: #95aba4;
+  width: 100%;
+  display: grid;
+  grid-template-columns: 6px minmax(0, 1.3fr) minmax(0, 1fr) 16px;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  min-height: 56px;
+  padding: 9px 8px;
+  border-bottom: 1px solid #bee4d514;
+  font-size: 12px;
+  line-height: 1.35;
+  color: #bbd2ca;
+  overflow-wrap: anywhere;
+}
+.routes button:last-child {
+  border-bottom: 0;
+}
+.routes button[data-state="approved"],
+.routes button[data-state="ready"] {
+  --beacon: var(--lit);
+}
+.routes
+  button:is(
+    [data-state="review"],
+    [data-state="failed"],
+    [data-state="expired"],
+    [data-state="rejected"],
+    [data-state="qa"]
+  ) {
+  --beacon: var(--amber);
+}
+.routes button:before {
+  content: "";
+  height: 6px;
+  border: 1px solid var(--beacon);
+  border-radius: 50%;
+}
+.routes button:not([data-state="blocked"]):before {
+  background: var(--beacon);
+  box-shadow: 0 0 10px var(--beacon);
+}
+.routes button b {
+  display: block;
+  color: #effbf5;
+  font-size: 15px;
+  font-weight: 500;
+}
+.name .routes small {
+  color: #a0bcb2;
+  font-size: 12px;
+}
+.routes button span:nth-child(2) {
+  text-align: right;
+}
+.routes button svg {
+  color: var(--lit);
+}
+.routes button:is(:hover, [data-selected="true"], :focus-visible) {
+  background: linear-gradient(90deg, #76efcc09, #76efcc19);
+  border-radius: 8px;
+}
+.handoffs .mapFoot select {
+  max-width: 100%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .routes {
+    animation: exchange 0.28s ease-out;
+  }
+  .routes button svg {
+    transition: transform 0.22s;
+  }
+  .routes button:hover svg {
+    transform: translate(2px, -2px);
+  }
+}
+@keyframes exchange {
+  from {
+    opacity: 0.25;
+    transform: translateY(4px);
+  }
+}
+@media (max-width: 520px) {
+  .routes button {
+    padding: 9px 3px;
+    gap: 8px;
+  }
+  .routes button b {
+    font-size: 14px;
+  }
+  .directions,
+  .directions button {
+    gap: 9px;
+  }
+  .directions button {
+    font-size: 13px;
+  }
+  .transfer {
+    margin-top: 0;
+  }
 }
