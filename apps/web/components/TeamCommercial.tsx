@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
-import { ArrowRight } from "lucide-react";
+import { Priorities } from "./TeamPriorities";
+import { type Visit } from "../lib/teamWork";
 import { server } from "../lib/client";
 import {
   readTeam,
@@ -16,21 +17,50 @@ import css from "./Executive.module.css";
 const rounded = (n: number) => Number(n.toFixed(2));
 const hours = (n: number | null) => (n == null ? "—" : rounded(n) + " h");
 
-export function ValueSummary({ open }: { open: () => void }) {
+export function ValueSummary({ open }: { open: Visit }) {
+  const [error, fail] = useState(false);
   const [team, setTeam] = useState<Team>();
   useEffect(() => {
     if (!server) return;
     const update = () =>
       readTeam()
-        .then(setTeam)
-        .catch(() => setTeam(undefined));
+        .then((t) => {
+          setTeam(t);
+          fail(false);
+        })
+        .catch(() => {
+          setTeam(undefined);
+          fail(true);
+        });
     void update();
     const id = setInterval(() => {
       if (!document.hidden) void update();
     }, 30000);
     return () => clearInterval(id);
   }, []);
-  if (!team?.projects.length) return null;
+  if (!server) return null;
+  if (error)
+    return (
+      <p role="status">
+        Team projects unavailable. Open Team workspace to check access or retry.
+      </p>
+    );
+  if (!team) return <p role="status">Checking shared decisions…</p>;
+  if (!team.projects.length)
+    return (
+      <section className={css.guide}>
+        <h2>No shared projects yet</h2>
+        <p>
+          Intake turns a brief into a schedule and reviewable deliverables. The
+          agency portfolio lets you rehearse with fictional data.
+        </p>
+        {team.identity.permissions.includes("sources:write") && (
+          <button className="btn" onClick={() => open({ view: "Intake" })}>
+            Start project intake
+          </button>
+        )}
+      </section>
+    );
   const list = team.projects;
   const openReviews = list
     .flatMap((p) =>
@@ -42,134 +72,131 @@ export function ValueSummary({ open }: { open: () => void }) {
   const oldest = openReviews[0];
   const rows = list.flatMap((p) => p.commercial.rows);
   return (
-    <section className={css.surface}>
-      <div className={css.bar}>
-        <Kicker>
-          {team.identity.role === "demo" ? "Server demo" : "Team workspace"} ·{" "}
-          {list.length} projects
-        </Kicker>
-        <button className="btn" onClick={open}>
-          Review commercial value <ArrowRight size={15} />
-        </button>
-      </div>
-      <h2>Delivery economics</h2>
-      <div className={css.table}>
-        <table>
-          <thead>
-            <tr>
-              <th>Impact</th>
-              <th>Comparable projects</th>
-              <th>Hours saved</th>
-              <th>Labour cost reduction</th>
-              <th>Delivery cost reduction</th>
-              <th>Project profit</th>
-            </tr>
-          </thead>
-          <tbody>
-            {(["forecast", "actual"] as const).map((mode) => {
-              const comparable = list.filter(
-                (p) => p.commercial[mode]?.labour_reduction != null,
-              );
-              const reductions = list.flatMap(
-                (p) => p.commercial[mode]?.delivery_reduction ?? [],
-              );
-              const profits = list.flatMap(
-                (p) => p.commercial[mode]?.profit ?? [],
-              );
+    <div className={css.page}>
+      <Priorities team={team} visit={open} />
+      <details className={css.economics}>
+        <summary>
+          <span>Delivery economics</span> · forecast and reconciled savings
+        </summary>
+        <div className={css.table}>
+          <table>
+            <thead>
+              <tr>
+                <th>Impact</th>
+                <th>Comparable projects</th>
+                <th>Hours saved</th>
+                <th>Labour cost reduction</th>
+                <th>Delivery cost reduction</th>
+                <th>Project profit</th>
+              </tr>
+            </thead>
+            <tbody>
+              {(["forecast", "actual"] as const).map((mode) => {
+                const comparable = list.filter(
+                  (p) => p.commercial[mode]?.labour_reduction != null,
+                );
+                const reductions = list.flatMap(
+                  (p) => p.commercial[mode]?.delivery_reduction ?? [],
+                );
+                const profits = list.flatMap(
+                  (p) => p.commercial[mode]?.profit ?? [],
+                );
+                return (
+                  <tr key={mode}>
+                    <td>
+                      {mode === "forecast" ? "Forecast" : "Reconciled actual"}
+                    </td>
+                    <td>
+                      {comparable.length} / {list.length}
+                    </td>
+                    <td>
+                      {hours(
+                        comparable.length
+                          ? comparable.reduce(
+                              (n, p) =>
+                                n +
+                                p.commercial.rows.reduce(
+                                  (a, r) =>
+                                    a +
+                                    (mode === "forecast"
+                                      ? r.forecast_saved!
+                                      : r.actual_saved!),
+                                  0,
+                                ),
+                              0,
+                            )
+                          : null,
+                      )}
+                    </td>
+                    <td>
+                      {currency(
+                        comparable.length
+                          ? comparable.reduce(
+                              (n, p) =>
+                                n + p.commercial[mode]!.labour_reduction!,
+                              0,
+                            )
+                          : null,
+                      )}
+                    </td>
+                    <td>
+                      {currency(
+                        reductions.length
+                          ? reductions.reduce((a, n) => a + n, 0)
+                          : null,
+                      )}{" "}
+                      · {reductions.length} projects
+                    </td>
+                    <td>
+                      {currency(
+                        profits.length
+                          ? profits.reduce((n, x) => n + x, 0)
+                          : null,
+                      )}{" "}
+                      · {profits.length} projects
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+        <details>
+          <summary>Hours saved by department</summary>
+          {team.projects[0].commercial.rows.map(({ department }) => {
+            const values = rows.filter((r) => r.department === department);
+            const sum = (key: "actual_saved" | "forecast_saved") => {
+              const v = values.flatMap((r) => r[key] ?? []);
               return (
-                <tr key={mode}>
-                  <td>
-                    {mode === "forecast" ? "Forecast" : "Reconciled actual"}
-                  </td>
-                  <td>
-                    {comparable.length} / {list.length}
-                  </td>
-                  <td>
-                    {hours(
-                      comparable.length
-                        ? comparable.reduce(
-                            (n, p) =>
-                              n +
-                              p.commercial.rows.reduce(
-                                (a, r) =>
-                                  a +
-                                  (mode === "forecast"
-                                    ? r.forecast_saved!
-                                    : r.actual_saved!),
-                                0,
-                              ),
-                            0,
-                          )
-                        : null,
-                    )}
-                  </td>
-                  <td>
-                    {currency(
-                      comparable.length
-                        ? comparable.reduce(
-                            (n, p) => n + p.commercial[mode]!.labour_reduction!,
-                            0,
-                          )
-                        : null,
-                    )}
-                  </td>
-                  <td>
-                    {currency(
-                      reductions.length
-                        ? reductions.reduce((a, n) => a + n, 0)
-                        : null,
-                    )}{" "}
-                    · {reductions.length} projects
-                  </td>
-                  <td>
-                    {currency(
-                      profits.length
-                        ? profits.reduce((n, x) => n + x, 0)
-                        : null,
-                    )}{" "}
-                    · {profits.length} projects
-                  </td>
-                </tr>
+                hours(v.length ? v.reduce((a, n) => a + n, 0) : null) +
+                " (" +
+                v.length +
+                " projects)"
               );
-            })}
-          </tbody>
-        </table>
-      </div>
-      <details>
-        <summary>Hours saved by department</summary>
-        {team.projects[0].commercial.rows.map(({ department }) => {
-          const values = rows.filter((r) => r.department === department);
-          const sum = (key: "actual_saved" | "forecast_saved") => {
-            const v = values.flatMap((r) => r[key] ?? []);
+            };
             return (
-              hours(v.length ? v.reduce((a, n) => a + n, 0) : null) +
-              " (" +
-              v.length +
-              " projects)"
+              <p key={department}>
+                {department} · forecast {sum("forecast_saved")} · actual{" "}
+                {sum("actual_saved")}
+              </p>
             );
-          };
-          return (
-            <p key={department}>
-              {department} · forecast {sum("forecast_saved")} · actual{" "}
-              {sum("actual_saved")}
-            </p>
-          );
-        })}
+          })}
+        </details>
+        <p>
+          {oldest
+            ? openReviews.length +
+              " awaiting approval · longest open gate is " +
+              oldest.p.name +
+              " / " +
+              team.steps[oldest.step][0] +
+              " · " +
+              hours(oldest.hours)
+            : "No outstanding approvals."}{" "}
+          Waiting is elapsed time only. Savings require a baseline. Actuals
+          require reconciled time and a comparable completed job.
+        </p>
       </details>
-      <p>
-        {oldest
-          ? openReviews.length +
-            " awaiting approval · longest open gate is " +
-            oldest.p.name +
-            " / " +
-            team.steps[oldest.step][0] +
-            " · " +
-            hours(oldest.hours)
-          : "No outstanding approvals."}{" "}
-        Waiting is elapsed time only. Savings require a baseline. Actuals
-        require reconciled time and a comparable completed job.
-      </p>
-    </section>
+    </div>
   );
 }
 

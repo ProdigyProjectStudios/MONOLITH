@@ -1,5 +1,18 @@
 # Executive Intelligence and Agency Operations
 
+## Resume here · agency usability checkpoint
+
+The user paused development for a GitHub handoff. Continue on **feature/executive-agency-v96** only. Fetch and verify the latest remote HEAD, preserve any newer work, and read AGENTS.md, [the current brief](docs/agency-usability/BRIEF.md) and [the eight first-use walkthroughs](docs/agency-usability/README.md). The starting point for this pass was f9686c4, including the private preview session fix and the earlier production expansion. Main remained at 8967b124. No merge, permanent deployment, DSP data, paid calls or real external actions.
+
+**Current state is work in progress.** The new experience is implemented in source and has yet to pass release checks. The old running preview may still serve an earlier build. A fresh chat should rebuild and restart both frontend and API on a disposable database using the commands below. Never transfer session cookies, API credentials or project data via Git. No sign-in is needed to pick up the code.
+
+1. Re-run typecheck and the build. The first typecheck flagged TS2345 for the team tab name. A View cast was applied in TeamWorkspace.tsx after that run. Verify it and prefer a typed tab list. The API suite and build were still in progress at the pause. Run the full suites in Verification and code map, the preview session test and the archive reader regression. Confirm the new assignment tests in apps/api/tests/test_team.py.
+2. Start the synthetic demo and separate authenticated test server. Inspect the new UI at desktop, tablet and phone widths with keyboard, WebGL and fallback rendering. Test every journey in the brief, add browser regression coverage and capture representative screenshots. Previous test results below apply to earlier commits. No post-change screenshots were captured before this checkpoint.
+3. Check project-specific URL restoration and back navigation, stale project links, assignment across named accounts, edit protection when switching tabs, visible feedback after save or rejection, approval sequencing and reload. Watch for duplicate project headings in the portfolio and check existing strict Playwright locators. Confirm calculated capacity delays and forecast assumptions. Close any gaps found in the eight-role audit.
+4. For final verification create a new temporary owner preview, check the workspace and team API requests in an authenticated browser, then both Executive Intelligence and Agency Operations. The earlier external check stopped at the OpenAI sign-in screen. Do not rely on a previous preview URL, an old authenticated session or a local cookie regression alone. Live provider and real-user validation remain outstanding.
+
+**New code map** · apps/web/lib/teamWork.ts derives readiness, dependencies, URL targets, specialist methods and versioned approved inputs. MyWork.tsx, TeamPriorities.tsx and WorkContext.tsx share them with TeamWorkspace.tsx and TeamExecution.tsx. Assignment is stored per node, audited under a project revision and distinct from access control. Only a pool name matching an assignee reserves that operator. Other work uses generalist capacity. The optional step on the run request selects one ready deliverable. Existing batch and retry paths remain. No expert chat or model responses are simulated.
+
 ## Shared workspace and temporary preview
 
 The feature branch extends the existing Next export, FastAPI service, SQLAlchemy record store and role middleware. Use Executive intelligence → Team workspace for the shared path. **Agency portfolio** opens the original fictional rehearsal. Both run inside the v9.6 workspace.

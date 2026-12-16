@@ -2,35 +2,41 @@
 import { useEffect, useState } from "react";
 import * as api from "../lib/client";
 import { type Desk, type Connections, when } from "../lib/team";
+import { affected, nextStep, work, type Visit } from "../lib/teamWork";
+import { WorkContext } from "./WorkContext";
 import { Kicker } from "./UI";
 import css from "./Executive.module.css";
 
-export function Execution({
-  team,
-  p,
-  send,
-  canWrite,
-  canReview,
-  busy,
-  download,
-}: Desk) {
-  const [picked, pick] = useState("");
+export function Execution(desk: Desk & { step?: string; visit: Visit }) {
+  const { team, p, send, canWrite, canReview, busy, download, step, visit } =
+    desk;
+  const pick = (key: string) =>
+    visit({ project: p.id, view: "Execution", step: key || undefined });
   const list = Object.keys(team.steps);
   const ready = list.filter(
     (k) => p.nodes[k].ready && p.nodes[k].state === "pending",
   );
-  const key =
-    picked ||
-    list.find((k) =>
-      ["review", "failed", "blocked", "rejected"].includes(p.nodes[k].state),
-    ) ||
-    ready[0] ||
-    "launch";
+  const key = step || nextStep(team, p).key;
+  const item = work(team, p, key);
+  const reopens = affected(team, p, key);
   const node = p.nodes[key],
     v = node.versions.at(-1),
-    [title, dept, , deps] = team.steps[key];
+    [title, dept] = team.steps[key];
   const [dirty, setDirty] = useState(false);
   useEffect(() => setDirty(false), [key, v?.version]);
+  useEffect(() => {
+    if (!dirty) return;
+    const stop = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = true;
+    };
+    window.addEventListener("beforeunload", stop);
+    return () => window.removeEventListener("beforeunload", stop);
+  }, [dirty]);
+  const safeVisit: Visit = (target) => {
+    if (!dirty || window.confirm("Discard your unsaved draft edits?"))
+      visit(target);
+  };
   const editable =
     [
       "scope",
@@ -53,8 +59,15 @@ export function Execution({
       )
     )
       return;
-    if (await send("run", { provider, retry: single ? key : "" }))
-      pick(single ? key : "");
+    if (
+      (await send("run", {
+        provider,
+        ...(single ? (retry ? { retry: key } : { step: key }) : {}),
+      })) &&
+      !single &&
+      step
+    )
+      pick("");
   }
   return (
     <div className={css.page}>
@@ -65,7 +78,7 @@ export function Execution({
             {canWrite && ready.length > 0 && (
               <button
                 className="btn primary"
-                disabled={busy}
+                disabled={busy || dirty}
                 onClick={() => run("local")}
               >
                 Run ready steps ({ready.length})
@@ -117,18 +130,35 @@ export function Execution({
               : p.nodes.launch.state === "approved"
                 ? "Release authorised. Nothing was deployed."
                 : "Review the current versions to unlock dependent work."}{" "}
-          Local drafts use deterministic templates. Every gate requires a human
-          decision.
+          Local drafts use deterministic templates.{" "}
+          {team.ai
+            ? "Configured model use is optional."
+            : "Model drafts require an enabled provider and administrator access."}{" "}
+          Every gate requires a human decision.
         </p>
       </section>
-      <div className={css.desk}>
+      <div className={css.desk + " " + css.production}>
         <section className={css.surface}>
-          <Kicker>Production sequence</Kicker>
+          <Kicker>
+            Intake to launch ·{" "}
+            {list.filter((k) => p.nodes[k].state === "approved").length}/
+            {list.length}
+          </Kicker>
+          <button
+            className={css.inline}
+            onClick={() => safeVisit({ view: "My Work", project: p.id })}
+          >
+            ← My Work
+          </button>
           <div className={css.list}>
             {list.map((k) => (
-              <button key={k} aria-pressed={key === k} onClick={() => pick(k)}>
+              <button
+                key={k}
+                aria-pressed={key === k}
+                onClick={() => safeVisit(work(team, p, k).target)}
+              >
                 {team.steps[k][0]}
-                <small>{ready.includes(k) ? "ready" : p.nodes[k].state}</small>
+                <small>{work(team, p, k).status}</small>
               </button>
             ))}
           </div>
@@ -138,21 +168,23 @@ export function Execution({
           key={key + ":" + v?.version + node.state}
         >
           <Kicker>
-            {dept} · {node.state} · {node.attempts} attempts
+            {dept} · {item.status} · {node.attempts} attempts
           </Kicker>
           <h2>{title}</h2>
-          <p>
-            {deps.length
-              ? "Requires " +
-                deps
-                  .map((d) => team.steps[d][0] + " (" + p.nodes[d].state + ")")
-                  .join(", ")
-              : "Starts from the project materials."}{" "}
-            {key === "build" && p.after
-              ? "Also requires release of " +
-                team.projects.find((x) => x.id === p.after)?.name
-              : ""}
-          </p>
+          <WorkContext w={item} desk={desk} visit={safeVisit} />
+          {canWrite && item.state === "ready" && (
+            <button
+              className="btn primary"
+              disabled={busy}
+              onClick={() => run("local", true)}
+            >
+              {key === "qa"
+                ? "Run website checks"
+                : key === "build"
+                  ? "Build preview ZIP"
+                  : "Prepare " + title}
+            </button>
+          )}
           {node.error && <p role="alert">{node.error}</p>}
           {v &&
             ["review", "approved", "blocked", "rejected"].includes(
@@ -193,9 +225,21 @@ export function Execution({
                       />
                     </label>
                     <small>
-                      Saving opens a new review and clears dependent work. Save
-                      or undo edits before approval.
+                      Saving opens a new review.{" "}
+                      {reopens.length
+                        ? "Reopens " + reopens.join(", ") + "."
+                        : "No downstream drafts will reopen."}{" "}
+                      Save or undo edits before approval.
                     </small>
+                    {dirty && (
+                      <button
+                        className="btn"
+                        type="reset"
+                        onClick={() => setDirty(false)}
+                      >
+                        Undo edits
+                      </button>
+                    )}
                     <button className="btn" disabled={busy || !dirty}>
                       Save new version
                     </button>
@@ -226,7 +270,7 @@ export function Execution({
                           checks: f.getAll("check"),
                         })
                       )
-                        pick("");
+                        if (step && decision === "approve") pick("");
                     }}
                   >
                     <label>
@@ -272,7 +316,7 @@ export function Execution({
                       <button
                         className="btn"
                         formNoValidate
-                        disabled={busy}
+                        disabled={busy || dirty}
                         value="reject"
                       >
                         Reject
@@ -285,7 +329,7 @@ export function Execution({
           {canWrite && retry && (
             <button
               className="btn"
-              disabled={busy}
+              disabled={busy || dirty}
               onClick={() => run("local", true)}
             >
               Retry {title}

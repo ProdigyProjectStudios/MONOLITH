@@ -383,3 +383,237 @@
 .table td:last-child {
   color: var(--green);
 }
+
+.destination {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  scroll-margin-top: 100px;
+}
+.destination:focus {
+  outline: none;
+}
+.decisions,
+.inbox,
+.rank,
+.reason {
+  display: grid;
+  min-width: 0;
+  width: 100%;
+  align-items: start;
+  align-content: start;
+}
+.decisions {
+  grid-template-columns: minmax(245px, 32%) minmax(0, 1fr);
+  gap: clamp(16px, 2.4vw, 36px);
+}
+.reason {
+  gap: 10px;
+}
+.rank {
+  max-height: 235px;
+  overflow: auto;
+  scrollbar-color: #325747 transparent;
+}
+.rank button,
+.inbox button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  text-align: left;
+  width: 100%;
+  gap: 10px;
+  min-width: 0;
+  padding: 11px 12px;
+  border-bottom: 1px solid #26443e;
+  line-height: 1.45;
+}
+.rank button[aria-pressed="true"],
+.inbox button:hover,
+.rank button:hover {
+  background: linear-gradient(90deg, #21483ecc, #15332b44);
+  box-shadow: inset 2px 0 var(--green);
+  color: var(--green);
+}
+.rank small,
+.inbox small {
+  display: block;
+  color: #a8bbb7;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.rank .forecast {
+  white-space: nowrap;
+  font-size: 12px;
+}
+.inline,
+.page button.inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 32px;
+  text-align: left;
+  justify-self: start;
+  color: var(--green);
+  line-height: 1.45;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.inline:hover {
+  text-decoration: underline;
+}
+.page .inline svg {
+  flex: none;
+}
+.economics {
+  border-block: 1px solid #29483e;
+  padding: 12px 0;
+}
+.economics summary,
+.page details summary {
+  cursor: pointer;
+  line-height: 1.65;
+  color: #bcebdc;
+}
+.page details[open] > summary {
+  margin-bottom: 12px;
+}
+.economics[open] > * {
+  margin-bottom: 10px;
+}
+.inbox button {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1.4fr) minmax(0, 1fr) 92px;
+}
+.inbox button > span:last-child {
+  display: flex;
+  align-items: center;
+  justify-content: end;
+  gap: 7px;
+  color: var(--green);
+}
+.page .inbox button,
+.page .rank button {
+  overflow-wrap: anywhere;
+}
+.sequence {
+  display: flex;
+  gap: 5px;
+}
+.sequence button {
+  flex: 1;
+  padding: 10px 0;
+}
+.sequence button span {
+  display: block;
+  height: 5px;
+  background: #38514c;
+  border-radius: 4px;
+}
+.sequence button[data-state="approved"] span {
+  background: var(--green);
+  box-shadow: 0 0 7px #58f8bf5c;
+}
+.sequence button[data-state="ready"] span {
+  background: #87d2ea;
+}
+.sequence
+  button:is(
+    [data-state="review"],
+    [data-state="rejected"],
+    [data-state="failed"],
+    [data-state="qa"]
+  )
+  span {
+  background: var(--field-pressure);
+}
+.sequence button:hover span {
+  background: white;
+}
+.page :is(button, input, summary, select):focus-visible {
+  outline: 2px solid #a1ffda;
+  outline-offset: -2px;
+}
+.page select,
+.page label {
+  max-width: 100%;
+  min-width: 0;
+}
+.page .production {
+  grid-template-columns: minmax(295px, 1fr) minmax(0, 2.4fr);
+}
+.production .list small {
+  text-align: right;
+}
+.fieldControls {
+  padding: 0 clamp(18px, 2vw, 32px) 12px;
+  z-index: 1;
+}
+.fieldControls > p {
+  font-size: 13px;
+}
+.fieldControls select {
+  font-size: 13px;
+}
+.full .canvas {
+  min-height: clamp(380px, 58vh, 800px);
+}
+.full {
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (max-width: 900px) {
+  .decisions,
+  .page .production {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .rank {
+    max-height: 165px;
+  }
+  .page .production section:first-child {
+    order: 2;
+  }
+  .page .visual > aside {
+    order: -1;
+  }
+  .page .visual:not(.full) .canvas {
+    min-height: 220px;
+  }
+  .page .visual:not(.full) .priorities {
+    max-height: 160px;
+  }
+  .inbox button {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .inbox button > span:last-child {
+    justify-content: start;
+  }
+  .tabs button {
+    min-height: 40px;
+  }
+}
+@media (max-width: 540px) {
+  .rank {
+    max-height: 134px;
+  }
+  .reason .buttons > * {
+    font-size: 12px;
+  }
+  .inbox button {
+    padding-inline: 3px;
+  }
+  .page .production section {
+    padding: 14px;
+  }
+  .page .production .buttons {
+    width: 100%;
+  }
+  .page .forecast {
+    font-size: 12px;
+  }
+  .page select {
+    width: 100%;
+  }
+  .destination {
+    scroll-margin-top: 67px;
+  }
+}

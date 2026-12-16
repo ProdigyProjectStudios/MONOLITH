@@ -77,6 +77,7 @@ ROUTES = {
             "team/projects/{pid}/sources",
             "team/projects/{pid}/run",
             "team/projects/{pid}/edit",
+            "team/projects/{pid}/assign",
             "team/projects/{pid}/budget",
             "team/projects/{pid}/hours",
             "team/projects/{pid}/proposals",

@@ -1,5 +1,11 @@
 # Executive Intelligence and Agency Operations
 
+## Current phase · specialist delivery and usability
+
+Follow [the full phase brief](docs/agency-usability/BRIEF.md) and [audit findings](docs/agency-usability/README.md). Source changes are checkpointed. Remaining acceptance work includes the eight specialist journeys, executive decision through release, role and tenant checks, navigation and recovery, keyboard and responsive layouts, visualisation fallback and full exploration, screenshots and owner-authenticated preview verification. Test future expert guidance against real approved version context before enabling any conversational provider.
+
+## Platform scope
+
 1. Preserve the v9.6 workspace and routes, Northstar, imported data, motion, topology, Studio and its optional model path. Add native navigation, search and domain-aware drilldowns.
 2. Connect throughput, cycle trends, evidenced waiting and active effort, deadline risk, team capacity, financial exposure and automation receipts to source records and simulations. Rank interventions. Separate observations, forecasts and realised impact. Surface missing inputs.
 3. Switch to a fictional multi-project agency portfolio. Reconstruct the seven-page law firm launch from a transcript, brand assets, requests and records. Explain owner, handoffs, critical path, approval delays, assumptions and baseline versus feasible dates. Model rates, staffing, review windows, concurrency and failures without monetising idle time.

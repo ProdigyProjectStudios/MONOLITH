@@ -121,6 +121,30 @@ export function AgencyGuide({
         </div>
       </div>
       <p>{body}</p>
+      <div
+        className={css.buttons}
+        role="group"
+        aria-label="Walkthrough chapters"
+      >
+        {scenes.map(([, label], i) => (
+          <button
+            key={label}
+            aria-pressed={i === pos.index}
+            className={i === pos.index ? "btn primary" : "btn"}
+            onClick={() => {
+              play(false);
+              seek(chapters[i].start);
+              visit(scenes[i][0]);
+            }}
+          >
+            {i + 1} · {label}
+          </button>
+        ))}
+      </div>
+      <small>
+        Choose a chapter to pause and try it. Reset rewinds the guide and keeps
+        your saved work.
+      </small>
       <input
         type="range"
         aria-label="Walkthrough time"

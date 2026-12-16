@@ -1,4 +1,5 @@
 "use client";
+import type { Target } from "../lib/teamWork";
 import { ValueSummary } from "./TeamCommercial";
 import { useRef, useState } from "react";
 import {
@@ -50,7 +51,7 @@ export function Executive({
   inspect,
   openAgency,
 }: Common & {
-  openAgency: (shared: boolean) => void;
+  openAgency: (shared: boolean, target?: Target) => void;
   inspect: (system: string) => void;
   open: (r: Rec, tab?: "Evidence" | "Scenario") => void;
   map: (mode: "atlas" | "twin" | "topology") => void;
@@ -64,20 +65,27 @@ export function Executive({
   return (
     <div className={skin.fieldTheme + " " + css.page}>
       <div className={css.bar}>
-        <Kicker>
-          Measured · {r.days} days · {s.tenant}
-        </Kicker>
+        <Kicker>Review decisions, test scenarios and follow delivery</Kicker>
         <div className={css.buttons}>
+          <button
+            className="btn primary"
+            onClick={() => openAgency(true, { view: "My Work" })}
+          >
+            My Work
+          </button>
           <button className="btn" onClick={() => openAgency(true)}>
             <Users size={15} /> Team workspace
           </button>
-          <button className="btn primary" onClick={() => openAgency(false)}>
+          <button className="btn" onClick={() => openAgency(false)}>
             <BriefcaseBusiness size={15} /> Agency portfolio{" "}
             <ArrowRight size={15} />
           </button>
         </div>
       </div>
-      <OperationsField s={s} actions={actions} open={open} inspect={inspect} />
+      <ValueSummary open={(target) => openAgency(true, target)} />
+      <Kicker>
+        Operational evidence · {s.tenant} · {r.days} days
+      </Kicker>
       <div>
         <MetricStrip
           series={r.cases ? [trend, r.series[3]] : []}
@@ -116,7 +124,7 @@ export function Executive({
           ]}
         />
       </div>
-      <ValueSummary open={() => openAgency(true)} />
+      <OperationsField s={s} actions={actions} open={open} inspect={inspect} />
       <div>
         <aside className={css.surface}>
           <Kicker>Evidence boundaries</Kicker>
@@ -186,7 +194,8 @@ export function Agency({
   s,
   navigate,
   teamWorkspace,
-}: Common & { teamWorkspace: () => void }) {
+  myWork,
+}: Common & { teamWorkspace: () => void; myWork: () => void }) {
   const [runs, setRuns] = useState<Run[]>(() => {
     try {
       return portfolio(s);
@@ -253,6 +262,9 @@ export function Agency({
             onClick={() => navigate("Executive intelligence")}
           >
             ← Workspace metrics
+          </button>
+          <button className="btn" onClick={myWork}>
+            My Work
           </button>
           <button className="btn" onClick={teamWorkspace}>
             Team workspace

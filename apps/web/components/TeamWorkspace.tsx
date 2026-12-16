@@ -1,5 +1,15 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { MyWork } from "./MyWork";
+import { ProjectProgress } from "./TeamPriorities";
+import {
+  ranked as rankProjects,
+  readTarget,
+  writeTarget,
+  type Target,
+  type Visit,
+  type View,
+} from "../lib/teamWork";
 import { Route } from "lucide-react";
 import * as api from "../lib/client";
 import {
@@ -36,17 +46,17 @@ function Portfolio({
   desk,
   select,
   visit,
+  go,
 }: {
+  go: Visit;
   desk: Desk;
   select: (id: string) => void;
-  visit: (tab: string) => void;
+  visit: (tab: View) => void;
 }) {
   const { team, p } = desk;
   const plans = team.schedule.plans,
     plan = plans[p.id];
-  const ranked = [...team.projects].sort(
-    (a, b) => plans[b.id].late - plans[a.id].late,
-  );
+  const ranked = rankProjects(team);
   const names = Object.keys(p.budget.rates);
   const [picked, pick] = useState("Delivery");
   const work = plan.tasks.filter((t) => t.department === picked);
@@ -74,71 +84,87 @@ function Portfolio({
     }
   }
   return (
-    <Field
-      label="Team capacity"
-      title={p.name}
-      systems={systems}
-      links={[...links.values()]}
-      selected={picked}
-      choose={pick}
-      unit="active h"
-      metrics={[
-        [plan.delivered ? "Authorised" : "Forecast release", plan.eta],
-        ["Work remaining", plan.hours + " h"],
-        ["Forecast profit", currency(p.commercial.forecast.profit)],
-      ]}
-      index={
-        <>
-          <header>
-            <div className={atlas.eyeline}>
-              <Route size={16} /> Shared portfolio
+    <>
+      <ProjectProgress team={team} p={p} visit={go} />
+      <Field
+        label="Team capacity"
+        title={p.name}
+        systems={systems}
+        links={[...links.values()]}
+        selected={picked}
+        choose={pick}
+        unit="active h"
+        metrics={[
+          [plan.delivered ? "Authorised" : "Forecast release", plan.eta],
+          ["Work remaining", plan.hours + " h"],
+          ["Forecast profit", currency(p.commercial.forecast.profit)],
+        ]}
+        index={
+          <>
+            <header>
+              <div className={atlas.eyeline}>
+                <Route size={16} /> Shared portfolio
+              </div>
+              <h2>Delivery priorities</h2>
+              <p>By release date against deadline</p>
+            </header>
+            <div className={atlas.list + " " + css.priorities}>
+              {ranked.map((item, i) => (
+                <button
+                  key={item.id}
+                  aria-pressed={p.id === item.id}
+                  onClick={() => select(item.id)}
+                >
+                  <span>
+                    {i + 1} · {item.name}
+                  </span>
+                  <b>
+                    {plans[item.id].late > 0 ? "+" : ""}
+                    {plans[item.id].late}d
+                  </b>
+                </button>
+              ))}
             </div>
-            <h2>Delivery priorities</h2>
-            <p>By release date against deadline</p>
-          </header>
-          <div className={atlas.list + " " + css.priorities}>
-            {ranked.map((item, i) => (
-              <button
-                key={item.id}
-                aria-pressed={p.id === item.id}
-                onClick={() => select(item.id)}
-              >
-                <span>
-                  {i + 1} · {item.name}
-                </span>
-                <b>
-                  {plans[item.id].late > 0 ? "+" : ""}
-                  {plans[item.id].late}d
-                </b>
+            <div className={css.focus}>
+              <p>
+                {p.owner} · requested {p.deadline}
+              </p>
+              <button className="btn" onClick={() => visit("Commercial value")}>
+                Commercial value
               </button>
-            ))}
-          </div>
-          <div className={css.focus}>
-            <p>
-              {p.owner} · requested {p.deadline}
-            </p>
-            <button className="btn" onClick={() => visit("Commercial value")}>
-              Commercial value
+              <button
+                className="btn primary"
+                onClick={() => visit("Execution")}
+              >
+                Review production
+              </button>
+            </div>
+          </>
+        }
+      >
+        <div className={css.bar}>
+          <span>
+            <strong>{picked}</strong> ·{" "}
+            {work.length
+              ? work.map((t) => team.steps[t.step][0]).join(" / ")
+              : "No remaining work"}
+          </span>
+          {work.length > 0 && (
+            <button
+              className="btn primary"
+              onClick={() =>
+                go({ view: "Execution", step: work[0].step, project: p.id })
+              }
+            >
+              Open {team.steps[work[0].step][0]}
             </button>
-            <button className="btn primary" onClick={() => visit("Execution")}>
-              Review production
-            </button>
-          </div>
-        </>
-      }
-    >
-      <div className={css.bar}>
-        <span>
-          <strong>{picked}</strong> ·{" "}
-          {work.length
-            ? work.map((t) => team.steps[t.step][0]).join(" / ")
-            : "No remaining work"}
-        </span>
-        <button className="btn" onClick={() => visit("Schedule")}>
-          Inspect schedule
-        </button>
-      </div>
-    </Field>
+          )}
+          <button className="btn" onClick={() => visit("Schedule")}>
+            Inspect schedule
+          </button>
+        </div>
+      </Field>
+    </>
   );
 }
 
@@ -147,7 +173,9 @@ function Schedule({
   p,
   save,
   busy,
+  go,
 }: {
+  go: Visit;
   team: Team;
   p: Project;
   save: (data: Record<string, unknown>) => void;
@@ -181,7 +209,8 @@ function Schedule({
             <thead>
               <tr>
                 <th>Remaining step</th>
-                <th>Assigned</th>
+                <th>Capacity pool</th>
+                <th>Extra weekdays</th>
                 <th>Active</th>
                 <th>Starts</th>
                 <th>Through review</th>
@@ -190,8 +219,18 @@ function Schedule({
             <tbody>
               {plan.tasks.map((t) => (
                 <tr key={t.step}>
-                  <td>{team.steps[t.step][0]}</td>
+                  <td>
+                    <button
+                      className={css.inline}
+                      onClick={() =>
+                        go({ view: "Execution", project: p.id, step: t.step })
+                      }
+                    >
+                      {team.steps[t.step][0]} →
+                    </button>
+                  </td>
                   <td>{t.owner}</td>
+                  <td>{t.capacity_wait}</td>
                   <td>{t.hours} h</td>
                   <td>{t.start}</td>
                   <td>{t.finish}</td>
@@ -202,11 +241,13 @@ function Schedule({
         </div>
         <p>
           Weekdays from today in UTC. Earlier deadlines and their prerequisites
-          take priority. Each task goes to the available person who can finish
-          soonest, with lighter workloads breaking ties. The pool assumes
-          interchangeable staff, no holidays and one working-day boundary
-          between dependent tasks. Each open review reserves the full window
-          without using labour hours.
+          take priority. Extra weekdays show the effect of other bookings on
+          each task, excluding review time. An assigned contributor is reserved
+          when their account name matches a pool member. Otherwise the forecast
+          uses the available person who can finish soonest, with lighter
+          workloads breaking ties. The pool assumes interchangeable staff, no
+          holidays and one working-day boundary between dependent tasks. Each
+          open review reserves the full window without using labour hours.
         </p>
       </section>
       <section className={css.surface}>
@@ -384,9 +425,33 @@ export function TeamWorkspace({
   sandbox: () => void;
   executive: () => void;
 }) {
-  const [team, setTeam] = useState<Team>(),
-    [selected, select] = useState(""),
-    [tab, visit] = useState("Portfolio");
+  const [team, setTeam] = useState<Team>();
+  const [target, setTarget] = useState<Target>(readTarget);
+  const { project: selected, view: tab } = target;
+  const [success, notify] = useState("");
+  useEffect(() => {
+    const sync = () => {
+      setTarget(readTarget());
+      setError("");
+      notify("");
+    };
+    window.addEventListener("popstate", sync);
+    return () => window.removeEventListener("popstate", sync);
+  }, []);
+  const go: Visit = (to) => {
+    const url = new URL(location.href);
+    writeTarget(url, to);
+    if (url.href !== location.href) history.pushState(history.state, "", url);
+    setTarget(to);
+    setError("");
+    notify("");
+  };
+  const visit = (view: View) => go({ view, project: p?.id });
+  const select = (project: string) =>
+    go({
+      project,
+      view: tab === "Intake" || tab === "My Work" ? "Portfolio" : tab,
+    });
   const [error, setError] = useState(""),
     [busy, setBusy] = useState(false),
     [changed, setChanged] = useState(false);
@@ -428,20 +493,43 @@ export function TeamWorkspace({
     }, 12000);
     return () => clearInterval(timer);
   }, [refresh, busy, team]);
-  const p = team?.projects.find((x) => x.id === selected) ?? team?.projects[0];
+  const p = selected
+    ? team?.projects.find((x) => x.id === selected)
+    : team && rankProjects(team)[0];
+  const missing =
+    team &&
+    ((selected && !p) ||
+      (target.step && !Object.hasOwn(team.steps, target.step)));
   const canWrite = !!team?.identity.permissions.includes("sources:write");
   const canReview = !!team?.identity.permissions.includes("decisions:approve");
   async function save(path: string, data: Record<string, unknown> | FormData) {
     setError("");
+    notify("");
     setBusy(true);
     seq.current++;
     try {
       const result = await postTeam(path, data);
       if (path === "projects") {
-        select(result.id);
-        visit("Portfolio");
+        go({ view: "Portfolio", project: result.id });
       }
       await refresh();
+      const action = path.split("/").at(-1)!;
+      const messages: Record<string, string> = {
+        projects:
+          "Project created. Check the intake and start the first draft.",
+        assign: "Assignment saved. The resource plan has been recalculated.",
+        edit: "New version saved for review. Dependent work has been recalculated.",
+        sources: "Source version saved. Check the updated schedule.",
+        review:
+          data instanceof FormData
+            ? "Decision saved."
+            : data.decision === "reject"
+              ? "Feedback saved. Revise or retry the rejected draft."
+              : "Approval saved. The next open step is shown below.",
+        capacity: "Team schedule recalculated.",
+        run: "Run finished. Check the result before approving.",
+      };
+      notify(messages[action] ?? "Saved to the team workspace.");
       return true;
     } catch (e) {
       setError(String(e));
@@ -481,6 +569,17 @@ export function TeamWorkspace({
         }
       : undefined;
   const view = !p && tab !== "Connections" ? "Intake" : tab;
+  const destination = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!p || !target.view) return;
+    const id = requestAnimationFrame(() => {
+      if (view === "Execution" || view === "My Work") {
+        destination.current?.focus({ preventScroll: true });
+        destination.current?.scrollIntoView({ block: "start" });
+      }
+    });
+    return () => cancelAnimationFrame(id);
+  }, [p?.id, target.view, target.step]);
   return (
     <div className={skin.fieldTheme + " " + css.page}>
       <div className={css.bar}>
@@ -498,7 +597,6 @@ export function TeamWorkspace({
               value={p.id}
               onChange={(e) => {
                 select(e.target.value);
-                if (view === "Intake") visit("Portfolio");
               }}
             >
               {team.projects.map((x) => (
@@ -559,9 +657,13 @@ export function TeamWorkspace({
           </form>
         </section>
       )}
+      {api.server && !team && !error && (
+        <p role="status">Loading team projects and decisions…</p>
+      )}
       {error && (
         <p role="alert" className={css.guide}>
-          {error}
+          {error} Review your inputs or refresh the team to load the latest
+          version.
         </p>
       )}
       {changed && (
@@ -583,6 +685,7 @@ export function TeamWorkspace({
               ...(p
                 ? [
                     "Portfolio",
+                    "My Work",
                     "Schedule",
                     "Execution",
                     "Commercial value",
@@ -597,7 +700,7 @@ export function TeamWorkspace({
                 key={name}
                 aria-pressed={name === view}
                 onClick={() => {
-                  visit(name);
+                  visit(name as View);
                   setError("");
                 }}
               >
@@ -605,122 +708,157 @@ export function TeamWorkspace({
               </button>
             ))}
           </div>
-          <WorkspaceStage motionKey={view + selected}>
-            {view === "Intake" &&
-              (canWrite ? (
-                <section className={css.surface}>
-                  <Kicker>Project intake</Kicker>
-                  <h2>Start a shared project</h2>
-                  <form
-                    className={css.form}
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      void save("projects", new FormData(e.currentTarget));
-                    }}
-                  >
-                    <div className={css.fields}>
-                      <label>
-                        Project or client
-                        <input
-                          type="text"
-                          name="name"
-                          required
-                          maxLength={100}
-                        />
-                      </label>
-                      <label>
-                        Project owner
-                        <input
-                          type="text"
-                          name="owner"
-                          required
-                          maxLength={100}
-                        />
-                      </label>
-                      <label>
-                        Requested deadline
-                        <input type="date" name="deadline" required />
-                      </label>
-                    </div>
-                    <label>
-                      Pages in order, comma separated
-                      <input
-                        type="text"
-                        name="pages"
-                        required
-                        defaultValue="Home, About, Services, Contact"
-                      />
-                    </label>
-                    {p && (
-                      <label>
-                        Website depends on release of
-                        <select name="after">
-                          <option value="">No prerequisite</option>
-                          {team.projects.map((x) => (
-                            <option key={x.id} value={x.id}>
-                              {x.name}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                    )}
-                    {files}
-                    <p>
-                      Upload an initial brief, transcript or related materials
-                      in TXT, Markdown, CSV, JSON, SRT, VTT, text PDF or DOCX.
-                      Add separate brand and SEO inputs in Evidence.
-                    </p>
-                    <button className="btn primary" disabled={busy}>
-                      Create project
-                    </button>
-                  </form>
-                </section>
-              ) : (
-                <p>Waiting for a project from a team analyst.</p>
-              ))}
-            {p && desk && (
-              <div className={css.page} key={p.id}>
-                {view === "Portfolio" && (
-                  <Portfolio desk={desk} select={select} visit={visit} />
-                )}
-                {view === "Execution" && <Execution {...desk} />}
-                {view === "Evidence" && <Evidence {...desk} />}
-                {view === "Commercial value" && <CommercialView {...desk} />}
-                {view === "Schedule" && (
-                  <Schedule
-                    key={team.capacity.revision}
-                    team={team}
-                    p={p}
-                    busy={busy}
-                    save={(data) => save("capacity", data)}
-                  />
-                )}
-                {view === "Connections" && <Actions {...desk} />}
-                {view === "History" && (
-                  <section className={css.surface}>
-                    <Kicker>Audit history</Kicker>
-                    <h2>{p.name}</h2>
-                    {[...p.history].reverse().map((h) => (
-                      <div className={css.receipt} key={h.revision}>
-                        r{h.revision} · {h.event} · {h.actor}
-                        <p>
-                          {when(h.at)} · {h.detail}
-                        </p>
-                      </div>
-                    ))}
-                  </section>
-                )}
-              </div>
+          <div className={css.destination} tabIndex={-1} ref={destination}>
+            {success && (
+              <p role="status" className={css.guide}>
+                {success}
+              </p>
             )}
-            {view === "Connections" &&
-              (team.identity.role === "admin" ? (
-                <Accounts />
-              ) : (
-                <p>
-                  Account connections are managed by a workspace administrator.
-                </p>
-              ))}
-          </WorkspaceStage>
+            {busy && <p role="status">Updating the team workspace…</p>}
+            {missing ? (
+              <div className={css.guide} role="alert">
+                This project or deliverable isn’t available in your workspace.
+                <button
+                  className="btn"
+                  onClick={() => go({ view: "Portfolio" })}
+                >
+                  Return to portfolio
+                </button>
+              </div>
+            ) : (
+              <WorkspaceStage motionKey={view + selected}>
+                {view === "Intake" &&
+                  (canWrite ? (
+                    <section className={css.surface}>
+                      <Kicker>Project intake</Kicker>
+                      <h2>Start a shared project</h2>
+                      <form
+                        className={css.form}
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          void save("projects", new FormData(e.currentTarget));
+                        }}
+                      >
+                        <div className={css.fields}>
+                          <label>
+                            Project or client
+                            <input
+                              type="text"
+                              name="name"
+                              required
+                              maxLength={100}
+                            />
+                          </label>
+                          <label>
+                            Project owner
+                            <input
+                              type="text"
+                              name="owner"
+                              required
+                              maxLength={100}
+                            />
+                          </label>
+                          <label>
+                            Requested deadline
+                            <input type="date" name="deadline" required />
+                          </label>
+                        </div>
+                        <label>
+                          Pages in order, comma separated
+                          <input
+                            type="text"
+                            name="pages"
+                            required
+                            defaultValue="Home, About, Services, Contact"
+                          />
+                        </label>
+                        {p && (
+                          <label>
+                            Website depends on release of
+                            <select name="after">
+                              <option value="">No prerequisite</option>
+                              {team.projects.map((x) => (
+                                <option key={x.id} value={x.id}>
+                                  {x.name}
+                                </option>
+                              ))}
+                            </select>
+                          </label>
+                        )}
+                        {files}
+                        <p>
+                          Upload an initial brief, transcript or related
+                          materials in TXT, Markdown, CSV, JSON, SRT, VTT, text
+                          PDF or DOCX. Add separate brand and SEO inputs in
+                          Evidence.
+                        </p>
+                        <button className="btn primary" disabled={busy}>
+                          Create project
+                        </button>
+                      </form>
+                    </section>
+                  ) : (
+                    <p>Waiting for a project from a team analyst.</p>
+                  ))}
+                {p && desk && (
+                  <div className={css.page} key={p.id}>
+                    {view === "Portfolio" && (
+                      <Portfolio
+                        desk={desk}
+                        select={select}
+                        visit={visit}
+                        go={go}
+                      />
+                    )}
+                    {view === "My Work" && (
+                      <MyWork team={team} target={target} visit={go} />
+                    )}
+                    {view === "Execution" && (
+                      <Execution {...desk} step={target.step} visit={go} />
+                    )}
+                    {view === "Evidence" && <Evidence {...desk} />}
+                    {view === "Commercial value" && (
+                      <CommercialView {...desk} />
+                    )}
+                    {view === "Schedule" && (
+                      <Schedule
+                        key={team.capacity.revision}
+                        team={team}
+                        p={p}
+                        busy={busy}
+                        go={go}
+                        save={(data) => save("capacity", data)}
+                      />
+                    )}
+                    {view === "Connections" && <Actions {...desk} />}
+                    {view === "History" && (
+                      <section className={css.surface}>
+                        <Kicker>Audit history</Kicker>
+                        <h2>{p.name}</h2>
+                        {[...p.history].reverse().map((h) => (
+                          <div className={css.receipt} key={h.revision}>
+                            r{h.revision} · {h.event} · {h.actor}
+                            <p>
+                              {when(h.at)} · {h.detail}
+                            </p>
+                          </div>
+                        ))}
+                      </section>
+                    )}
+                  </div>
+                )}
+                {view === "Connections" &&
+                  (team.identity.role === "admin" ? (
+                    <Accounts />
+                  ) : (
+                    <p>
+                      Account connections are managed by a workspace
+                      administrator.
+                    </p>
+                  ))}
+              </WorkspaceStage>
+            )}
+          </div>
         </>
       )}
     </div>

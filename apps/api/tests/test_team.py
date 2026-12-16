@@ -429,3 +429,40 @@ def test_provider_boundary_and_pending_finances(client, monkeypatch):
     assert p["commercial"]["forecast"]["profit"] is None
     assert p["commercial"]["actual"] is None
     assert all(r["actual_saved"] is None for r in p["commercial"]["rows"])
+
+
+def test_work_assignment_and_targeted_drafting(client):
+    pid = create(client)
+    assert snapshot(client)["writers"] == ["qa-admin", "qa-analyst"]
+    rev = load(client, pid)["revision"]
+    post(client, pid, "assign", 403, "viewer", step="brand", assignee="qa-analyst")
+    post(client, pid, "assign", 422, "admin", step="brand", assignee="qa-viewer")
+    post(client, pid, "assign", 403, step="brand", assignee="qa-admin")
+    post(client, pid, "assign", step="brand", assignee="qa-analyst")
+    post(client, pid, "assign", 409, "admin", revision=rev, step="brand", assignee="")
+    post(client, pid, "assign", role="admin", step="brand", assignee="qa-admin")
+    post(client, pid, "assign", 403, step="brand", assignee="qa-analyst")
+    post(client, pid, "run", 409, step="position")
+    post(client, pid, "run", 422, step="scope", retry="scope")
+    post(client, pid, "run", step="brand")
+    p = load(client, pid)
+    assert p["nodes"]["brand"]["assignee"] == "qa-admin"
+    assert p["nodes"]["brand"]["state"] == "review"
+    assert p["nodes"]["scope"]["state"] == "pending"
+    assert any(h["event"] == "Assignment" for h in p["history"])
+    approve(client, pid, "brand")
+    post(client, pid, "assign", 409, "admin", step="brand", assignee="")
+
+
+def test_capacity_wait_excludes_review(client):
+    pid = create(client)
+    r = client.post(ROOT + "/capacity", headers=ADMIN, json={
+        "people": {"qa-analyst": 2, "Pool": 8}, "review_days": 3, "revision": 0
+    })
+    r.raise_for_status()
+    for step in ("scope", "brand"):
+        post(client, pid, "assign", step=step, assignee="qa-analyst")
+    tasks = snapshot(client)["schedule"]["plans"][pid]["tasks"]
+    assert tasks[0]["capacity_wait"] == 0
+    assert tasks[1]["capacity_wait"] == 1
+    assert tasks[1]["owner"] == "qa-analyst"

@@ -17,7 +17,8 @@ from pydantic import Field
 from . import store
 from . import team_agents as agents
 from . import team_intake as intake
-from .access import require_capability, tenant
+from .access import Principal, require_capability, tenant
+from .settings import identity_registry
 from .team_planning import (
     DEPARTMENTS,
     STEPS,
@@ -65,6 +66,19 @@ def ready(c, t, p, k):
     return all(approved(p, d) for d in STEPS[k][3])
 
 
+def writers(who):
+    """Only operators within this tenant can own production work."""
+    if who.role == "demo":
+        return [who.actor]
+    return sorted(
+        member.actor
+        for row in identity_registry().values()
+        if (member := Principal(*row)).tenant == who.tenant
+        and not member.legacy
+        and "sources:write" in member.permissions
+    )
+
+
 @router.get("")
 def workspace(t: str = Depends(tenant)):
     who = named()
@@ -80,6 +94,7 @@ def workspace(t: str = Depends(tenant)):
                 n.pop("claim", None)
     return {
         "identity": who.public(),
+        "writers": writers(who),
         "tenant": t,
         "projects": projects,
         "capacity": capacity,
@@ -234,7 +249,34 @@ def package(pid: str, revision: int, t: str = Depends(tenant)):
     )
 
 
+class Assignment(Strict):
+    revision: int
+    step: str
+    assignee: str
+
+
+@router.post("/projects/{pid}/assign")
+def assign(pid: str, req: Assignment, t: str = Depends(tenant)):
+    who = named()
+    with store.locked(t) as c:
+        p = project(c, t, pid, req.revision)
+        editable(p)
+        node = p["nodes"].get(req.step)
+        if not node or node["state"] in ("running", "approved"):
+            raise HTTPException(409, "Select an open deliverable.")
+        if req.assignee and req.assignee not in writers(who):
+            raise HTTPException(422, "Select a current workspace contributor.")
+        if who.role != "admin" and (
+            req.assignee not in ("", who.actor)
+            or node.get("assignee") not in (None, "", who.actor)
+        ):
+            raise HTTPException(403, "Ask an administrator to reassign this work.")
+        node["assignee"] = req.assignee
+        record(c, t, p, "Assignment", STEPS[req.step][0] + " · " + (req.assignee or "Unassigned"))
+
+
 class Run(Strict):
+    step: str = ""
     revision: int
     provider: Literal["local", "agent"] = "local"
     retry: str = ""
@@ -267,6 +309,8 @@ def version(p, k, text, provider, report=None):
 @router.post("/projects/{pid}/run")
 async def run(pid: str, req: Run, t: str = Depends(tenant)):
     named()
+    if req.step and req.retry:
+        raise HTTPException(422, "Choose one ready step or a retry.")
     if req.provider == "agent":
         require_capability("models:run")
         if not agents.model_available():
@@ -276,6 +320,8 @@ async def run(pid: str, req: Run, t: str = Depends(tenant)):
         editable(p)
         jobs = {}
         for k, node in p["nodes"].items():
+            if req.step and k != req.step:
+                continue
             expired = node["state"] == "running" and node["lease"] < time.time()
             if req.retry:
                 if k != req.retry or (

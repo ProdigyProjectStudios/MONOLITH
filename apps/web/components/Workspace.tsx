@@ -20,6 +20,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import * as api from "../lib/client";
 import { type Page, pages, type Rec, type State } from "../lib/types";
 import { TeamWorkspace } from "./TeamWorkspace";
+import { writeTarget, type Target } from "../lib/teamWork";
 import { Executive, Agency } from "./Executive";
 import { Detail } from "./Detail";
 import HandoffAtlas from "./HandoffAtlas";
@@ -162,6 +163,7 @@ export default function Workspace() {
     const fn = () => {
       const next = initialPage();
       const url = new URL(location.href);
+      if (next !== "Agency operations") writeTarget(url);
       if (next === "Business map") {
         setMapMode(mapViews.find(v => v.mode === url.searchParams.get("map"))?.mode ?? "atlas");
       } else {
@@ -306,8 +308,9 @@ export default function Workspace() {
     window.addEventListener("popstate", sync);
     return ()=>window.removeEventListener("popstate", sync);
   },[]);
-  const switchAgency = (team:boolean) => {
+  const switchAgency = (team:boolean, target?:Target) => {
     const url = new URL(location.href);
+    writeTarget(url,target);
     if(team) url.searchParams.set("agency","team");
     else url.searchParams.delete("agency");
     url.hash="agency-operations";
@@ -516,7 +519,7 @@ export default function Workspace() {
               {agency && shared ? (
                 <TeamWorkspace sandbox={()=>switchAgency(false)} executive={()=>navigate("Executive intelligence")} />
               ) : agency ? (
-                <Agency teamWorkspace={()=>switchAgency(true)} key={JSON.stringify([s.tenant,s.identity?.actor])} s={s} navigate={navigate} />
+                <Agency myWork={()=>switchAgency(true,{view:"My Work"})} teamWorkspace={()=>switchAgency(true)} key={JSON.stringify([s.tenant,s.identity?.actor])} s={s} navigate={navigate} />
               ) : page === "Executive intelligence" ? (
                 <Executive openAgency={switchAgency} s={s} runs={investigation.runs} navigate={navigate} open={(rec,initialTab)=>setDrawer({...rec,initialTab})}
                   inspect={name=>{setSystem(name);navigate("Business map","topology")}}

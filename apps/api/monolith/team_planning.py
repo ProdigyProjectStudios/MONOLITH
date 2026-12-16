@@ -183,7 +183,11 @@ def schedule(projects, capacity, today: date):
                     left -= count
                 return day, loads[person] / people[person], person, slots
 
-            end, _, owner, slots = min(map(fitted, people))
+            assigned = p["nodes"][k].get("assignee")
+            eligible = [assigned] if assigned in people else people
+            end, _, owner, slots = min(map(fitted, eligible))
+            # Compare to uninterrupted access to this same worker, excluding reviews.
+            duration = (hours + people[owner] - 1) // people[owner]
             for day, used in slots:
                 booked[owner][day] += used
             loads[owner] += hours
@@ -193,6 +197,7 @@ def schedule(projects, capacity, today: date):
                     "step": k,
                     "department": dept,
                     "owner": owner if hours else "Reviewer",
+                    "capacity_wait": end - start - duration,
                     "hours": hours,
                     "start": business(slots[0][0] if slots else start).isoformat(),
                     "finish": business(max(0, finish[k] - 1)).isoformat(),

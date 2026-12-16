@@ -25,6 +25,7 @@ type Draft = {
   sources: Record<string, number>;
 };
 type Node = {
+  assignee?: string;
   state: string;
   versions: Draft[];
   attempts: number;
@@ -105,6 +106,7 @@ export type Project = {
 };
 export type Team = {
   tenant: string;
+  writers: string[];
   identity: { role: string; actor: string; permissions: string[] };
   projects: Project[];
   ai: boolean;
@@ -128,6 +130,7 @@ export type Team = {
           department: string;
           owner: string;
           hours: number;
+          capacity_wait: number;
           start: string;
           finish: string;
         }[];

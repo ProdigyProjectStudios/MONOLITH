@@ -1,5 +1,11 @@
 # Implementation progress
 
+## Agency usability · paused for handoff
+
+- Inspected the running f9686c4 interface through eight role scenarios. See [the audit](docs/agency-usability/README.md). These are browser task walkthroughs, without real-user testing.
+- Added decision-first project ranking, labelled economics, links to individual project views, My Work filters, eight specialist contexts, assignment and single-step generation, progress and blocker links, a readable field selector, expanded visualisation mode and guided chapters. Changes are saved for further testing.
+- Added API coverage for role and revision checks, targeted execution and capacity delay. Initial TypeScript failure in the tab handler was edited. Typecheck, build, full API suite, browser acceptance, screenshots and authenticated external checks still need confirmation. Do not use prior passing results as evidence for this checkpoint. See [HANDOVER.md](HANDOVER.md) for restart instructions.
+
 ## Private preview session fix
 
 - Reproduced the reported cross-workspace 401 using an HttpOnly cookie gate. The original HTML request carried the session cookie. The first workspace data request omitted it. Every route waited on the same failed bootstrap.

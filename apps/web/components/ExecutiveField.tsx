@@ -33,9 +33,18 @@ export function Field({
   selected: string;
   choose: (id: string) => void;
 }) {
+  const [full, expand] = useState(false);
+  const caption =
+    label === "Measured operations"
+      ? "Nodes show event volume. Follow a handoff to find the systems behind a recommendation."
+      : label === "Team capacity"
+        ? "Nodes show remaining active hours by department. Lines mark required handoffs. Select a department to open its work."
+        : "Nodes show planned effort by phase. Follow the links to inspect approval delays and compare schedules.";
   return (
     <section className={atlas.atlas} aria-label={label}>
-      <div className={atlas.layout}>
+      <div
+        className={[atlas.layout, css.visual, full ? css.full : ""].join(" ")}
+      >
         <article className={atlas.field}>
           <div className={atlas.chamber}>
             <HandoffBackdrop
@@ -49,6 +58,30 @@ export function Field({
                 <h2>{title}</h2>
               </div>
             </header>
+            <div className={css.fieldControls}>
+              <p>{caption}</p>
+              <div className={css.bar}>
+                <select
+                  aria-label={"Inspect " + label.toLowerCase() + " as a list"}
+                  value={selected}
+                  onChange={(e) => choose(e.target.value)}
+                >
+                  {!selected && <option value="">Select a system</option>}
+                  {systems.map((n) => (
+                    <option key={n.id || n.name} value={n.id || n.name}>
+                      {n.name} · {n.count} {unit}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  className={css.inline}
+                  aria-pressed={full}
+                  onClick={() => expand(!full)}
+                >
+                  {full ? "Compact view" : "Expand visualisation"}
+                </button>
+              </div>
+            </div>
             {systems.length > 0 && (
               <div className={css.canvas}>
                 <Topology
@@ -61,7 +94,9 @@ export function Field({
                 />
               </div>
             )}
-            <div className={css.focus}>{children}</div>
+            <div className={css.focus} aria-live="polite">
+              {children}
+            </div>
           </div>
           <dl className={atlas.metrics}>
             {metrics.map(([key, value]) => (
@@ -333,6 +368,9 @@ export function LaunchField({
           }{" "}
           / {phase.items.length} approved
         </span>
+        <button className="btn" onClick={simulate}>
+          Test review windows
+        </button>
       </div>
       <p>
         {work
