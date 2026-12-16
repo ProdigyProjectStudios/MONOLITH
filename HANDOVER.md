@@ -1,6 +1,8 @@
 # Executive Intelligence and Agency Operations
 
-## Start here · Execution and departmental handoffs after 1b5c552
+## Start here · Execution and departmental handoffs at ad2b734
+
+The feature commit follows 1b5c552. Its final production export passed both the WebGL and 2D delivery checks down to 320 px, the four-role journey including cross-project return, and the original Studio and fictional agency regressions. See [the full verification record](PROGRESS.md).
 
 Continue from the remote tip of `feature/executive-agency-v96`. Verify ancestry and preserve newer work. Push only to that branch. No merge, force push, deployment, paid AI or live client accounts. Read AGENTS.md, PROGRESS.md, ROADMAP.md, docs/agency-usability/BRIEF.md and the [current walkthrough](docs/agency-usability/delivery/README.md). Keep the Overview renderer, v9.6 typography, compact navigation, existing studios and all review, QA and permission gates. Conserve usage.
 
