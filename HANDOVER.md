@@ -1,5 +1,9 @@
 # Executive Intelligence and Agency Operations
 
+## Specialist workflow checkpoint after c02c23c
+
+Codex owns both redesigns. Keep the executive decision board, layered stage diagram and agency navigation. Execution now pairs a stage navigator and draft with its expert tools, history, version comparison and sign-off. See SpecialistPath.tsx, Specialist.module.css, TeamExecution.tsx, WorkContext.tsx and ExpertDesk.tsx. The next work covers financial analysis, remaining agency views and full regression. Preserve the nine other screens and continue on the feature branch only. The build and guest check below apply to this checkpoint.
+
 ## Current checkpoint · Executive and Agency redesign
 
 Resume from the remote tip of `feature/executive-agency-v96` in ProdigyProjectStudios/MONOLITH. The Replit preservation commit `3cd575f` is the visual baseline. Replit is stopped. The owner has asked Codex to lead a substantial front-end redesign here. This supersedes older design ownership notes. Preserve all prior functionality, the other nine screens, workspace navigation, type, field engines and the v9.6 identity. No merge to main, deployment, paid calls or real accounts. Push clean checkpoints only to this feature branch.

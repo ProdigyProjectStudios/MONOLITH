@@ -7,13 +7,16 @@ import {
   nextStep,
   work,
 } from "../lib/teamWork";
+import s from "./Specialist.module.css";
 import css from "./Executive.module.css";
 
 export function WorkContext({
   desk,
   w,
   visit,
+  reference = false,
 }: {
+  reference?: boolean;
   desk: Desk;
   w: Work;
   visit: Visit;
@@ -51,70 +54,145 @@ export function WorkContext({
         ? { specialty: w.practice?.name, queue: "All" }
         : {}),
     });
+  if (reference)
+    return (
+      <div className={s.reference}>
+        <div className={s.owner}>
+          <h3>Responsibility</h3>
+          <p>
+            {p.owner} owns delivery · due {p.deadline}
+            {task ? " · planned through " + task.finish : ""}
+          </p>
+          <div className={css.buttons}>
+            {editable && admin ? (
+              <label>
+                Assigned to{" "}
+                <select
+                  value={assignee || ""}
+                  disabled={busy}
+                  onChange={(e) =>
+                    void send("assign", { step: key, assignee: e.target.value })
+                  }
+                >
+                  <option value="">Unassigned</option>
+                  {team.writers.map((a) => (
+                    <option key={a}>{a}</option>
+                  ))}
+                </select>
+              </label>
+            ) : (
+              <span>{assignee || "Unassigned"}</span>
+            )}
+            {editable && (!assignee || mine) && (
+              <button
+                className="btn"
+                disabled={busy}
+                onClick={() =>
+                  void send("assign", {
+                    step: key,
+                    assignee: mine ? "" : team.identity.actor,
+                  })
+                }
+              >
+                {mine ? "Release assignment" : "Assign to me"}
+              </button>
+            )}
+            <button className={css.inline} onClick={() => open("My Work")}>
+              {w.practice?.name} →
+            </button>
+          </div>
+          {task && task.hours > 0 && (
+            <small>
+              {task.hours} active h ·{" "}
+              {task.owner === assignee ? "Reserved for " : "Pool forecast · "}
+              {task.owner} · {task.start} to {task.finish} including review
+              {task.capacity_wait > 0 &&
+                " · " +
+                  task.capacity_wait +
+                  " extra " +
+                  (task.capacity_wait === 1 ? "weekday" : "weekdays") +
+                  " from other bookings"}
+              {assignee &&
+                assignee !== task.owner &&
+                " · Assignee is outside the capacity pool"}
+              {" · "}
+              <button className={css.inline} onClick={() => open("Schedule")}>
+                Resource plan
+              </button>
+            </small>
+          )}
+        </div>
+        <div className={s.brief}>
+          <h3>Handoff</h3>
+          <p>
+            {context.practice?.standard}{" "}
+            {downstream.length > 0 &&
+              "Required for " +
+                downstream.map((k) => team.steps[k][0]).join(" and ") +
+                "."}
+          </p>
+          <details>
+            <summary>
+              Working brief · {context.approved.length} approved inputs
+            </summary>
+            <div className={css.page}>
+              <p>{context.practice?.method}</p>
+              <p>Pages · {p.pages.join(" / ")}</p>
+              <div className={css.buttons}>
+                <button className="btn" onClick={() => open("Evidence")}>
+                  Source materials
+                </button>
+                <button
+                  className="btn"
+                  onClick={() => open("Commercial value")}
+                >
+                  Budget & hours
+                </button>
+              </div>
+              {context.sources.map(({ kind, source }) =>
+                source ? (
+                  <details key={kind}>
+                    <summary>
+                      Source · {kind} v{source.version} ·{" "}
+                      {source.files.map((file) => file.name).join(", ")}
+                    </summary>
+                    <pre>{source.text}</pre>
+                  </details>
+                ) : (
+                  <button
+                    key={kind}
+                    className={css.inline}
+                    onClick={() => open("Evidence")}
+                  >
+                    No separate {kind === "seo" ? "SEO research" : kind}{" "}
+                    supplied · Open evidence →
+                  </button>
+                ),
+              )}
+              {context.approved.map((d) => (
+                <details key={d.step}>
+                  <summary>
+                    {team.steps[d.step][0]} v{d.version} · {d.reviewer}
+                  </summary>
+                  <pre>{d.text}</pre>
+                  <button
+                    className="btn"
+                    aria-label={
+                      "Inspect " + team.steps[d.step][0] + " version history"
+                    }
+                    onClick={() => visit(work(team, p, d.step).target)}
+                  >
+                    Inspect version history
+                  </button>
+                </details>
+              ))}
+            </div>
+          </details>
+        </div>
+      </div>
+    );
   return (
     <>
-      <p>
-        {p.name} · {p.owner} owns delivery · due {p.deadline}
-        {task ? " · planned through " + task.finish : ""}
-      </p>
-      <div className={css.buttons}>
-        {editable && admin ? (
-          <label>
-            Assigned to{" "}
-            <select
-              value={assignee || ""}
-              disabled={busy}
-              onChange={(e) =>
-                void send("assign", { step: key, assignee: e.target.value })
-              }
-            >
-              <option value="">Unassigned</option>
-              {team.writers.map((a) => (
-                <option key={a}>{a}</option>
-              ))}
-            </select>
-          </label>
-        ) : (
-          <span>{assignee || "Unassigned"}</span>
-        )}
-        {editable && (!assignee || mine) && (
-          <button
-            className="btn"
-            disabled={busy}
-            onClick={() =>
-              void send("assign", {
-                step: key,
-                assignee: mine ? "" : team.identity.actor,
-              })
-            }
-          >
-            {mine ? "Release assignment" : "Assign to me"}
-          </button>
-        )}
-        <button className={css.inline} onClick={() => open("My Work")}>
-          {w.practice?.name} →
-        </button>
-      </div>
-      {task && task.hours > 0 && (
-        <small>
-          {task.hours} active h ·{" "}
-          {task.owner === assignee ? "Reserved for " : "Pool forecast · "}
-          {task.owner} · {task.start} to {task.finish} including review
-          {task.capacity_wait > 0 &&
-            " · " +
-              task.capacity_wait +
-              " extra " +
-              (task.capacity_wait === 1 ? "weekday" : "weekdays") +
-              " from other bookings"}
-          {assignee &&
-            assignee !== task.owner &&
-            " · Assignee is outside the capacity pool"}
-          {" · "}
-          <button className={css.inline} onClick={() => open("Schedule")}>
-            Resource plan
-          </button>
-        </small>
-      )}
       {review && (w.state === "rejected" || w.state === "review") && (
         <div className={css.guide}>
           <h3>
@@ -152,12 +230,8 @@ export function WorkContext({
           Continue with {next.title}
         </button>
       )}
-      {w.state === "review" && (
-        <p>
-          {canReview
-            ? "Check the saved version below. Request changes with a reason or approve it."
-            : "Waiting for a workspace approver."}{" "}
-        </p>
+      {w.state === "review" && !canReview && (
+        <p>Waiting for a workspace approver. </p>
       )}
       {w.state === "ready" && !canWrite && (
         <p>
@@ -223,67 +297,6 @@ export function WorkContext({
                 : " · Check the preview ZIP against the report below"}
           </p>
         )}
-      <p>
-        {context.practice?.standard}{" "}
-        {downstream.length > 0 &&
-          "Required for " +
-            downstream.map((k) => team.steps[k][0]).join(" and ") +
-            "."}
-      </p>
-      <details>
-        <summary>
-          Working brief · {context.approved.length} approved inputs
-        </summary>
-        <div className={css.page}>
-          <p>{context.practice?.method}</p>
-          <p>Pages · {p.pages.join(" / ")}</p>
-          <div className={css.buttons}>
-            <button className="btn" onClick={() => open("Evidence")}>
-              Source materials
-            </button>
-            <button className="btn" onClick={() => open("Commercial value")}>
-              Budget & hours
-            </button>
-          </div>
-          {context.sources.map(({ kind, source }) =>
-            source ? (
-              <details key={kind}>
-                <summary>
-                  Source · {kind} v{source.version} ·{" "}
-                  {source.files.map((file) => file.name).join(", ")}
-                </summary>
-                <pre>{source.text}</pre>
-              </details>
-            ) : (
-              <button
-                key={kind}
-                className={css.inline}
-                onClick={() => open("Evidence")}
-              >
-                No separate {kind === "seo" ? "SEO research" : kind} supplied ·
-                Open evidence →
-              </button>
-            ),
-          )}
-          {context.approved.map((d) => (
-            <details key={d.step}>
-              <summary>
-                {team.steps[d.step][0]} v{d.version} · {d.reviewer}
-              </summary>
-              <pre>{d.text}</pre>
-              <button
-                className="btn"
-                aria-label={
-                  "Inspect " + team.steps[d.step][0] + " version history"
-                }
-                onClick={() => visit(work(team, p, d.step).target)}
-              >
-                Inspect version history
-              </button>
-            </details>
-          ))}
-        </div>
-      </details>
     </>
   );
 }

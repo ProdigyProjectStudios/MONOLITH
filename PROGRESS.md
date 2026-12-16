@@ -1,5 +1,9 @@
 # Implementation progress
 
+## Specialist workflow
+
+Rebuilt and visually checked the transferred c02c23c branch on a fresh three-project demo. Added responsive stage navigation, draft comparison, visible quality and human review controls, expert discussion with citations, memory status and downstream links. The production build passed. Chromium exercised isolated guest access, saved conversations, propagation, approval blocking, corrections and revocation. Screen captures checked desktop, tablet and phone dimensions. All 234 API tests and 13 Node checks passed on the unchanged backend and logic. Full post-redesign verification remains open.
+
 ## Executive and Agency redesign · account transfer
 
 From Replit commit `3cd575f`, the decision view, stage graphic, navigation and grouped queues are implemented. Build, typecheck, 13 Node checks and the five-width 2D team fields run passed before the mobile spacing and scroll anchor fixes. The Schedule and Portfolio checkpoint adds a dated task timeline, workload bars and labelled stage navigation. Typecheck passed again on these changes. All 234 API tests passed on the unchanged backend. The final UI still needs a rebuild, visual review and browser regressions. The first-pass previews are not current. No live AI, external delivery, deployment or main merge. See HANDOVER.md for scope and resumption instructions.

@@ -1,6 +1,13 @@
 "use client";
 import { useEffect, useState } from "react";
-import { BookOpenCheck, MessageCircle } from "lucide-react";
+import s from "./Specialist.module.css";
+import {
+  BookOpenCheck,
+  MessageCircle,
+  Orbit,
+  ArrowUpRight,
+  Quote,
+} from "lucide-react";
 import * as api from "../lib/client";
 import { type Desk, type Guidance, when } from "../lib/team";
 import type { Visit } from "../lib/teamWork";
@@ -81,6 +88,19 @@ function Memory({
   }
   return (
     <div className={css.page}>
+      <div className={s.ledger}>
+        {["approved", "pending", "retired", "rejected"]
+          .map(
+            (state) =>
+              [state, memory.filter((m) => m.status === state).length] as const,
+          )
+          .filter(([, n]) => n)
+          .map(([state, n]) => (
+            <span key={state}>
+              {n} {state}
+            </span>
+          ))}
+      </div>
       <p>
         Approved guidance stays with this project. A change reopens this step
         and its dependent work for review.
@@ -89,7 +109,7 @@ function Memory({
         <small>No guidance saved for this step yet.</small>
       )}
       {[...memory].reverse().map((m) => (
-        <div key={m.id} className={css.receipt}>
+        <div key={m.id} className={s.note} data-status={m.status}>
           <span className={css.index}>
             #{m.id} · {m.kind} · {m.status}
           </span>
@@ -103,7 +123,20 @@ function Memory({
           <small>
             Proposed by {m.actor} {m.reviewer && " · reviewed by " + m.reviewer}
           </small>
-          <p>{m.targets.map((k) => team.steps[k][0]).join(" / ")}</p>
+          <div className={s.targets}>
+            {m.targets.map((k) => (
+              <button
+                key={k}
+                disabled={k === step}
+                onClick={() =>
+                  visit({ project: p.id, view: "Execution", step: k })
+                }
+              >
+                {team.steps[k][0]}
+                {k !== step && <ArrowUpRight size={12} />}
+              </button>
+            ))}
+          </div>
           {m.step !== step ? (
             <button
               className={css.inline}
@@ -172,6 +205,7 @@ function Memory({
             }
           }}
         >
+          <h3>Propose a new rule or method</h3>
           <label>
             Guidance type
             <select value={kind} onChange={(e) => select(e.target.value)}>
@@ -334,33 +368,38 @@ export function ExpertDesk(props: Props) {
   }
   return (
     <details
-      className={css.expert}
+      className={s.expert}
       onToggle={(e) => {
         if (e.currentTarget.open) open(true);
       }}
     >
       <summary>
-        Expert guidance · {count} active
-        {pending > 0 ? " · " + pending + " awaiting review" : ""}
+        <Orbit size={18} />
+        Expert guidance
+        <small>
+          {count} active
+          {pending > 0 ? " · " + pending + " awaiting review" : ""}
+        </small>
       </summary>
-      <div className={css.page}>
+      <div className={s.inner}>
         {error && <p role="alert">{error}</p>}
         {!data && !error && <small>Gathering current evidence…</small>}
         {data && (
           <>
-            <p>
-              <strong>{team.steps[step][0]}</strong> · {data.method}
-            </p>
-            {data.recommendation !== data.method && (
-              <p>{data.recommendation}</p>
-            )}
-            {data.target !== step && (
-              <button className={css.inline} onClick={() => link(data.target)}>
-                Open {team.steps[data.target]?.[0] || destinations[data.target]}{" "}
-                →
-              </button>
-            )}
-            <div className={css.buttons}>
+            <div className={s.advice}>
+              <span className={css.index}>Suggested next step</span>
+              <p>{data.recommendation || data.method}</p>
+              {data.target !== step && (
+                <button
+                  className={css.inline}
+                  onClick={() => link(data.target)}
+                >
+                  Open{" "}
+                  {team.steps[data.target]?.[0] || destinations[data.target]} →
+                </button>
+              )}
+            </div>
+            <div className={s.modes}>
               <button
                 className="btn"
                 aria-pressed={mode === "discussion"}
@@ -382,13 +421,19 @@ export function ExpertDesk(props: Props) {
             <div hidden={mode !== "discussion"}>
               <div className={css.page}>
                 <small>
-                  Project search · {data.references} records. Local answers use
-                  saved evidence and rules.{" "}
+                  {data.references} project records · Search uses local
+                  evidence.{" "}
                   {team.ai
                     ? "Model answers are optional."
                     : "Model answers require a configured provider and administrator."}{" "}
-                  The last 24 questions and answers are shared with your team.
+                  Your team sees the latest 24 exchanges.
                 </small>
+                {props.dirty && (
+                  <p role="status">
+                    Answers refer to the saved version. Save your changes before
+                    checking the new wording.
+                  </p>
+                )}
                 {canDiscuss && (
                   <form
                     className={css.form}
@@ -464,10 +509,17 @@ export function ExpertDesk(props: Props) {
                     </button>
                   )}
                 </div>
-                <div aria-live="polite">
+                <div aria-live="polite" className={s.thread}>
+                  {!data.turns.length && !working && (
+                    <small>
+                      Start a discussion about{" "}
+                      {team.steps[step][0].toLowerCase()}. Check each answer
+                      against its sources.
+                    </small>
+                  )}
                   {working && <p>Checking project records…</p>}
                   {[...data.turns].reverse().map((turn) => (
-                    <article key={turn.id} className={css.receipt}>
+                    <article key={turn.id} className={s.reply}>
                       <small>
                         {turn.actor} · {when(turn.at)} ·{" "}
                         {turn.revision !== p.revision
@@ -482,8 +534,15 @@ export function ExpertDesk(props: Props) {
                           : "Local project search"}
                       </span>
                       <pre>{turn.answer}</pre>
+                      {turn.citations.length > 0 && (
+                        <strong className={s.cited}>
+                          <Quote size={14} />
+                          {turn.citations.length} cited{" "}
+                          {turn.citations.length === 1 ? "record" : "records"}
+                        </strong>
+                      )}
                       {turn.citations.map((r, i) => (
-                        <blockquote key={i}>
+                        <blockquote key={r.ref + i}>
                           <small>
                             {r.kind} · {r.title}
                           </small>

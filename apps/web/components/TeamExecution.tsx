@@ -4,6 +4,9 @@ import * as api from "../lib/client";
 import { type Desk, type Connections, when } from "../lib/team";
 import { affected, nextStep, work, type Visit } from "../lib/teamWork";
 import { confirmTeamExit } from "./teamEdits";
+import { SpecialistPath, RevisionCompare } from "./SpecialistPath";
+import { FileText, ShieldCheck, History } from "lucide-react";
+import s from "./Specialist.module.css";
 import { ExpertDesk } from "./ExpertDesk";
 import { WorkContext } from "./WorkContext";
 import { Kicker } from "./UI";
@@ -68,114 +71,115 @@ export function Execution(desk: Desk & { step?: string; visit: Visit }) {
     });
   }
   return (
-    <div className={css.page}>
-      <section className={css.guide + " " + css.runbar}>
-        <div className={css.bar}>
-          <Kicker>Execution · revision {p.revision}</Kicker>
-          <div className={css.buttons}>
-            {canWrite && ready.length > 0 && (
-              <button
-                className="btn primary"
-                disabled={busy || dirty}
-                onClick={() => run("local")}
-              >
-                Run ready steps ({ready.length})
-              </button>
-            )}
-            {team.ai &&
-              ready.some((k) =>
-                [
-                  "scope",
-                  "brand",
-                  "position",
-                  "creative",
-                  "seo",
-                  "copy",
-                ].includes(k),
-              ) && (
-                <button
-                  className="btn"
-                  disabled={busy || dirty}
-                  onClick={() => run("agent")}
-                >
-                  Use configured model
-                </button>
-              )}
-            {["review", "approved"].includes(p.nodes.build.state) && (
-              <button
-                className="btn"
-                disabled={busy}
-                onClick={() =>
-                  download(
-                    "site?revision=" + p.revision,
-                    "website-r" + p.revision + ".zip",
-                  )
-                }
-              >
-                Download{" "}
-                {p.nodes.launch.state === "approved" ? "release" : "preview"}{" "}
-                ZIP
-              </button>
-            )}
-          </div>
-        </div>
-        <p>
-          {busy
-            ? "Updating the project…"
-            : ready.length
-              ? "Ready · " +
-                ready.map((k) => team.steps[k][0]).join(" / ") +
-                "."
-              : p.nodes.launch.state === "approved"
-                ? "Release authorised. Nothing was deployed."
-                : item.state === "qa" || item.state === "failed"
-                  ? "Resolve the failed check below to continue."
-                  : "Review saved versions to unlock the next work."}{" "}
-          Local drafts use templates.{" "}
-          {team.ai
-            ? "Configured model use is optional."
-            : "Model drafts require an enabled provider and administrator access."}{" "}
-          Each approval is manual.
-        </p>
-      </section>
-      <div className={css.desk + " " + css.production}>
-        <section className={css.surface}>
-          <Kicker>
-            Intake to launch ·{" "}
-            {list.filter((k) => p.nodes[k].state === "approved").length}/
-            {list.length}
-          </Kicker>
-          <button
-            className={css.inline}
-            onClick={() => visit({ view: "My Work", project: p.id })}
-          >
+    <div className={s.studio}>
+      <header className={s.hero}>
+        <div className={s.line}>
+          <button onClick={() => visit({ view: "My Work", project: p.id })}>
             ← My Work
           </button>
-          <div className={css.list}>
-            {list.map((k) => (
-              <button
-                key={k}
-                aria-pressed={key === k}
-                data-state={work(team, p, k).state}
-                onClick={() => visit(work(team, p, k).target)}
-              >
-                {team.steps[k][0]}
-                <small>{work(team, p, k).status}</small>
-              </button>
-            ))}
+          <span>
+            {p.name} · revision {p.revision}
+          </span>
+        </div>
+        <div className={css.bar}>
+          <div>
+            <Kicker>{item.practice?.name ?? dept}</Kicker>
+            <h2>{title}</h2>
           </div>
-        </section>
-        <section
-          className={css.surface}
-          key={key + ":" + v?.version + node.state}
-        >
-          <Kicker>
-            {dept} · {item.status} · {node.attempts}{" "}
-            {node.attempts === 1 ? "attempt" : "attempts"}
-          </Kicker>
-          <h2>{title}</h2>
-          <WorkContext w={item} desk={desk} visit={visit} />
+          <div className={s.signal} data-state={item.state}>
+            <i />
+            {item.status}
+            {v && node.state !== "pending" ? " · v" + v.version : ""}
+          </div>
+        </div>
+        <SpecialistPath desk={desk} selected={key} visit={visit} />
+      </header>
+      <div className={s.split} key={key + ":" + v?.version + node.state}>
+        <aside className={s.tools}>
           <ExpertDesk desk={desk} step={key} visit={visit} dirty={dirty} />
+          <WorkContext w={item} desk={desk} visit={visit} reference />
+          <div className={s.batch}>
+            <Kicker>Project tools</Kicker>
+            <div className={css.buttons}>
+              {canWrite && ready.length > 0 && (
+                <button
+                  className="btn primary"
+                  disabled={busy || dirty}
+                  onClick={() => run("local")}
+                >
+                  Run ready steps ({ready.length})
+                </button>
+              )}
+              {team.ai &&
+                ready.some((k) =>
+                  [
+                    "scope",
+                    "brand",
+                    "position",
+                    "creative",
+                    "seo",
+                    "copy",
+                  ].includes(k),
+                ) && (
+                  <button
+                    className="btn"
+                    disabled={busy || dirty}
+                    onClick={() => run("agent")}
+                  >
+                    Use configured model
+                  </button>
+                )}
+              {["review", "approved"].includes(p.nodes.build.state) && (
+                <button
+                  className="btn"
+                  disabled={busy}
+                  onClick={() =>
+                    download(
+                      "site?revision=" + p.revision,
+                      "website-r" + p.revision + ".zip",
+                    )
+                  }
+                >
+                  Download{" "}
+                  {p.nodes.launch.state === "approved" ? "release" : "preview"}{" "}
+                  ZIP
+                </button>
+              )}
+            </div>
+            <p>
+              {busy
+                ? "Updating the project…"
+                : ready.length
+                  ? "Ready · " +
+                    ready.map((k) => team.steps[k][0]).join(" / ") +
+                    "."
+                  : p.nodes.launch.state === "approved"
+                    ? "Release authorised. Nothing was deployed."
+                    : item.state === "qa" || item.state === "failed"
+                      ? "Resolve the failed check below to continue."
+                      : "Review saved versions to unlock the next work."}{" "}
+              Local drafts use templates.{" "}
+              {team.ai
+                ? "Configured model use is optional."
+                : "Model drafts require an enabled provider and administrator access."}{" "}
+              Each approval is manual.
+            </p>
+          </div>
+        </aside>
+        <section className={s.document}>
+          <WorkContext w={item} desk={desk} visit={visit} />
+          {(!v || node.state === "pending") && (
+            <div className={s.empty}>
+              <FileText size={24} />
+              <h3>
+                {item.state === "ready"
+                  ? "Ready to prepare"
+                  : "Delivery requirements"}
+              </h3>
+              <p>{item.practice?.method}</p>
+              <p>{item.practice?.standard}</p>
+            </div>
+          )}
           {canWrite && item.state === "ready" && (
             <button
               className="btn primary"
@@ -195,43 +199,14 @@ export function Execution(desk: Desk & { step?: string; visit: Visit }) {
               node.state,
             ) && (
               <>
-                <small className={css.versionLine}>
-                  Version {v.version} · {v.provider} · {when(v.at)} · {v.actor}
-                </small>
-                {v.quality && (
-                  <details
-                    className={css.receipt + " " + css.checks}
-                    open={standardsFailed || undefined}
-                  >
-                    <summary>
-                      Quality checks ·{" "}
-                      {v.quality.filter((q) => q.passed).length}/
-                      {v.quality.length} passed
-                    </summary>
-                    {v.quality.map((q, i) => (
-                      <p
-                        key={i}
-                        data-check={
-                          q.passed ? "pass" : q.rule ? "blocked" : "advisory"
-                        }
-                      >
-                        {q.passed
-                          ? "Pass"
-                          : q.rule
-                            ? "Approval blocked"
-                            : "Check manually"}{" "}
-                        · {q.label}
-                        {q.rule ? " · standard #" + q.rule : " · advisory"}
-                      </p>
-                    ))}
-                    {standardsFailed && (
-                      <p>
-                        Correct the draft and save a new version before
-                        approval.
-                      </p>
-                    )}
-                  </details>
-                )}
+                <div className={s.meta}>
+                  <span>
+                    <FileText size={15} /> Version {v.version} · {v.provider}
+                  </span>
+                  <small>
+                    {when(v.at)} · {v.actor}
+                  </small>
+                </div>
                 {editable && canWrite ? (
                   <form
                     className={css.form + " " + css.editor}
@@ -263,6 +238,18 @@ export function Execution(desk: Desk & { step?: string; visit: Visit }) {
                         defaultValue={v.text}
                       />
                     </label>
+                    <div className={s.line}>
+                      <span>
+                        {
+                          (draft ?? v.text).trim().split(/\s+/).filter(Boolean)
+                            .length
+                        }{" "}
+                        words
+                      </span>
+                      <span>
+                        {dirty ? "Unsaved edits" : "Saved · v" + v.version}
+                      </span>
+                    </div>
                     {pageDraft && (
                       <details open={invalid || undefined}>
                         <summary>
@@ -309,6 +296,52 @@ export function Execution(desk: Desk & { step?: string; visit: Visit }) {
                 ) : (
                   <pre>{v.text}</pre>
                 )}
+                <RevisionCompare
+                  previous={dirty ? v.text : node.versions.at(-2)?.text}
+                  current={draft ?? v.text}
+                  version={v.version}
+                  dirty={dirty}
+                />
+                {v.quality && (
+                  <details
+                    className={s.quality + " " + css.checks}
+                    open={standardsFailed || undefined}
+                  >
+                    <summary>
+                      Quality checks ·{" "}
+                      {v.quality.filter((q) => q.passed).length}/
+                      {v.quality.length} passed
+                    </summary>
+                    <small>
+                      Saved v{v.version} ·{" "}
+                      {dirty
+                        ? "Save your edits to run checks again."
+                        : "Advisory checks require human judgement."}
+                    </small>
+                    {v.quality.map((q, i) => (
+                      <p
+                        key={i}
+                        data-check={
+                          q.passed ? "pass" : q.rule ? "blocked" : "advisory"
+                        }
+                      >
+                        {q.passed
+                          ? "Pass"
+                          : q.rule
+                            ? "Approval blocked"
+                            : "Check manually"}{" "}
+                        · {q.label}
+                        {q.rule ? " · standard #" + q.rule : " · advisory"}
+                      </p>
+                    ))}
+                    {standardsFailed && (
+                      <p>
+                        Correct the draft and save a new version before
+                        approval.
+                      </p>
+                    )}
+                  </details>
+                )}
                 {v.decision && (
                   <p>
                     {v.decision} · {v.reviewer} {v.note}
@@ -333,6 +366,13 @@ export function Execution(desk: Desk & { step?: string; visit: Visit }) {
                       });
                     }}
                   >
+                    <div className={s.meta}>
+                      <h3>
+                        <ShieldCheck size={19} /> Review v{v.version}
+                      </h3>
+                      <small>Human decision</small>
+                    </div>
+                    <p>{item.practice?.standard}</p>
                     <label>
                       Reviewer note
                       <input
@@ -412,12 +452,19 @@ export function Execution(desk: Desk & { step?: string; visit: Visit }) {
               after 150 seconds.
             </p>
           )}
-          {node.versions.length > 0 && <h3>Version &amp; review history</h3>}
+          {node.versions.length > 0 && (
+            <h3 className={s.history}>
+              <History size={17} /> Version &amp; review history
+            </h3>
+          )}
           {[...node.versions].reverse().map((d) => (
             <details key={d.version} className={css.receipt}>
               <summary>
                 v{d.version} · {d.decision || "awaiting review"} · {when(d.at)}
               </summary>
+              <p>
+                {d.actor} · {d.provider} · {node.attempts} total attempts
+              </p>
               <p>
                 Inputs ·{" "}
                 {Object.entries({ ...d.inputs, ...d.sources })
