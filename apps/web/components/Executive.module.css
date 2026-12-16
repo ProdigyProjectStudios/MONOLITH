@@ -551,7 +551,8 @@
   background: transparent;
   border: 1px solid #75e3c2;
 }
-.inbox button:is(
+.inbox
+  button:is(
     [data-state="rejected"],
     [data-state="failed"],
     [data-state="qa"],
@@ -681,10 +682,10 @@
   .reason .buttons {
     order: 1;
   }
-  .reason > .inline {
+  .reasonBody > .inline {
     order: 2;
   }
-  .reason {
+  .reasonBody {
     gap: 6px;
   }
   .reason .buttons > * {
@@ -973,7 +974,10 @@
   color: #8fb3a9;
 }
 .page .specialist select {
-  font: 14px/1.4 "DM Sans Variable", "Segoe UI", sans-serif;
+  font:
+    14px/1.4 "DM Sans Variable",
+    "Segoe UI",
+    sans-serif;
   letter-spacing: 0;
   text-transform: none;
   min-width: min(100%, 280px);
@@ -1015,7 +1019,9 @@
 .production .list button[data-state="ready"]::before {
   background: #87d2ea;
 }
-.production .list button:is(
+.production
+  .list
+  button:is(
     [data-state="rejected"],
     [data-state="failed"],
     [data-state="qa"]
@@ -1133,5 +1139,310 @@
   .page .specialist,
   .page .specialist select {
     width: 100%;
+  }
+}
+
+/* ── Design pass · decision clarity, disclosure and motion ─────────────── */
+.reasonBody {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  width: 100%;
+  align-content: start;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .reasonBody {
+    animation: settle 0.38s cubic-bezier(0.16, 0.84, 0.24, 1) both;
+  }
+  .economics[open] > :not(summary) {
+    animation: settle 0.32s cubic-bezier(0.16, 0.84, 0.24, 1) both;
+  }
+}
+@keyframes settle {
+  from {
+    opacity: 0;
+    translate: 0 6px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+/* Project ranking: each row carries a quiet deadline-slack bar. */
+.rank button {
+  position: relative;
+  flex-wrap: wrap;
+  row-gap: 8px;
+}
+.slack {
+  flex: 1 0 100%;
+  height: 2px;
+  border-radius: 2px;
+  background: #ffffff0d;
+  overflow: hidden;
+  position: relative;
+}
+.slack::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: calc(var(--slack, 0) * 100%);
+  border-radius: inherit;
+  background: #75e3c2;
+  transition: width 0.5s cubic-bezier(0.16, 0.84, 0.24, 1);
+}
+.slack[data-state="late"]::after {
+  background: repeating-linear-gradient(
+    90deg,
+    var(--field-pressure) 0 6px,
+    transparent 6px 9px
+  );
+}
+.slack[data-state="spare"]::after {
+  background: repeating-linear-gradient(
+    90deg,
+    #f0b27e99 0 6px,
+    transparent 6px 9px
+  );
+  opacity: 0.55;
+}
+.rank button[aria-pressed="true"] .slack[data-state="spare"]::after {
+  opacity: 0.9;
+}
+
+/* Read-only stage strip inside the decision panel. */
+.stages {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+}
+.stageTrack {
+  display: flex;
+  gap: 3px;
+}
+.stageTrack span {
+  flex: 1;
+  height: 4px;
+  border-radius: 3px;
+  background: #ffffff14;
+}
+.stageTrack span[data-state="approved"] {
+  background: #75e3c2;
+}
+.stageTrack span[data-state="ready"] {
+  background: #87d2ea;
+}
+.stageTrack
+  span:is(
+    [data-state="review"],
+    [data-state="rejected"],
+    [data-state="failed"],
+    [data-state="qa"]
+  ) {
+  background: var(--field-pressure);
+}
+.page .stages small {
+  font: 11px/1.4 var(--mono);
+  letter-spacing: 0.04em;
+  color: #8fa49f;
+}
+
+/* Disclosures: a single rotating chevron instead of the browser triangle. */
+.page details > summary {
+  list-style: none;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  border-radius: 8px;
+  transition: color 0.18s ease;
+}
+.page details > summary::-webkit-details-marker {
+  display: none;
+}
+.page details > summary::before {
+  content: "";
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin-inline: 2px 2px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  rotate: -45deg;
+  translate: 0 -1px;
+  transition: rotate 0.22s cubic-bezier(0.16, 0.84, 0.24, 1);
+}
+.page details[open] > summary::before {
+  rotate: 45deg;
+}
+.page details > summary:hover {
+  color: #eef8f4;
+}
+.economics summary span {
+  color: #eef8f4;
+  font-weight: 520;
+}
+
+/* Executive command head: workspace entry points read as one control group. */
+.commandNav {
+  padding: 4px;
+  border-radius: 14px;
+  background: #ffffff06;
+  border: 1px solid #ffffff0f;
+}
+.page .commandNav .btn {
+  border-color: transparent;
+}
+.page .commandNav .btn.primary {
+  border-color: inherit;
+}
+
+/* Tabs: a soft lift on the pressed segment. */
+@media (prefers-reduced-motion: no-preference) {
+  .tabs button[aria-pressed="true"] {
+    animation: press 0.24s cubic-bezier(0.16, 0.84, 0.24, 1);
+  }
+}
+@keyframes press {
+  from {
+    background: #dff7ec66;
+  }
+}
+.tabs {
+  scrollbar-width: none;
+}
+
+@media (max-width: 540px) {
+  .commandNav {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    width: 100%;
+  }
+  .commandNav > :last-child {
+    grid-column: 1 / -1;
+  }
+  .page .commandNav .btn {
+    justify-content: center;
+  }
+}
+
+/* Tablet: projects become a swipeable row of compact cards instead of a clipped list. */
+@media (min-width: 541px) and (max-width: 900px) {
+  .rank {
+    max-height: none;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(210px, 1fr);
+    gap: 8px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-snap-type: x proximity;
+    padding-bottom: 4px;
+  }
+  .rank button {
+    scroll-snap-align: start;
+    border: 1px solid #ffffff10;
+    border-radius: 12px;
+    align-items: start;
+    height: 100%;
+  }
+  .rank button[aria-pressed="true"] {
+    border-color: #75e3c255;
+    box-shadow: none;
+  }
+}
+@media (max-width: 900px) {
+  .tabs {
+    mask-image: linear-gradient(90deg, #000 88%, transparent);
+  }
+  .tabs:has(button:last-child[aria-pressed="true"]) {
+    mask-image: none;
+  }
+}
+.guide > button {
+  width: auto;
+}
+
+/* Guest entry: a quiet stage of light behind a focused card. */
+.guest:has(.entry) {
+  min-height: 100dvh;
+  background:
+    radial-gradient(60% 45% at 50% 28%, #75e3c214, transparent 70%),
+    radial-gradient(40% 30% at 70% 80%, #87d2ea0a, transparent 70%);
+}
+.entry {
+  position: relative;
+  border-color: #75e3c22e;
+  box-shadow:
+    inset 0 1px #ffffff12,
+    0 40px 90px -50px #75e3c240,
+    0 24px 60px -40px #000;
+}
+.entryPath {
+  display: flex;
+  gap: 4px;
+  width: 100%;
+}
+.entryPath i {
+  flex: 1;
+  height: 3px;
+  border-radius: 3px;
+  background: #75e3c233;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .entry {
+    animation: settle 0.5s cubic-bezier(0.16, 0.84, 0.24, 1) both;
+  }
+  .entryPath i {
+    animation: glint 3.6s ease-in-out infinite both;
+  }
+}
+@keyframes glint {
+  0%,
+  70%,
+  100% {
+    background: #75e3c233;
+  }
+  35% {
+    background: #75e3c2;
+    box-shadow: 0 0 8px #75e3c280;
+  }
+}
+.entryFacts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin: 4px 0 0;
+  padding: 14px 0 0;
+  list-style: none;
+  width: 100%;
+  border-top: 1px solid #ffffff0f;
+  font: 11px/1.5 var(--mono);
+  letter-spacing: 0.04em;
+  color: #8fa49f;
+}
+.entryFacts li {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.entryFacts li::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #75e3c2;
+}
+
+/* Tablet and phone: the view switcher stays on one line and scrolls sideways. */
+@media (max-width: 900px) {
+  .tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+  }
+  .tabs button {
+    flex: none;
+    scroll-snap-align: start;
   }
 }

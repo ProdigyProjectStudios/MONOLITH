@@ -113,6 +113,11 @@ export function GuestWorkspace() {
               <section className={css.surface + " " + css.entry}>
                 <span className={css.eyebrow}>Private demonstration</span>
                 <h1>Agency demonstration</h1>
+                <span className={css.entryPath} aria-hidden="true">
+                  {Array.from({ length: 12 }, (_, i) => (
+                    <i key={i} style={{ animationDelay: i * 70 + "ms" }} />
+                  ))}
+                </span>
                 <p className={css.lede}>
                   Enter the single-use code from your host. This workspace is
                   for fictional projects only. Keep this tab open to retain
@@ -153,6 +158,11 @@ export function GuestWorkspace() {
                   </label>
                   <button className="btn primary">Enter demonstration</button>
                 </form>
+                <ul className={css.entryFacts}>
+                  <li>Single-use invitation</li>
+                  <li>Fictional projects</li>
+                  <li>No model calls or external actions</li>
+                </ul>
               </section>
             )
           )}

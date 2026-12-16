@@ -28,7 +28,7 @@ import { commit, portfolio } from "../lib/agencyStore";
 import { LaunchField, OperationsField } from "./ExecutiveField";
 import { MetricStrip } from "./Overview";
 import { Kicker, number } from "./UI";
-import { WorkspaceStage } from "./WorkspaceMotion";
+import { WorkspaceStage, useRevealPressed } from "./WorkspaceMotion";
 import BlueprintSequence from "./BlueprintSequence";
 import HandoffAtlas from "./HandoffAtlas";
 import SystemTopology from "./SystemTopology";
@@ -73,7 +73,10 @@ export function Executive({
             simulations are dashed.
           </p>
         </div>
-        <nav className={css.buttons} aria-label="Delivery workspaces">
+        <nav
+          className={css.buttons + " " + css.commandNav}
+          aria-label="Delivery workspaces"
+        >
           <button
             className="btn primary"
             onClick={() => openAgency(true, { view: "My Work" })}
@@ -225,6 +228,7 @@ export function Agency({
     [busy, setBusy] = useState(false);
   const [guide, setGuide] = useState(false);
   const tabs = useRef<HTMLDivElement>(null);
+  useRevealPressed(tabs, view);
   if (!runs.length)
     return (
       <p role="alert">

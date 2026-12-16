@@ -7,7 +7,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from .runtime_config import openai_configured
+from .runtime_config import openai_base_url, openai_configured, replit_managed
 
 
 class Suggestion(BaseModel):
@@ -18,10 +18,14 @@ class Suggestion(BaseModel):
 
 
 def available():
-    # Keep this sandbox separate from any hosted provider configured for Studio.
+    # Keep this sandbox separate from any hosted provider configured for Studio. The
+    # endpoint the connection will actually use must be loopback, so a Replit-managed
+    # credential (which always pairs with its managed endpoint) never enables it.
     return bool(
         os.getenv("MONOLITH_AGENCY_LOCAL_MODEL") == "1"
+        and not replit_managed()
         and re.fullmatch(r"https?://127\.0\.0\.1(:[0-9]{1,5})?/v1/?", os.getenv("OPENAI_BASE_URL", ""))
+        and openai_base_url() == os.getenv("OPENAI_BASE_URL", "")
         and openai_configured()
     )
 

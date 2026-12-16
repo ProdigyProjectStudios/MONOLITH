@@ -5,6 +5,7 @@ import {
   useLayoutEffect,
   useRef,
   type ComponentPropsWithoutRef,
+  type RefObject,
   type ReactNode,
 } from "react";
 import { AnimatePresence, usePresence } from "motion/react";
@@ -57,7 +58,8 @@ export function MotionPanel({
 }
 
 const MAX_GROUPS = 7;
-const SKIP = "canvas,dialog,[data-motion-surface],[aria-live],script,style,template";
+const SKIP =
+  "canvas,dialog,[data-motion-surface],[aria-live],script,style,template";
 
 // Pick a handful of shallow content groups: descend through single-child
 // wrappers (max 3 levels), then take direct element children. Never pairs an
@@ -136,4 +138,27 @@ export function WorkspaceStage({
       {children}
     </div>
   );
+}
+
+/** Keep the pressed segment of a horizontally scrolling tab group in view,
+ * without moving the page vertically. */
+export function useRevealPressed(
+  group: RefObject<HTMLElement | null>,
+  key: string,
+) {
+  useEffect(() => {
+    const host = group.current;
+    const on = host?.querySelector<HTMLElement>('[aria-pressed="true"]');
+    if (!host || !on || host.scrollWidth <= host.clientWidth) return;
+    const left =
+      on.getBoundingClientRect().left -
+      host.getBoundingClientRect().left +
+      host.scrollLeft;
+    const right = left + on.offsetWidth;
+    if (left < host.scrollLeft || right > host.scrollLeft + host.clientWidth)
+      host.scrollTo({
+        left: left - 12,
+        behavior: matchMedia(reduce).matches ? "auto" : "smooth",
+      });
+  }, [group, key]);
 }

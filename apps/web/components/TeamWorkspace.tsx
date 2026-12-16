@@ -26,7 +26,7 @@ import {
 } from "../lib/team";
 import { Kicker } from "./UI";
 import { Basis } from "./Basis";
-import { WorkspaceStage } from "./WorkspaceMotion";
+import { WorkspaceStage, useRevealPressed } from "./WorkspaceMotion";
 import { Field } from "./ExecutiveField";
 import { CommercialView } from "./TeamCommercial";
 import { Execution, Actions, Accounts } from "./TeamExecution";
@@ -105,11 +105,7 @@ function Portfolio({
             plan.delivered ? "measured" : "forecast",
           ],
           ["Work remaining", plan.hours + " h", "forecast"],
-          [
-            "Profit",
-            currency(p.commercial.forecast.profit),
-            "forecast",
-          ],
+          ["Profit", currency(p.commercial.forecast.profit), "forecast"],
         ]}
         index={
           <>
@@ -648,6 +644,8 @@ export function TeamWorkspace({
     return !!p;
   });
   const destination = useRef<HTMLDivElement>(null);
+  const tabGroup = useRef<HTMLDivElement>(null);
+  useRevealPressed(tabGroup, view + tabs.length);
   const feedback = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
     if (error || success)
@@ -788,7 +786,12 @@ export function TeamWorkspace({
       )}
       {team && (
         <>
-          <div className={css.tabs} role="group" aria-label="Team views">
+          <div
+            ref={tabGroup}
+            className={css.tabs}
+            role="group"
+            aria-label="Team views"
+          >
             {tabs.map((name) => (
               <button
                 key={name}

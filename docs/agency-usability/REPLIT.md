@@ -38,18 +38,21 @@ All further dashboard redesign and feature engineering transfers to **Astra**. R
 - `feature/executive-agency-v96`:
   - Codex base commit: `285d37a0dea5a384c5bdd7d73aaf5e47f011cdcd`
   - Replit Task #5 commit: `667dbfe01c87c56bcb1c28f4c643abe8584153a7` (Executive/Agency visual polish + `Basis.tsx` + Replit-managed OpenAI credential support in `runtime_config.py`/`live_receipts.py` + synthetic tests)
-  - Replit post-merge preview fix + handoff commit: pushed immediately following `667dbfe` on `feature/executive-agency-v96` (`apps/web/app/layout.tsx`, `scripts/post-merge.sh`, and this document — see latest head SHA on `feature/executive-agency-v96`).
-- Isolated Task #6 checkpoint branch: if Task #6 preserves in-progress or experimental changes from its isolated container before termination, they will be pushed to `checkpoint/replit-task6-wip` (see §5).
+  - Replit post-merge preview fix + initial handoff commit: `49fb2164c8bf75b27bcfa7838d0bca36ed04d817` (`apps/web/app/layout.tsx`, `scripts/post-merge.sh`, initial Astra handoff docs)
+  - Replit Task #6 preservation commit: pushed directly following `49fb216` on `feature/executive-agency-v96` (all 9 files merged from Task #6 + this updated handoff record).
 
-### 2. Everything completed in Replit (Task #5 + post-merge preview fixes)
-- **Provider configuration (`apps/api/monolith/runtime_config.py`, `live_receipts.py`):**
+### 2. Everything completed in Replit (Tasks #5 & #6 + post-merge preview fixes)
+- **Provider configuration & platform-wide coverage (`apps/api/monolith/runtime_config.py`, `live_receipts.py`, `agency_model.py`, `apps/api/tests/test_managed_provider_coverage.py`):**
   - Recognises Replit-managed OpenAI credentials (`AI_INTEGRATIONS_OPENAI_API_KEY` + `AI_INTEGRATIONS_OPENAI_BASE_URL`) as a fallback when explicit `OPENAI_API_KEY` / `OPENAI_API_KEY_FILE` are unset.
   - Managed key is never combined with custom `OPENAI_BASE_URL`; `credential_status()` reports `source: "replit"`.
+  - Task #6 hardened `apps/api/monolith/agency_model.py` so loopback-only rehearsal suggestions never activate under Replit-managed credentials (`not replit_managed()` and `openai_base_url() == os.getenv("OPENAI_BASE_URL", "")`).
+  - Task #6 added `apps/api/tests/test_managed_provider_coverage.py` (368 lines) covering all model-enabled API paths, opt-in switches, and isolation rules against a synthetic provider.
   - Preserved all safeguards: `MONOLITH_MODEL_CALLS_ENABLED` and `MONOLITH_TEAM_AI` remain off by default, one-call draft budget, tools/tracing disabled, admin-only `models:run`, and deterministic public demo / server demo / guest tenants.
-  - Synthetic-provider tests added in `apps/api/tests/test_live_runtime.py`, `test_role_access.py`, and `test_team_expert.py`.
-- **Visual refinement (Task #5 — conservative pass):**
-  - Added `apps/web/components/Basis.tsx` (solid teal measured vs dashed amber forecast badges) and CSS updates in `apps/web/components/Executive.module.css`.
-  - Light markup updates only in `Executive.tsx`, `ExecutiveField.tsx`, `TeamPriorities.tsx`, `TeamWorkspace.tsx`, `TeamExecution.tsx`, `MyWork.tsx`, and `GuestWorkspace.tsx`. No information-architecture or component-level overhaul was performed.
+- **Separate authenticated test workspace (`scripts/live-ai-workspace.py` — Task #6):**
+  - Added `scripts/live-ai-workspace.py` (305 lines) to launch an isolated authenticated tenant (`live-ai-test`) with named `test-admin` and `test-analyst` actors, ephemeral random bearer tokens (never printed or committed), a disposable temp SQLite database deleted on exit, and a local git-ignored call ledger (`generated-artifacts/live-ai/ledger.json`) enforcing the owner's 20-call cap (`check --confirm-paid-calls`).
+- **Visual refinement (Tasks #5 & #6):**
+  - Task #5 added `apps/web/components/Basis.tsx` and styling updates in `Executive.module.css` with light markup edits in Executive and Agency components.
+  - Task #6 added a further polish pass in `apps/web/components/Executive.module.css`, `Executive.tsx`, `GuestWorkspace.tsx`, `TeamPriorities.tsx`, `TeamWorkspace.tsx`, and `WorkspaceMotion.tsx`. All subsequent dashboard redesign and architecture ownership now belongs to Astra.
 - **Replit dev-preview fixes (main workspace, post-merge):**
   - `apps/web/app/layout.tsx`: sets `<html data-runtime="production">` only when `NEXT_PUBLIC_MONOLITH_RUNTIME=production` is set (used exclusively in the Replit dev workflow where `/api` routes to the local FastAPI service); static builds remain `data-runtime="showcase"`.
   - `scripts/post-merge.sh`: added `(cd apps/api && uv sync --frozen)` so the FastAPI Python environment in `.pythonlibs` stays synced after merges.
@@ -90,13 +93,14 @@ All further dashboard redesign and feature engineering transfers to **Astra**. R
   - `MONOLITH_TEST_PYTHON`: Python executable override for journey scripts.
   - `MONOLITH_SEED_DEMO`, `MONOLITH_AUDIT_RETENTION_DAYS`, `MONOLITH_RATE_LIMIT_PER_MINUTE`, `MONOLITH_OAUTH_ORIGIN`, `MONOLITH_CONNECTOR_KEY`, `MONOLITH_QA_RUNNER`: operational knobs preserved unchanged.
 
-### 5. Unfinished / unverified work & Task #6 status
+### 5. Unfinished / unverified work & Task #6 finalisation
 - **Task #6 ("Platform-wide AI, live test workspace and design pass"):**
-  - Task #6 was running in an isolated Replit task container that the main Replit workspace cannot directly inspect, pull files from, or cancel without discarding its state.
-  - **Recovery procedure:** Interrupt Task #6 via **Stop** (not Cancel) in the Replit Tasks panel, instruct it to halt all redesign/AI work and push any completed changes to `checkpoint/replit-task6-wip` (or verified non-UI changes to `feature/executive-agency-v96`), verify the push on GitHub, and then archive/cancel Task #6.
-- **Unverified in the main workspace after the dev-preview fix:**
-  - Full `pytest` suite and loopback browser suites (`scripts/test-team-browser.mjs`, `test-agency-browser.mjs`, `test-team-journeys.mjs`, `test-expert-browser.mjs`) were not re-run after the `layout.tsx` dev-preview flag edit (only `npm run typecheck` and live proxy browser rendering of Executive Intelligence and Agency Operations were checked).
-  - Platform-wide live AI validation (capped at 20 calls) and authenticated test-tenant provisioning remain open until an OpenAI key is supplied and Astra completes the frontend architecture.
+  - Finalised and merged into the Replit workspace (local merge commit `e85c3822c45433c17199756a9dbb2b6022a3e451`), and all 9 changed files (`apps/api/monolith/agency_model.py`, `apps/api/tests/test_managed_provider_coverage.py`, `apps/web/components/Executive.module.css`, `Executive.tsx`, `GuestWorkspace.tsx`, `TeamPriorities.tsx`, `TeamWorkspace.tsx`, `WorkspaceMotion.tsx`, `scripts/live-ai-workspace.py`) have been preserved on `feature/executive-agency-v96`.
+  - No active background tasks remain running in Replit.
+- **Unverified / open items handed off:**
+  - Live AI validation (capped at 20 calls via `scripts/live-ai-workspace.py check --confirm-paid-calls`) has **not** run because no live OpenAI credential (`OPENAI_API_KEY` or Replit-managed OpenAI) was provisioned in this workspace.
+  - Full `pytest` and loopback browser suites were not re-run after finalising Task #6 and freezing Replit work per the owner's stop-immediately instruction.
+  - Full dashboard UX/architecture redesign of Executive Intelligence and Agency Operations transfers to Astra.
 
 ### 6. Remaining Replit-specific configuration (stays inside Replit, excluded from GitHub)
 - `artifacts/monolith-web/.replit-artifact/artifact.toml`: path router sending `/` → Next dev on `:3000` (`NEXT_PUBLIC_MONOLITH_RUNTIME=production`) and `/api` → Uvicorn FastAPI on `:8000` (`MONOLITH_TEAM_DEMO=1`, `DATABASE_URL=sqlite:///../../generated-artifacts/team-demo.db`, `CHROMIUM_PATH=/repl/tools/bin/chromium`); production service remains static export (`npm run build`, serving `dist/`).
