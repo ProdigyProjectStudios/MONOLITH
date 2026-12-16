@@ -653,3 +653,41 @@
     scroll-margin-top: 67px;
   }
 }
+
+.expert {
+  border: 1px solid #33564c;
+  border-radius: 12px;
+  padding: 14px;
+  background: #0a1a1980;
+}
+.expert summary {
+  cursor: pointer;
+  font-weight: 500;
+}
+.expert[open] summary {
+  color: var(--green);
+  margin-bottom: 16px;
+}
+.expert textarea {
+  min-height: 84px;
+}
+.expert button[aria-pressed="true"] {
+  border-color: var(--green);
+  color: var(--green);
+}
+.expert article {
+  display: grid;
+  gap: 9px;
+  margin-bottom: 12px;
+}
+.expert blockquote {
+  border-left: 2px solid #477f70;
+  padding: 4px 12px;
+  margin: 0;
+  background: #16352f4a;
+}
+.guest {
+  width: min(100%, 1420px);
+  margin: 0 auto;
+  padding: clamp(14px, 3vw, 46px);
+}

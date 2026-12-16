@@ -48,7 +48,7 @@ export function Priorities({ team, visit }: { team: Team; visit: Visit }) {
       <div className={css.bar}>
         <div>
           <Kicker>
-            {team.identity.role === "demo"
+            {["demo", "guest"].includes(team.identity.role)
               ? "Fictional team projects"
               : "Team projects"}{" "}
             · by deadline risk

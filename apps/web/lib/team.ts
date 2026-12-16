@@ -12,7 +12,23 @@ type Source = {
     characters: number;
   }[];
 };
+export type Guidance = {
+  id: number;
+  kind: string;
+  step: string;
+  text: string;
+  actor: string;
+  reviewer?: string;
+  status: string;
+  rule: string;
+  value: string;
+  targets: string[];
+};
 type Draft = {
+  guidance?: number[];
+  review_standards?: { id: number; label: string }[];
+  checks?: string[];
+  quality?: { label: string; passed: boolean; rule: number | null }[];
   version: number;
   at: string;
   text: string;
@@ -56,6 +72,7 @@ export type Commercial = {
   waits: { step: string; version: number; hours: number; result: string }[];
 };
 export type Project = {
+  knowledge?: Guidance[];
   id: string;
   name: string;
   revision: number;

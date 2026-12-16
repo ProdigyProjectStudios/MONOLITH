@@ -57,6 +57,8 @@ def _registry(legacy_raw, named_raw, production):
     def register(t, actor, role, value, shared):
         if not _principal_id(t) or not _token(value):
             raise RuntimeError("Each workspace requires a valid bearer token")
+        if t.startswith("guest:"):
+            raise RuntimeError("The guest: namespace is reserved for isolated demonstrations")
         fingerprint = hashlib.sha256(value.encode("ascii")).digest()
         members.append((fingerprint, t, actor, role, shared))
 

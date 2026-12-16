@@ -21,6 +21,7 @@ import * as api from "../lib/client";
 import { type Page, pages, type Rec, type State } from "../lib/types";
 import { confirmTeamExit } from "./teamEdits";
 import { TeamWorkspace } from "./TeamWorkspace";
+import { GuestWorkspace } from "./GuestWorkspace";
 import { writeTarget, type Target } from "../lib/teamWork";
 import { Executive, Agency } from "./Executive";
 import { Detail } from "./Detail";
@@ -105,6 +106,11 @@ function initialPage(): Page {
   return pages.find((x) => x.toLowerCase() === p) || "Overview";
 }
 export default function Workspace() {
+  const [guest, setGuest] = useState(false);
+  useEffect(() => setGuest(api.guestMode), []);
+  return guest ? <GuestWorkspace /> : <FullWorkspace />;
+}
+function FullWorkspace() {
   const [s, setS] = useState<State | null>(null),
     [page, setPage] = useState<Page>("Overview"),
     [routeReady, setRouteReady] = useState(false),
@@ -153,6 +159,7 @@ export default function Workspace() {
   const atmosphere = workAtmospheres[page as keyof typeof workAtmospheres];
   const lock = useRef(false);
   const reload = useCallback(() => {
+    if (api.guestMode) return;
     setErr("");
     api
       .load()
@@ -160,6 +167,7 @@ export default function Workspace() {
       .catch((e) => setErr(e.message));
   }, []);
   useEffect(() => {
+    if (api.guestMode) return;
     reload();
     const fn = () => {
       const next = initialPage();

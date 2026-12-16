@@ -16,9 +16,17 @@ from starlette.routing import compile_path
 from .settings import identity_registry
 
 READ = frozenset({"workspace:read", "reports:read"})
-ANALYZE = READ | {"investigations:run", "sources:write", "monitor:manage"}
-APPROVE = READ | {"decisions:approve"}
+ANALYZE = READ | {
+    "team:discuss",
+    "investigations:run",
+    "sources:write",
+    "monitor:manage",
+}
+APPROVE = READ | {"team:discuss", "decisions:approve"}
 PERMISSIONS = {
+    "guest": frozenset(
+        {"team:discuss", "workspace:read", "sources:write", "decisions:approve"}
+    ),
     "viewer": READ,
     "analyst": ANALYZE,
     "approver": APPROVE,
@@ -30,9 +38,12 @@ PERMISSIONS = {
 # New protected routes require a declared capability. POST by itself does not imply mutation.
 ROUTES = {
     "models:run": {"POST": ["agency/suggestion"]},
+    "team:discuss": {"POST": ["team/projects/{pid}/expert/ask", "team/demo/leave"]},
     "workspace:read": {
         "GET": [
             "team",
+            "team/demo/session",
+            "team/projects/{pid}/expert/{step}",
             "team/projects/{pid}/site",
             "team/projects/{pid}/files/{key}",
             "workspace",
@@ -78,6 +89,7 @@ ROUTES = {
             "team/projects/{pid}/run",
             "team/projects/{pid}/edit",
             "team/projects/{pid}/assign",
+            "team/projects/{pid}/expert/propose",
             "team/projects/{pid}/budget",
             "team/projects/{pid}/hours",
             "team/projects/{pid}/proposals",
@@ -92,6 +104,7 @@ ROUTES = {
     "decisions:approve": {
         "POST": [
             "team/projects/{pid}/review",
+            "team/projects/{pid}/expert/decide",
             "team/projects/{pid}/close",
             "team/projects/{pid}/proposals/{key}",
             "review",
@@ -111,7 +124,15 @@ ROUTES = {
             "connectors/hubspot/revoke",
         ],
     },
-    "operations:manage": {"POST": ["team/capacity"], "GET": ["runtime/readiness"]},
+    "operations:manage": {
+        "POST": [
+            "team/capacity",
+            "team/demo/invitations",
+            "team/demo/invitations/{key}/revoke",
+            "team/projects/{pid}/expert/clear",
+        ],
+        "GET": ["runtime/readiness", "team/demo/invitations"],
+    },
 }
 POLICIES = [
     (method, compile_path("/api/" + route)[0], permission)
@@ -119,7 +140,33 @@ POLICIES = [
     for method, paths in methods.items()
     for route in paths
 ]
+GUEST_ROUTES = [
+    compile_path("/api/team" + suffix)[0]
+    for suffix in (
+        "",
+        "/demo/session",
+        "/demo/leave",
+        "/projects",
+        "/projects/{pid}/site",
+        "/projects/{pid}/files/{key}",
+        "/projects/{pid}/expert/{step}",
+        *(
+            "/projects/{pid}/" + action
+            for action in (
+                "sources",
+                "run",
+                "edit",
+                "assign",
+                "budget",
+                "hours",
+                "review",
+                "close",
+            )
+        ),
+    )
+]
 PUBLIC = {
+    ("POST", "/api/team/demo/redeem"),
     ("GET", "/api/team/oauth/callback"),
     ("GET", "/api/health"),
     ("GET", "/api/health/ready"),
@@ -174,6 +221,12 @@ def resolve_identity(authorization):
         member = registry.get(hashlib.sha256(value.encode("ascii")).digest())
         if member:
             return Principal(*member)
+        if value.startswith("demo_"):
+            from .team_demo import authenticate
+
+            visitor = authenticate(value[5:])
+            if visitor:
+                return visitor
     raise HTTPException(
         401,
         "A valid workspace access token is required",
@@ -230,6 +283,10 @@ def admitted(scope):
     capability = policy(scope["method"], path)
     if capability is None:
         raise HTTPException(404, "API resource not found")
+    if who.role == "guest" and not any(route.fullmatch(path) for route in GUEST_ROUTES):
+        raise HTTPException(
+            403, "Demo access is limited to the fictional team workspace."
+        )
     require_capability(capability, who)
     return who
 

@@ -2,7 +2,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { confirmTeamExit, markTeamEdit, useTeamHistory } from "./teamEdits";
 import { MyWork } from "./MyWork";
-import { ProjectProgress } from "./TeamPriorities";
+import { DemoInvitations } from "./DemoInvitations";
+import { Priorities, ProjectProgress } from "./TeamPriorities";
 import {
   ranked as rankProjects,
   readTarget,
@@ -444,8 +445,8 @@ export function TeamWorkspace({
   sandbox,
   executive,
 }: {
-  sandbox: () => void;
-  executive: () => void;
+  sandbox?: () => void;
+  executive?: () => void;
 }) {
   const [team, setTeam] = useState<Team>();
   const [target, setTarget] = useState<Target>(readTarget);
@@ -566,6 +567,10 @@ export function TeamWorkspace({
       const messages: Record<string, string> = {
         projects:
           "Project created. Check the intake and start the first draft.",
+        propose: "Guidance submitted for human review.",
+        decide:
+          "Guidance decision saved. Check the affected work and updated forecast." +
+          timing,
         assign: "Assignment saved. Resource plan updated." + timing,
         edit: "New version saved for review. Dependent work updated." + timing,
         sources: "Source version saved. Check the updated schedule.",
@@ -625,7 +630,8 @@ export function TeamWorkspace({
   const view = !p && tab !== "Connections" ? "Intake" : tab;
   const tabs = views.filter((name) => {
     if (name === "Intake") return canWrite;
-    if (name === "Connections") return !!p || team?.identity.role === "admin";
+    if (name === "Connections")
+      return !api.guestMode && (!!p || team?.identity.role === "admin");
     return !!p;
   });
   const destination = useRef<HTMLDivElement>(null);
@@ -660,12 +666,16 @@ export function TeamWorkspace({
     >
       <div className={css.bar}>
         <div className={css.buttons}>
-          <button className="btn" onClick={executive}>
-            ← Workspace metrics
-          </button>
-          <button className="btn" onClick={sandbox}>
-            Fictional portfolio
-          </button>
+          {executive && (
+            <button className="btn" onClick={executive}>
+              ← Workspace metrics
+            </button>
+          )}
+          {sandbox && (
+            <button className="btn" onClick={sandbox}>
+              Fictional portfolio
+            </button>
+          )}
           {p && team && (
             <select
               aria-label="Team project"
@@ -752,6 +762,9 @@ export function TeamWorkspace({
           New work is available. Refresh team before saving. Keep a copy of
           unsaved edits.
         </p>
+      )}
+      {team?.identity.role === "guest" && view === "Portfolio" && p && (
+        <Priorities team={team} visit={go} />
       )}
       {team?.identity.role === "demo" && (
         <p className={css.guide}>
@@ -913,7 +926,10 @@ export function TeamWorkspace({
                 )}
                 {view === "Connections" &&
                   (team.identity.role === "admin" ? (
-                    <Accounts />
+                    <>
+                      <DemoInvitations />
+                      <Accounts />
+                    </>
                   ) : (
                     <p>
                       Account connections are managed by a workspace

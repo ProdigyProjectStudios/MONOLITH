@@ -4,6 +4,7 @@ import * as api from "../lib/client";
 import { type Desk, type Connections, when } from "../lib/team";
 import { affected, nextStep, work, type Visit } from "../lib/teamWork";
 import { confirmTeamExit } from "./teamEdits";
+import { ExpertDesk } from "./ExpertDesk";
 import { WorkContext } from "./WorkContext";
 import { Kicker } from "./UI";
 import css from "./Executive.module.css";
@@ -49,13 +50,14 @@ export function Execution(desk: Desk & { step?: string; visit: Visit }) {
     ].includes(key) &&
     ["review", "approved", "rejected"].includes(node.state) &&
     p.nodes.launch.state !== "approved";
+  const standardsFailed = v?.quality?.some((q) => q.rule && !q.passed);
   const retry =
     ["failed", "blocked", "rejected"].includes(node.state) || node.expired;
   async function run(provider: string, single = false) {
     if (
       provider === "agent" &&
       !window.confirm(
-        "Send selected project excerpts and approved dependencies to the configured model provider? Charges may apply.",
+        "Send selected project excerpts, approved guidance and approved dependencies to the configured model provider? Charges may apply.",
       )
     )
       return;
@@ -172,6 +174,7 @@ export function Execution(desk: Desk & { step?: string; visit: Visit }) {
           </Kicker>
           <h2>{title}</h2>
           <WorkContext w={item} desk={desk} visit={visit} />
+          <ExpertDesk desk={desk} step={key} visit={visit} dirty={dirty} />
           {canWrite && item.state === "ready" && (
             <button
               className="btn primary"
@@ -194,6 +197,35 @@ export function Execution(desk: Desk & { step?: string; visit: Visit }) {
                 <small>
                   Version {v.version} · {v.provider} · {when(v.at)} · {v.actor}
                 </small>
+                {v.quality && (
+                  <details
+                    className={css.receipt}
+                    open={standardsFailed || undefined}
+                  >
+                    <summary>
+                      Quality checks ·{" "}
+                      {v.quality.filter((q) => q.passed).length}/
+                      {v.quality.length} passed
+                    </summary>
+                    {v.quality.map((q, i) => (
+                      <p key={i}>
+                        {q.passed
+                          ? "Pass"
+                          : q.rule
+                            ? "Approval blocked"
+                            : "Check manually"}{" "}
+                        · {q.label}
+                        {q.rule ? " · standard #" + q.rule : " · advisory"}
+                      </p>
+                    ))}
+                    {standardsFailed && (
+                      <p>
+                        Correct the draft and save a new version before
+                        approval.
+                      </p>
+                    )}
+                  </details>
+                )}
                 {editable && canWrite ? (
                   <form
                     className={css.form}
@@ -303,6 +335,17 @@ export function Execution(desk: Desk & { step?: string; visit: Visit }) {
                         maxLength={1000}
                       />
                     </label>
+                    {v.review_standards?.map((rule) => (
+                      <label key={rule.id} className={css.check}>
+                        <input
+                          type="checkbox"
+                          name="check"
+                          value={"standard:" + rule.id}
+                          required
+                        />{" "}
+                        Confirm standard #{rule.id} · {rule.label}
+                      </label>
+                    ))}
                     {key === "launch" &&
                       [
                         ["client", "Client accepted this version"],
@@ -329,7 +372,7 @@ export function Execution(desk: Desk & { step?: string; visit: Visit }) {
                     <div className={css.buttons}>
                       <button
                         className="btn primary"
-                        disabled={busy || dirty}
+                        disabled={busy || dirty || standardsFailed}
                         value="approve"
                       >
                         Approve {title} v{v.version}
@@ -374,6 +417,22 @@ export function Execution(desk: Desk & { step?: string; visit: Visit }) {
                   .map(([k, n]) => k + " v" + n)
                   .join(", ") || "Project setup"}
               </p>
+              {d.guidance?.length ? (
+                <p>Guidance · {d.guidance.map((id) => "#" + id).join(", ")}</p>
+              ) : null}
+              {d.quality?.map((q, i) => (
+                <p key={i}>
+                  {q.passed ? "Pass" : "Check"} · {q.label}
+                </p>
+              ))}
+              {d.review_standards?.map((rule) => (
+                <p key={rule.id}>
+                  {d.checks?.includes("standard:" + rule.id)
+                    ? "Confirmed"
+                    : "Unconfirmed"}{" "}
+                  · {rule.label}
+                </p>
+              ))}
               <pre>{d.text}</pre>
               <p>
                 {d.reviewer} {d.note}
@@ -508,7 +567,7 @@ export function Actions({ team, p, send, canReview, canWrite, busy }: Desk) {
         approver must authorise delivery. Gmail requires approved client
         communication.
       </p>
-      {canWrite && team.identity.role !== "demo" && (
+      {canWrite && !["demo", "guest"].includes(team.identity.role) && (
         <form
           key={p.revision}
           className={css.form}

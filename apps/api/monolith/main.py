@@ -10,7 +10,15 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from starlette.concurrency import run_in_threadpool
 
-from . import agency_model, store, telemetry, team_api, team_connectors
+from . import (
+    agency_model,
+    store,
+    team_api,
+    team_connectors,
+    team_demo,
+    team_expert_api,
+    telemetry,
+)
 from .access import AccessMiddleware, current_principal, require_capability, tenant
 from .continuous_api import continuous_router
 from .continuous_service import Scheduler, consistent_read
@@ -46,9 +54,10 @@ async def lifespan(app):
     async def retention_loop():
         while True:
             try:
+                await asyncio.to_thread(team_demo.prune_guests)
                 await asyncio.to_thread(prune_audit, int(os.getenv("MONOLITH_AUDIT_RETENTION_DAYS","90")))
-            except Exception as exc:
-                telemetry.log.error("Audit retention failed: %s",type(exc).__name__)
+            except Exception as exc:  # noqa: BLE001 - retry the daily retention sweep.
+                telemetry.log.error("Retention failed: %s",type(exc).__name__)
             await asyncio.sleep(86400)
     retention = asyncio.create_task(retention_loop())
     monitor = Scheduler()
@@ -74,6 +83,8 @@ app.add_middleware(
 
 
 app.include_router(team_api.router)
+app.include_router(team_demo.router)
+app.include_router(team_expert_api.router)
 app.include_router(team_connectors.router)
 app.include_router(operations_router(tenant))
 app.include_router(make_router(tenant))

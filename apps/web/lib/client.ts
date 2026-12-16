@@ -13,13 +13,23 @@ export function can(s: State | null, permission: string) {
       : !productionRuntime)
   );
 }
+export const guestMode = typeof window !== "undefined" &&
+  new URLSearchParams(location.search).get("demo") === "1";
 export const server =
   typeof window === "undefined"
     ? defaultServer
-    : productionRuntime
+    : productionRuntime || guestMode
       ? location.origin
       : (sessionStorage.getItem(preference) ?? defaultServer);
-const credentialKey = "monolith-bearer/" + server;
+const credentialKey = (guestMode ? "monolith-demo/" : "monolith-bearer/") + server;
+export function guestSession() {
+  return guestMode && !!sessionStorage.getItem(credentialKey);
+}
+export function endGuestSession() {
+  if (!guestMode) return;
+  sessionStorage.removeItem(credentialKey);
+  window.dispatchEvent(new Event("monolith-guest-ended"));
+}
 export function setAccessToken(value: string) {
   sessionStorage.setItem(credentialKey, value);
 }
@@ -74,7 +84,7 @@ class ApiError extends Error {
 export async function response(path: string, opts: RequestInit = {}) {
   const token =
     sessionStorage.getItem(credentialKey) ||
-    (server &&
+    (!guestMode && server &&
       server === defaultServer &&
       sessionStorage.getItem("monolith-token"));
   const res = await fetch(server + "/api/" + path, {
@@ -89,6 +99,7 @@ export async function response(path: string, opts: RequestInit = {}) {
     },
   });
   if (!res.ok) {
+    if (guestMode && guestSession() && res.status === 401) endGuestSession();
     const msg = await res.json().catch(() => null);
     if (res.status === 401 && typeof msg?.detail !== "string") {
       throw new ApiError(401, "The host could not verify your session. Reopen this page to sign in again.");

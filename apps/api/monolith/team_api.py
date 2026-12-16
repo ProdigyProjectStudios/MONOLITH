@@ -19,6 +19,7 @@ from . import team_agents as agents
 from . import team_intake as intake
 from .access import Principal, require_capability, tenant
 from .settings import identity_registry
+from .team_expertise import active, quality
 from .team_planning import (
     DEPARTMENTS,
     STEPS,
@@ -68,7 +69,7 @@ def ready(c, t, p, k):
 
 def writers(who):
     """Only operators within this tenant can own production work."""
-    if who.role == "demo":
+    if who.role in ("demo", "guest"):
         return [who.actor]
     return sorted(
         member.actor
@@ -128,6 +129,15 @@ def create(
             422, "Provide a client, owner and up to 20 unique short page names."
         )
     items = intake.collect(files)
+    with store.locked(t) as c:
+        if after:
+            project(c, t, after)
+        return {
+            "id": create_project(c, t, who, name, owner, labels, deadline, items, after)
+        }
+
+
+def create_project(c, t, who, name, owner, labels, deadline, items, after=""):
     pid = uuid.uuid4().hex
     p = {
         "id": pid,
@@ -145,12 +155,9 @@ def create(
             k: {"state": "pending", "versions": [], "attempts": 0} for k in STEPS
         },
     }
-    with store.locked(t) as c:
-        if after:
-            project(c, t, after)
-        intake.save(c, t, p, "brief", items)
-        record(c, t, p, "Intake", f"{len(items)} documents · {who.actor}")
-    return {"id": pid}
+    intake.save(c, t, p, "brief", items)
+    record(c, t, p, "Intake", f"{len(items)} documents · {who.actor}")
+    return pid
 
 
 def finish(v, result, note=""):
@@ -272,7 +279,13 @@ def assign(pid: str, req: Assignment, t: str = Depends(tenant)):
         ):
             raise HTTPException(403, "Ask an administrator to reassign this work.")
         node["assignee"] = req.assignee
-        record(c, t, p, "Assignment", STEPS[req.step][0] + " · " + (req.assignee or "Unassigned"))
+        record(
+            c,
+            t,
+            p,
+            "Assignment",
+            STEPS[req.step][0] + " · " + (req.assignee or "Unassigned"),
+        )
 
 
 class Run(Strict):
@@ -293,6 +306,13 @@ def version(p, k, text, provider, report=None):
             "at": now(),
             "actor": named().actor,
             "qa": report,
+            "guidance": [item["id"] for item in active(p, k)],
+            "quality": quality(p, k, text, report),
+            "review_standards": [
+                {"id": m["id"], "label": m["text"]}
+                for m in active(p, k)
+                if m["step"] == k and m["rule"] == "confirm"
+            ],
             "inputs": {d: len(p["nodes"][d]["versions"]) for d in STEPS[k][3]},
             "sources": {
                 d: len(s) for d, s in p["sources"].items() if intake.SOURCES[d] == k
@@ -425,13 +445,22 @@ def review(pid: str, req: Review, t: str = Depends(tenant)):
             raise HTTPException(409, "Review the current draft version.")
         v = node["versions"][-1]
         if req.decision == "approve":
+            if any(row["rule"] and not row["passed"] for row in v.get("quality", [])):
+                raise HTTPException(
+                    409, "Resolve the failed specialist standards before approval."
+                )
             if req.step == "launch":
                 documents = saved_site(c, t, p)
                 if site_digest(documents) != p["nodes"]["qa"]["versions"][-1]["sha256"]:
                     raise HTTPException(
                         409, "The approved QA report belongs to a different build."
                     )
-            if req.step == "launch" and set(req.checks) != {
+            required = {f"standard:{m['id']}" for m in v.get("review_standards", [])}
+            if not required.issubset(req.checks):
+                raise HTTPException(
+                    422, "Confirm all specialist standards for this saved version."
+                )
+            if req.step == "launch" and set(req.checks) - required != {
                 "client",
                 "rights",
                 "technical",
