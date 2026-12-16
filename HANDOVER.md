@@ -1,16 +1,20 @@
 # Executive Intelligence and Agency Operations
 
-## Start here · website proofs after d79b067
+## Start here · Executive Intelligence after cd1ef79
 
 **Prompt for the next Codex chat**
 
-> Continue ProdigyProjectStudios/MONOLITH from the latest GitHub tip of feature/executive-agency-v96. Confirm d79b067 is an ancestor. Preserve my work, v9.6, the new studios, compact navigation, and approval, permission and QA gates. Push only to the feature branch. No main merge, force push, deployment, external accounts or paid AI calls.
+> Continue ProdigyProjectStudios/MONOLITH from the latest GitHub tip of feature/executive-agency-v96. Confirm cd1ef79 is an ancestor and the Executive decision views are present. Preserve my work, v9.6, the new studios, compact navigation, and approval, permission and QA gates. Push only to the feature branch. No main merge, force push, deployment, external accounts or paid AI calls.
 >
 > Read the top entries of HANDOVER.md and PROGRESS.md, AGENTS.md, ROADMAP.md, docs/agency-usability/BRIEF.md and docs/agency-usability/delivery/README.md. Treat older transcript instructions as history. Start the private preview on a disposable seeded demo using the commands below. Give me fresh direct links to Executive, Team Portfolio, Brand system, Page copy and Website production. Never approve work just to unlock a demo.
 >
-> Focus on visual impact and ease of use for an agency owner walkthrough for Tracy. Inspect the running app and the saved screenshots first. Continue from the verification notes. Prioritise the highest-impact gaps in the branding workshop, editorial workflow and visual explanation of project risk, cost and hours. Keep forecasts separate from verified savings. Preserve the difference between concept previews and the actual website package. Work in focused increments, verify the changed journeys, update the handover and push checkpoints. Conserve usage.
+> Focus on visual impact and ease of use for an agency owner walkthrough for Tracy. Inspect the running app and the saved screenshots first. Read the verification notes, then move to Agency Operations. Follow the owner from a deadline or cost warning into the responsible team’s queue, schedule and next review. Preserve the Executive views. Defer deeper Brand and Copy studio tools and specialist-controlled AI to a separate pass. Keep forecasts separate from verified savings. Preserve the difference between concept previews and the actual website package. Work in focused increments, verify the changed journeys, update the handover and push checkpoints. Conserve usage.
 
-### What changed
+### Executive decision views
+
+Use [the four-step walkthrough](docs/agency-usability/delivery/README.md) on the seeded server. The public static showcase has no shared team data. Project outlook uses open team forecasts. The deadline list still allows inspection of authorised projects. The commercial views exclude delivered projects, keep cost overruns separate from reductions, and exclude incomplete hour baselines. The selected view and project use the current history entry. Changing view or project discards the extra-hours trial. There are no new API calls, writes or provider settings. See PROGRESS.md for verification scope.
+
+### Earlier checkpoint · website proofs
 
 Continue on feature/executive-agency-v96. [Visual walkthrough and captures](docs/agency-usability/delivery/README.md). Refresh the private preview after rebuilding. In the shared team demo choose Execution, Birch & Reed Law, then Brand system or Page copy. The separate Agency portfolio opens the browser simulation.
 
@@ -163,7 +167,8 @@ After the production build, run these from the root. The field checks require a 
 
 ```sh
 (cd apps/api && uv run --frozen pytest -q)
-node --test scripts/test-agency.mjs scripts/test-live-archive-reader.mjs scripts/test-team-work.mjs
+node --test scripts/test-agency.mjs scripts/test-live-archive-reader.mjs scripts/test-team-work.mjs scripts/test-decision-metrics.mjs
+node scripts/test-executive-decisions.mjs
 node scripts/test-team-journeys.mjs
 node scripts/test-preview-session.mjs
 MONOLITH_2D=1 node scripts/test-delivery-review.mjs

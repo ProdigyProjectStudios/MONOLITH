@@ -75,7 +75,7 @@ export function ValueSummary({ open }: { open: Visit }) {
   const rows = list.flatMap((p) => p.commercial.rows);
   return (
     <div className={css.page}>
-      <Priorities team={team} visit={open} />
+      <Priorities team={team} visit={open} executive />
       <details className={css.economics}>
         <summary>
           <span>Delivery economics</span> · forecast and reconciled savings

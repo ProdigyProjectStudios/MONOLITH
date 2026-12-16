@@ -18,6 +18,14 @@ import skin from "./Overview.module.css";
 import { ApprovalTrial } from "./ApprovalTrial";
 import OpportunitiesCardCanvas from "./OpportunitiesCardCanvas";
 import HandoffBackdrop from "./HandoffBackdrop";
+import {
+  DecisionSwitch,
+  FinancialView,
+  projectLabel,
+  lensNames,
+} from "./DecisionViews";
+import { type Lens, byPriority, metric } from "../lib/decisionMetrics";
+import dv from "./DecisionViews.module.css";
 import { DeliveryStack } from "./DeliveryStack";
 
 function plansAtRisk(team: Team, p: Project) {
@@ -103,21 +111,60 @@ function Deadline({ team, p }: { team: Team; p: Project }) {
     </div>
   );
 }
-export function Priorities({ team, visit }: { team: Team; visit: Visit }) {
-  const projects = ranked(team);
+export function Priorities({
+  team,
+  visit,
+  executive = false,
+}: {
+  team: Team;
+  visit: Visit;
+  executive?: boolean;
+}) {
+  const all = ranked(team);
+  const open = all.filter((x) => !team.schedule.plans[x.id].delivered);
+  const [mode, setMode] = useState<Lens>(() =>
+    ["cost", "effort", "profit"].includes(history.state?.decisionView)
+      ? history.state.decisionView
+      : "deadlines",
+  );
+  const lens = executive && open.length ? mode : "deadlines";
+  const projects = lens === "deadlines" ? all : byPriority(open, lens);
+  const riskFor = (x: Project) =>
+    lens === "deadlines" ? plansAtRisk(team, x) : (metric(x, lens) ?? 0) < 0;
+  const balance = (x: Project) => {
+    const plan = team.schedule.plans[x.id];
+    if (plan.delivered) return null;
+    return lens === "deadlines" ? -plan.late : metric(x, lens);
+  };
+  const extent = Math.max(1, ...projects.map((x) => Math.abs(balance(x) ?? 0)));
+  const labelFor = (x: Project) =>
+    lens === "deadlines" ? variance(team, x) : projectLabel(x, lens);
+  const order =
+    lens === "deadlines"
+      ? "Projects by deadline risk"
+      : "Projects by " + lensNames[lens].toLowerCase();
   const [trial, showTrial] = useState(false);
   const [layers, expose] = useState(false);
   const [layer, highlight] = useState<number>();
   const [picked, pick] = useState<string>(
     () => history.state?.decisionProject ?? "",
   );
-  function select(id: string) {
-    history.replaceState({ ...history.state, decisionProject: id }, "");
+  function changeLens(view: Lens) {
+    setMode(view);
+    showTrial(false);
+    expose(false);
+    select("", view);
+  }
+  function select(id: string, view: Lens = lens) {
+    history.replaceState(
+      { ...history.state, decisionProject: id, decisionView: view },
+      "",
+    );
     pick(id);
     highlight(undefined);
   }
   const p = projects.find((x) => x.id === picked) ?? projects[0];
-  const open = projects.filter((x) => !team.schedule.plans[x.id].delivered);
+
   const risk = open.filter((x) => team.schedule.plans[x.id].late > 0);
   const reviews = open
     .flatMap((x) => items(team, x))
@@ -153,220 +200,261 @@ export function Priorities({ team, visit }: { team: Team; visit: Visit }) {
   }
   const approved = stages.filter((w) => w.state === "approved").length;
   return (
-    <section
-      className={skin.glass + " " + ds.board}
-      aria-label="Delivery decisions"
-    >
-      <aside className={ds.index}>
-        <div className={ds.row}>
-          <h2>
-            {["demo", "guest"].includes(team.identity.role)
-              ? "Fictional projects"
-              : "Team projects"}
-          </h2>
-          <span>{risk.length} at risk</span>
-        </div>
-        <select
-          className={ds.picker}
-          aria-label="Projects by deadline risk"
-          value={p.id}
-          onChange={(e) => select(e.target.value)}
-        >
-          {projects.map((x) => (
-            <option key={x.id} value={x.id}>
-              {variance(team, x)} · {x.name}
-            </option>
-          ))}
-        </select>
-        <div
-          className={ds.list}
-          role="group"
-          aria-label="Projects by deadline risk"
-        >
-          {projects.map((x, i) => (
-            <button
-              type="button"
-              key={x.id}
-              data-risk={plansAtRisk(team, x)}
-              data-tight={
-                !team.schedule.plans[x.id].delivered &&
-                team.schedule.plans[x.id].late === 0
-              }
-              aria-pressed={x === p}
-              onClick={() => select(x.id)}
-            >
-              {x === p && plansAtRisk(team, x) && <FocusStream />}
-              <span aria-hidden="true">{String(i + 1).padStart(2, "0")}</span>
-              <span>
-                {x.name}
-                <small>
-                  {x.owner} · due {x.deadline}
-                </small>
-              </span>
-              <em
-                data-late={
-                  !team.schedule.plans[x.id].delivered &&
-                  team.schedule.plans[x.id].late > 0
-                }
-              >
-                {variance(team, x)}
-              </em>
-            </button>
-          ))}
-        </div>
-        <button
-          className={ds.link}
-          onClick={() => visit({ view: "My Work", queue: "Reviews" })}
-        >
-          All reviews <span>{reviews.length} awaiting approval</span>
-          <ArrowRight size={16} />
-        </button>
-      </aside>
-      <div
-        className={ds.focus}
-        data-risk={plansAtRisk(team, p)}
-        data-tight={!plan.delivered && plan.late === 0}
-        aria-live="polite"
-      >
-        <HandoffBackdrop warm={plansAtRisk(team, p)} />
-        <div className={ds.copy}>
-          <Deadline team={team} p={p} />
-          <h3>{p.name}</h3>
-          <small>
-            {p.owner} · due {p.deadline}
-          </small>
-          {consequence && (
-            <p className={ds.briefing}>
-              <strong>{next.title}</strong> needs approval before {consequence}{" "}
-              can begin.
-            </p>
-          )}
-          {wait && (
-            <button
-              className={css.inline}
-              onClick={() =>
-                visit({ view: "Execution", project: p.id, step: wait.step })
-              }
-            >
-              <Clock3 size={15} /> {team.steps[wait.step][0]} ·{" "}
-              {wait.hours < 1
-                ? wait.hours < 1 / 60
-                  ? "Just submitted"
-                  : Math.round(wait.hours * 60) + " min in review"
-                : Number(wait.hours.toFixed(1)) + " h in review"}
-            </button>
-          )}
-          {before && <p>Build waits for {before.name} to release.</p>}
-          {pressure && (
-            <button className={css.inline} onClick={() => show("Schedule")}>
-              {pressure.owner} has overlapping demand ·{" "}
-              {team.steps[pressure.step][0]} needs {pressure.capacity_wait}{" "}
-              extra {pressure.capacity_wait === 1 ? "weekday" : "weekdays"}
-            </button>
-          )}
-          <button className="btn primary" onClick={() => visit(next.target)}>
-            {next.action} {next.title} <ArrowRight size={16} />
-          </button>
-        </div>
-        <figure key={p.id} className={ds.object}>
-          <button
-            aria-label="Explore delivery layers"
-            aria-expanded={layers}
-            onClick={toggleLayers}
-            onPointerMove={(event) => {
-              if (event.pointerType !== "mouse" || layers) return;
-              const bounds = event.currentTarget.getBoundingClientRect();
-              const position = (event.clientY - bounds.top) / bounds.height;
-              highlight(
-                Math.min(
-                  stages.length - 1,
-                  Math.max(
-                    0,
-                    Math.round(((0.88 - position) * stages.length) / 0.76),
-                  ),
-                ),
-              );
-            }}
-            onPointerLeave={() => highlight(undefined)}
-          >
-            <OpportunitiesCardCanvas className={ds.wave} />
-            <DeliveryStack
-              states={stages.map((w) => w.state)}
-              highlight={layer}
-            />
-          </button>
-          <figcaption>
-            {layer != null && stages[layer]
-              ? stages[layer].title + " · " + stages[layer].status
-              : `${approved} of ${stages.length} stages approved`}
-            <button aria-expanded={layers} onClick={toggleLayers}>
-              {layers ? "Hide layers" : "Explore layers"}{" "}
-              <ArrowRight size={13} />
-            </button>
-          </figcaption>
-        </figure>
-        <Impact team={team} p={p} visit={visit} />
-        <div className={ds.actions}>
-          {open.length > 0 && (
-            <button
-              aria-expanded={trial}
-              className={skin.mapLink}
-              onClick={() => {
-                showTrial(!trial);
-                expose(false);
-                highlight(undefined);
-              }}
-            >
-              {trial ? "Close trial" : "Test approval windows"}
-            </button>
-          )}
-          <button onClick={() => show("Schedule")}>
-            Forecast & assumptions
-          </button>
-          <button onClick={() => show("Evidence")}>Project evidence</button>
-          <button onClick={() => show("Commercial value")}>
-            Review commercial value
-          </button>
-        </div>
-      </div>
-      {(trial || layers) && (
-        <div className={ds.reveal}>
-          {trial ? (
-            <ApprovalTrial team={team} visit={visit} selected={p.id} />
-          ) : (
-            <>
-              <div className={css.bar}>
-                <h3>Inside {p.name}</h3>
-                <small>
-                  From intake at the base to launch at the top · select a layer
-                  to open its work
-                </small>
-              </div>
-              <div
-                className={ds.path}
-                onMouseLeave={() => highlight(undefined)}
-              >
-                {stages.map((w, i) => (
-                  <button
-                    key={w.key}
-                    data-state={w.state}
-                    onFocus={() => highlight(i)}
-                    onBlur={() => highlight(undefined)}
-                    onMouseEnter={() => highlight(i)}
-                    onPointerDown={() => highlight(i)}
-                    onClick={() => visit(w.target)}
-                  >
-                    <i>{String(i + 1).padStart(2, "0")}</i>
-                    <span>{w.title}</span>
-                    <small>{w.status}</small>
-                  </button>
-                ))}
-              </div>
-            </>
-          )}
-        </div>
+    <div className={dv.shell}>
+      {executive && open.length > 0 && (
+        <DecisionSwitch
+          open={open}
+          late={risk.length}
+          lens={lens}
+          change={changeLens}
+        />
       )}
-    </section>
+      <section
+        className={skin.glass + " " + ds.board + " " + dv.panel}
+        aria-label="Delivery decisions"
+      >
+        <aside className={ds.index}>
+          <div className={ds.row}>
+            <h2>
+              {["demo", "guest"].includes(team.identity.role)
+                ? "Fictional projects"
+                : "Team projects"}
+            </h2>
+            <span>
+              {lens === "deadlines"
+                ? risk.length + " at risk"
+                : lens === "effort"
+                  ? "Largest reduction first"
+                  : lens === "cost"
+                    ? "Largest overrun first"
+                    : "Lowest profit first"}
+            </span>
+          </div>
+          <select
+            className={ds.picker}
+            aria-label={order}
+            value={p.id}
+            onChange={(e) => select(e.target.value)}
+          >
+            {projects.map((x) => (
+              <option key={x.id} value={x.id}>
+                {labelFor(x)} · {x.name}
+              </option>
+            ))}
+          </select>
+          <div className={ds.list} role="group" aria-label={order}>
+            {projects.map((x, i) => (
+              <button
+                type="button"
+                key={x.id}
+                data-missing={executive && balance(x) == null}
+                data-risk={riskFor(x)}
+                data-tight={
+                  lens === "deadlines" &&
+                  !team.schedule.plans[x.id].delivered &&
+                  team.schedule.plans[x.id].late === 0
+                }
+                aria-pressed={x === p}
+                onClick={() => select(x.id)}
+              >
+                {x === p && riskFor(x) && <FocusStream />}
+                <span aria-hidden="true">{String(i + 1).padStart(2, "0")}</span>
+                <span>
+                  {x.name}
+                  <small>
+                    {x.owner} · due {x.deadline}
+                  </small>
+                </span>
+                <em data-late={riskFor(x)}>{labelFor(x)}</em>
+                {executive && balance(x) != null && (
+                  <span className={dv.scale} aria-hidden="true">
+                    <i
+                      style={{
+                        width: (Math.abs(balance(x)!) * 50) / extent + "%",
+                        [riskFor(x) ? "right" : "left"]: "50%",
+                      }}
+                    />
+                  </span>
+                )}
+              </button>
+            ))}
+          </div>
+          <button
+            className={ds.link}
+            onClick={() => visit({ view: "My Work", queue: "Reviews" })}
+          >
+            All reviews <span>{reviews.length} awaiting approval</span>
+            <ArrowRight size={16} />
+          </button>
+        </aside>
+        {lens !== "deadlines" ? (
+          <FinancialView key={lens + p.id} p={p} lens={lens} visit={visit} />
+        ) : (
+          <>
+            <div
+              className={ds.focus}
+              data-risk={plansAtRisk(team, p)}
+              data-tight={!plan.delivered && plan.late === 0}
+              aria-live="polite"
+            >
+              <HandoffBackdrop warm={plansAtRisk(team, p)} />
+              <div className={ds.copy}>
+                <Deadline team={team} p={p} />
+                <h3>{p.name}</h3>
+                <small>
+                  {p.owner} · due {p.deadline}
+                </small>
+                {consequence && (
+                  <p className={ds.briefing}>
+                    <strong>{next.title}</strong> needs approval before{" "}
+                    {consequence} can begin.
+                  </p>
+                )}
+                {wait && (
+                  <button
+                    className={css.inline}
+                    onClick={() =>
+                      visit({
+                        view: "Execution",
+                        project: p.id,
+                        step: wait.step,
+                      })
+                    }
+                  >
+                    <Clock3 size={15} /> {team.steps[wait.step][0]} ·{" "}
+                    {wait.hours < 1
+                      ? wait.hours < 1 / 60
+                        ? "Just submitted"
+                        : Math.round(wait.hours * 60) + " min in review"
+                      : Number(wait.hours.toFixed(1)) + " h in review"}
+                  </button>
+                )}
+                {before && <p>Build waits for {before.name} to release.</p>}
+                {pressure && (
+                  <button
+                    className={css.inline}
+                    onClick={() => show("Schedule")}
+                  >
+                    {pressure.owner} has overlapping demand ·{" "}
+                    {team.steps[pressure.step][0]} needs{" "}
+                    {pressure.capacity_wait} extra{" "}
+                    {pressure.capacity_wait === 1 ? "weekday" : "weekdays"}
+                  </button>
+                )}
+                <button
+                  className="btn primary"
+                  onClick={() => visit(next.target)}
+                >
+                  {next.action} {next.title} <ArrowRight size={16} />
+                </button>
+              </div>
+              <figure key={p.id} className={ds.object}>
+                <button
+                  aria-label="Explore delivery layers"
+                  aria-expanded={layers}
+                  onClick={toggleLayers}
+                  onPointerMove={(event) => {
+                    if (event.pointerType !== "mouse" || layers) return;
+                    const bounds = event.currentTarget.getBoundingClientRect();
+                    const position =
+                      (event.clientY - bounds.top) / bounds.height;
+                    highlight(
+                      Math.min(
+                        stages.length - 1,
+                        Math.max(
+                          0,
+                          Math.round(
+                            ((0.88 - position) * stages.length) / 0.76,
+                          ),
+                        ),
+                      ),
+                    );
+                  }}
+                  onPointerLeave={() => highlight(undefined)}
+                >
+                  <OpportunitiesCardCanvas className={ds.wave} />
+                  <DeliveryStack
+                    states={stages.map((w) => w.state)}
+                    highlight={layer}
+                  />
+                </button>
+                <figcaption>
+                  {layer != null && stages[layer]
+                    ? stages[layer].title + " · " + stages[layer].status
+                    : `${approved} of ${stages.length} stages approved`}
+                  <button aria-expanded={layers} onClick={toggleLayers}>
+                    {layers ? "Hide layers" : "Explore layers"}{" "}
+                    <ArrowRight size={13} />
+                  </button>
+                </figcaption>
+              </figure>
+              <Impact team={team} p={p} visit={visit} />
+              <div className={ds.actions}>
+                {open.length > 0 && (
+                  <button
+                    aria-expanded={trial}
+                    className={skin.mapLink}
+                    onClick={() => {
+                      showTrial(!trial);
+                      expose(false);
+                      highlight(undefined);
+                    }}
+                  >
+                    {trial ? "Close trial" : "Test approval windows"}
+                  </button>
+                )}
+                <button onClick={() => show("Schedule")}>
+                  Forecast & assumptions
+                </button>
+                <button onClick={() => show("Evidence")}>
+                  Project evidence
+                </button>
+                <button onClick={() => show("Commercial value")}>
+                  Review commercial value
+                </button>
+              </div>
+            </div>
+            {(trial || layers) && (
+              <div className={ds.reveal}>
+                {trial ? (
+                  <ApprovalTrial team={team} visit={visit} selected={p.id} />
+                ) : (
+                  <>
+                    <div className={css.bar}>
+                      <h3>Inside {p.name}</h3>
+                      <small>
+                        From intake at the base to launch at the top · select a
+                        layer to open its work
+                      </small>
+                    </div>
+                    <div
+                      className={ds.path}
+                      onMouseLeave={() => highlight(undefined)}
+                    >
+                      {stages.map((w, i) => (
+                        <button
+                          key={w.key}
+                          data-state={w.state}
+                          onFocus={() => highlight(i)}
+                          onBlur={() => highlight(undefined)}
+                          onMouseEnter={() => highlight(i)}
+                          onPointerDown={() => highlight(i)}
+                          onClick={() => visit(w.target)}
+                        >
+                          <i>{String(i + 1).padStart(2, "0")}</i>
+                          <span>{w.title}</span>
+                          <small>{w.status}</small>
+                        </button>
+                      ))}
+                    </div>
+                  </>
+                )}
+              </div>
+            )}
+          </>
+        )}
+      </section>
+    </div>
   );
 }
 

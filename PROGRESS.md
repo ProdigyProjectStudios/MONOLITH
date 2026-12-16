@@ -1,5 +1,13 @@
 # Implementation progress
 
+## Executive Intelligence · Project outlook after cd1ef79
+
+[Walkthrough and screenshots](docs/agency-usability/delivery/README.md). Four selectable views bring forward the most urgent deadline, largest cost overrun, biggest forecast reduction in active hours or lowest forecast profit. Each view opens the relevant project. The existing approval trial, stage explorer, review queue and commercial ledger remain available.
+
+The forecast uses supplied team inputs only. Missing fees or incomplete baselines reduce coverage. The extra-hours slider tests a single department at a fixed fee and marks the first whole hour with negative profit within its 0–40 h range. The project list and portfolio totals stay at their original values. No time entry, schedule, approval, model call or ledger write occurs. Branding, Copy and Website production are unchanged.
+
+Verification used synthetic records. TypeScript, the production build, 239 API tests and 17 Node checks passed. The seeded Executive test covers all four views, mobile project selection, the loss threshold and clearing the trial at 1440, 1024, 768, 390 and 320 px. The first phone capture exposed a slider alignment offset. After a scoped CSS fix, the marker test passed at every width. The 2D and WebGL delivery reviews passed through 320 px. The isolated four-role journey passed through QA recovery, viewer restrictions and signed ZIP checks. The batch release test passed at 1440, 768 and 390 px. No deployment, live accounts, paid provider validation or production data.
+
 ## Website proofs · b8b0535
 
 Brand direction can be loaded explicitly into the creative draft. New website packages render the approved identity, optional homepage headline and signed per-page inputs as offline HTML with original SVG artwork. Website production shows the stored documents in a sandbox with full, tablet and phone widths. The sample on a blocked demo build is a separate Willow Advisory exercise. See [the walkthrough](docs/agency-usability/delivery/README.md). Previously signed packages remain unchanged.

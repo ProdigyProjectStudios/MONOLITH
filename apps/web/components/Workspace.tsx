@@ -52,7 +52,7 @@ const workAtmospheres = {
 const copy: Record<Page, [string, string]> = {
   "Executive intelligence": [
     "Executive intelligence",
-    "Trace performance to its evidence and compare the next intervention.",
+    "See which deadlines are at risk, where costs are rising and what you can change.",
   ],
   "Agency operations": [
     "Agency operations",

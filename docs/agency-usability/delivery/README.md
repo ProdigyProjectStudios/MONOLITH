@@ -2,6 +2,17 @@
 
 These Chromium captures show the running production export on fictional data. Dates and approval ages depend on when you seed the database. [Run the seeded workspace and browser checks](../../../HANDOVER.md).
 
+## Executive Intelligence · The cost of one more revision
+
+In the seeded team demo, open Executive Intelligence. The four buttons in Project outlook rank the same open projects by different measures. Select a row on desktop or use the project picker on a phone. The centre ticks mark zero on each desktop comparison. Amber extends left for an unfavourable difference. Mint extends right for a favourable one.
+
+1. Open [Deadline risk](decision-risk.webp). Birch & Reed Law is forecast ten days late, yet £280 below its cost baseline. The Discovery brief is awaiting review. Test approval windows to compare release dates without changing the plan.
+2. Select [Cost overruns](decision-overrun.webp). Eastmere Arts has eight days to spare. Its labour is £180 below baseline, but other costs are £300 higher. The difference is a £120 overrun. Other costs here are inferred from the total and labour comparisons.
+3. Select [Active hours](decision-hours.webp). The three open projects together forecast 21 fewer active hours than their supplied baselines. Birch accounts for ten. The white ticks mark each department’s baseline. Approval waits are excluded. Only reconciled records with a measured comparison can support a realised savings claim.
+4. Ask how much extra work Eastmere can absorb at the quoted fee. Select [Forecast profit](decision-profit.webp). At £60 per Content hour, 19 extra hours leave £50. Choose [Loss starts at +20 h](decision-loss.webp) to see the £10 loss and the margin fall from 30.9% to −0.3%. The white dot marks the original margin. Reset hours, or choose Inspect costs to review assumptions.
+
+These are fictional forecasts. The slider adds up to 40 whole hours at one department’s rate, holding the fee and other costs constant. No hours are logged. The original portfolio totals, schedule and approvals stay in place.
+
 ## A short owner demonstration
 
 1. Switch between [Birch & Reed Law](executive-risk.webp) and [Eastmere Arts](executive-healthy.webp). Birch is forecast late but below its cost baseline. Eastmere has time to spare yet costs more than its baseline. Select the cost to investigate the difference. These are separate schedule and financial signals.
