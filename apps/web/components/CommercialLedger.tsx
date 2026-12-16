@@ -1,16 +1,28 @@
 "use client";
 import { useState } from "react";
 import { ArrowUpRight } from "lucide-react";
-import { type Project, currency } from "../lib/team";
+import { FocusStream, FieldTitle } from "./Overview";
+import { Wallet } from "lucide-react";
+import { items, type Visit } from "../lib/teamWork";
+import { type Project, type Team, currency } from "../lib/team";
 import { Kicker } from "./UI";
 import s from "./Ledger.module.css";
 
 const hours = (n: number | null | undefined) =>
   n == null ? "—" : Number(n.toFixed(2)) + " h";
-export function CommercialLedger({ p }: { p: Project }) {
-  const [actual, compare] = useState(!!p.commercial.actual);
+export function CommercialLedger({
+  p,
+  team,
+  go,
+}: {
+  p: Project;
+  team: Team;
+  go: Visit;
+}) {
+  const [reconciled, compare] = useState(!!p.commercial.actual);
   const [picked, pick] = useState("");
   const { commercial: c, budget } = p;
+  const actual = reconciled && !!c.actual;
   const value = actual && c.actual ? c.actual : c.forecast;
   const { cost, profit, margin } = value;
   const revenue = actual ? (p.closed?.revenue ?? null) : budget.fee;
@@ -24,15 +36,17 @@ export function CommercialLedger({ p }: { p: Project }) {
       budget.baseline[r.department] ?? 0,
     ]),
   );
+  const work = items(team, p).filter(
+    (w) => team.steps[w.key][1] === row.department,
+  );
   const delta = actual ? row.actual_saved : row.forecast_saved;
   const ratio = cost / Math.max(1, cost, revenue ?? 0);
   return (
     <section className={s.sheet} aria-label="Project economics">
       <div className={s.toolbar}>
-        <div>
-          <Kicker>Commercial value · {p.name}</Kicker>
-          <h2>Project profitability</h2>
-        </div>
+        <FieldTitle icon={Wallet} title="Project profitability">
+          Commercial value · {p.name}
+        </FieldTitle>
         <div role="group" aria-label="Reporting basis" className={s.switcher}>
           <button aria-pressed={!actual} onClick={() => compare(false)}>
             Forecast
@@ -52,6 +66,7 @@ export function CommercialLedger({ p }: { p: Project }) {
         aria-live="polite"
       >
         <div className={s.profit}>
+          <FocusStream />
           <Kicker>
             {basis} {profit != null && profit < 0 ? "loss" : "profit"}
           </Kicker>
@@ -154,6 +169,17 @@ export function CommercialLedger({ p }: { p: Project }) {
           >
             Review assumptions <ArrowUpRight size={14} />
           </button>
+          <div className={s.relays}>
+            {work.map((w) => (
+              <button key={w.key} onClick={() => go(w.target)}>
+                <span>
+                  {w.title}
+                  <small>{w.status}</small>
+                </span>
+                <ArrowUpRight size={14} />
+              </button>
+            ))}
+          </div>
         </div>
       </div>
     </section>

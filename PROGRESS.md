@@ -1,5 +1,9 @@
 # Implementation progress
 
+## Shared visual language and scheduling
+
+Reused Overview's feed and header styling, navigation elements, focus trails and live topology in the two requested areas. Executive stage exploration opens the underlying work. A read-only approval comparison reuses the scheduler and checks both capacity and project revisions. Department effort now links to its deliverables. The rehearsal includes linked dependencies and searchable output history. Typecheck, build, 235 API tests, five-width team fields and the new delivery review check passed in 2D. The first review test left its own unsaved fictional intake open. The test now verifies and accepts that specific discard prompt before continuing. WebGL and remaining workflow checks are still running.
+
 ## Delivery records and finance
 
 The updated build and four-role journey passed through editing, lost-update protection, QA recovery and release. Fixed duplicate feedback labelling and distinguished the intake preview from the created project's heading. Guest and authentication regressions passed. The three-width batch passed on the commercial checkpoint. Further art direction and combined checks remain.

@@ -14,12 +14,17 @@
   min-width: 0;
   align-content: start;
 }
+.panel {
+  composes: glass from "./Overview.module.css";
+}
+.entry {
+  composes: glass from "./Overview.module.css";
+}
 .panel,
 .entry {
   border-radius: 20px;
   overflow: clip;
-  border: 1px solid #b9efdc30;
-  background: #091715;
+
   gap: 0;
 }
 .panel header,
@@ -364,4 +369,17 @@
 }
 .events li h3 small {
   text-transform: none;
+}
+.panel > header,
+.intro {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+.panel > header > canvas {
+  mask-image: linear-gradient(90deg, transparent 30%, black);
+  opacity: 0.8;
+}
+.intro > canvas {
+  mask-image: linear-gradient(transparent, black 38%, black 74%, transparent);
 }

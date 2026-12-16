@@ -9,9 +9,9 @@
   min-width: 0;
 }
 .sheet {
+  composes: glass from "./Overview.module.css";
   border-radius: 20px;
-  border: 1px solid #38594e;
-  background: linear-gradient(140deg, #102622, #091513);
+
   overflow: hidden;
 }
 .toolbar,
@@ -253,4 +253,36 @@
 }
 .chart button small {
   font-size: 11px;
+}
+.profit {
+  position: relative;
+  isolation: isolate;
+}
+.profit canvas {
+  z-index: -1;
+  right: -10%;
+  bottom: -10%;
+  height: 110%;
+}
+.relays {
+  border-top: 1px solid #bbe6d91f;
+}
+.relays button {
+  width: 100%;
+  justify-content: space-between;
+  text-align: left;
+  padding: 6px 0;
+}
+.relays button:hover {
+  color: white;
+}
+.relays small {
+  display: block;
+  color: var(--ov-subtle);
+}
+@media (prefers-reduced-motion: reduce) {
+  .track i,
+  .delay i {
+    transition: none;
+  }
 }

@@ -42,6 +42,7 @@ ROUTES = {
     "workspace:read": {
         "GET": [
             "team",
+            "team/scenario",
             "team/demo/session",
             "team/projects/{pid}/expert/{step}",
             "team/projects/{pid}/site",
@@ -144,6 +145,7 @@ GUEST_ROUTES = [
     compile_path("/api/team" + suffix)[0]
     for suffix in (
         "",
+        "/scenario",
         "/demo/session",
         "/demo/leave",
         "/projects",

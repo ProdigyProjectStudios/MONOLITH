@@ -154,7 +154,7 @@ export function Register({
 }
 
 /** The finding card's particles flow rather than merely shimmering in place. */
-function FocusStream() {
+export function FocusStream() {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const el = ref.current;
@@ -189,6 +189,22 @@ export function OverviewBackdrop({ variant = "overview", paused = false }: { var
     <div ref={host} className={styles.backdrop} data-atmosphere={variant} aria-hidden="true">
       <canvas ref={top} className={styles.aurora} />
       <canvas ref={bottom} className={styles.auroraLow} />
+    </div>
+  );
+}
+
+export function FieldTitle({ id, title, children, icon: Icon = Orbit }: {
+  id?: string; title: string; children: React.ReactNode; icon?: typeof Orbit;
+}) {
+  return (
+    <div className={styles.fieldTitle}>
+      <span className={styles.fieldIcon} aria-hidden="true">
+        <Icon size={19} strokeWidth={1.5} />
+      </span>
+      <div>
+        <h2 id={id}>{title}</h2>
+        <p>{children}</p>
+      </div>
     </div>
   );
 }
@@ -363,18 +379,10 @@ export function Overview({
 
       <section className={styles.field} aria-labelledby="operational-field-title">
         <header className={styles.fieldHeader}>
-          <div className={styles.fieldTitle}>
-            <span className={styles.fieldIcon} aria-hidden="true">
-              <Orbit size={19} strokeWidth={1.5} />
-            </span>
-            <div>
-              <h2 id="operational-field-title">Operational field</h2>
-              <p>
-                {number(r.systems.length)} systems <span aria-hidden="true">/</span>{" "}
-                {number(r.links.length)} directed links
-              </p>
-            </div>
-          </div>
+          <FieldTitle id="operational-field-title" title="Operational field">
+            {number(r.systems.length)} systems <span aria-hidden="true">/</span>{" "}
+            {number(r.links.length)} directed links
+          </FieldTitle>
           <div className={styles.fieldTools} role="group" aria-label="Field controls">
             <button className={styles.mapLink} onClick={() => navigate("Business map")}>
               Open business map <ArrowRight size={15} aria-hidden="true" />

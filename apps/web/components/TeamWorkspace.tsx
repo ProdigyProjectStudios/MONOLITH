@@ -27,6 +27,10 @@ import {
   FilePlus2,
   Cable,
 } from "lucide-react";
+import nav from "./WorkspaceNav.module.css";
+import OpportunitiesCardCanvas from "./OpportunitiesCardCanvas";
+import { FieldTitle, FocusStream } from "./Overview";
+import { motion, useReducedMotion } from "motion/react";
 import ds from "./Delivery.module.css";
 const viewIcons = {
   Portfolio: LayoutGrid,
@@ -210,12 +214,12 @@ function Schedule({
   return (
     <div className={ds.calendar}>
       <section className={css.surface}>
-        <Kicker>
-          {p.owner} · requested {p.deadline}
-        </Kicker>
-        <h2>
-          {p.name} · {plan.eta}
-        </h2>
+        <header className={skin.fieldHeader + " " + ds.planHeading}>
+          <FieldTitle icon={CalendarRange} title={p.name + " · " + plan.eta}>
+            {p.owner} · requested {p.deadline}
+          </FieldTitle>
+          {plan.late > 0 && <FocusStream />}
+        </header>
         <p
           className={css.forecast + " " + css.projection}
           data-risk={plan.late > 0}
@@ -252,8 +256,11 @@ function Schedule({
         </details>
       </section>
       <section className={css.surface}>
-        <Kicker>All projects · shared hours</Kicker>
-        <h2>Team workload</h2>
+        <header className={skin.fieldHeader}>
+          <FieldTitle title="Team workload">
+            All projects · shared hours
+          </FieldTitle>
+        </header>
         <p>
           Contributors available for matching ·{" "}
           {team.writers.join(", ") || "None"}
@@ -579,6 +586,7 @@ export function TeamWorkspace({
     return !!p;
   });
   const destination = useRef<HTMLDivElement>(null);
+  const reduce = useReducedMotion();
   const tabGroup = useRef<HTMLDivElement>(null);
   const workspace = useRef<HTMLDivElement>(null);
   useRevealPressed(tabGroup, view + tabs.length);
@@ -727,20 +735,50 @@ export function TeamWorkspace({
           <div ref={workspace} className={ds.workspace}>
             <div
               ref={tabGroup}
-              className={ds.rail}
+              className={skin.glass + " " + ds.rail}
               role="group"
               aria-label="Team views"
             >
+              <div className={ds.railHead} aria-hidden="true">
+                <OpportunitiesCardCanvas className={ds.membrane} />
+                <span className={skin.count}>
+                  <i />
+                  {team.projects.length}{" "}
+                  {team.projects.length === 1 ? "project" : "projects"}
+                </span>
+                <strong>Agency</strong>
+                <small>{team.identity.actor}</small>
+              </div>
               {tabs.map((name) => {
                 const Icon = viewIcons[name];
                 return (
                   <button
                     key={name}
+                    className={nav.link}
+                    data-break={
+                      name === "Schedule" || name === "Intake"
+                        ? true
+                        : undefined
+                    }
                     aria-pressed={name === view}
+                    data-active={name === view || undefined}
                     onClick={() => visit(name)}
                   >
-                    <Icon size={17} aria-hidden="true" />
-                    {name}
+                    {name === view && (
+                      <motion.i
+                        className={ds.activeRail}
+                        layoutId={reduce ? undefined : "team-route"}
+                        transition={{
+                          type: "spring",
+                          stiffness: 420,
+                          damping: 36,
+                        }}
+                      />
+                    )}
+                    <span className={nav.destinationIcon}>
+                      <Icon size={17} strokeWidth={1.6} aria-hidden="true" />
+                    </span>
+                    <span>{name}</span>
                   </button>
                 );
               })}

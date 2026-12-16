@@ -1,7 +1,8 @@
 "use client";
 import { useMemo, useState, type ReactNode } from "react";
 import { ArrowRight, Network, Route } from "lucide-react";
-import { Topology } from "./Overview";
+import ov from "./Overview.module.css";
+import { FieldTitle, Topology } from "./Overview";
 import HandoffBackdrop from "./HandoffBackdrop";
 import { buildFieldEvidence, linkId } from "./overview/fieldEvidence";
 import type { State, Rec } from "../lib/types";
@@ -51,13 +52,10 @@ export function Field({
             <HandoffBackdrop
               warm={systems.some((s) => s.tone === "pressure")}
             />
-            <header className={atlas.head}>
-              <div>
-                <div className={atlas.eyeline}>
-                  <Network size={16} /> {label}
-                </div>
-                <h2>{title}</h2>
-              </div>
+            <header className={ov.fieldHeader}>
+              <FieldTitle icon={Network} title={title}>
+                {label} · {systems.length} nodes / {links.length} links
+              </FieldTitle>
             </header>
             <div className={css.fieldControls}>
               <p>{caption}</p>
@@ -75,7 +73,7 @@ export function Field({
                   ))}
                 </select>
                 <button
-                  className={css.inline}
+                  className={ov.mapLink}
                   aria-pressed={full}
                   onClick={() => expand(!full)}
                 >

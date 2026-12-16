@@ -4,7 +4,11 @@ import * as api from "../lib/client";
 import { type Desk, type Connections, when } from "../lib/team";
 import { affected, nextStep, work, type Visit } from "../lib/teamWork";
 import { confirmTeamExit } from "./teamEdits";
-import { SpecialistPath, RevisionCompare } from "./SpecialistPath";
+import {
+  SpecialistField,
+  SpecialistPath,
+  RevisionCompare,
+} from "./SpecialistPath";
 import { FileText, ShieldCheck, History } from "lucide-react";
 import s from "./Specialist.module.css";
 import rec from "./Records.module.css";
@@ -75,26 +79,32 @@ export function Execution(desk: Desk & { step?: string; visit: Visit }) {
   return (
     <div className={s.studio}>
       <header className={s.hero}>
-        <div className={s.line}>
-          <button onClick={() => visit({ view: "My Work", project: p.id })}>
-            ← My Work
-          </button>
-          <span>
-            {p.name} · revision {p.revision}
-          </span>
-        </div>
-        <div className={css.bar}>
-          <div>
-            <Kicker>{item.practice?.name ?? dept}</Kicker>
-            <h2>{title}</h2>
+        <div className={s.stageLead}>
+          <div className={s.name}>
+            <div className={s.line}>
+              <button onClick={() => visit({ view: "My Work", project: p.id })}>
+                ← My Work
+              </button>
+              <span>
+                {p.name} · revision {p.revision}
+              </span>
+            </div>
+            <div className={css.bar}>
+              <div>
+                <Kicker>{item.practice?.name ?? dept}</Kicker>
+                <h2>{title}</h2>
+              </div>
+              <div className={s.signal} data-state={item.state}>
+                <i />
+                {item.status}
+                {v && node.state !== "pending" && node.state !== "rejected"
+                  ? " · v" + v.version
+                  : ""}
+              </div>
+            </div>
+            <small>{item.practice?.method}</small>
           </div>
-          <div className={s.signal} data-state={item.state}>
-            <i />
-            {item.status}
-            {v && node.state !== "pending" && node.state !== "rejected"
-              ? " · v" + v.version
-              : ""}
-          </div>
+          <SpecialistField desk={desk} key={key} selected={key} visit={visit} />
         </div>
         <SpecialistPath desk={desk} selected={key} visit={visit} />
       </header>

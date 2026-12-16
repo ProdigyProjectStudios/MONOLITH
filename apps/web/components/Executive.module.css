@@ -85,15 +85,12 @@
   background: #dff7ec;
   box-shadow: 0 1px 0 #ffffff40 inset;
 }
+.surface { composes: glass from "./Overview.module.css"; }
+.guide { composes: glass from "./Overview.module.css"; }
 .surface,
 .guide {
   composes: lit-card from global;
   border-radius: var(--ov-radius);
-  background: #0a1615e8;
-  border: 1px solid #ffffff12;
-  box-shadow:
-    inset 0 1px #ffffff0a,
-    0 24px 60px -40px #000;
   padding: clamp(18px, 2vw, 32px);
   justify-items: start;
 }
@@ -315,6 +312,7 @@
 }
 
 .canvas {
+  mix-blend-mode: screen;
   position: relative;
   min-height: clamp(280px, 23vw, 410px);
   flex: 1;
@@ -857,46 +855,20 @@
   flex-wrap: wrap;
   margin-top: 6px;
 }
-.ledger {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  border-radius: var(--ov-radius);
-  overflow: hidden;
-  border: 1px solid #ffffff12;
-  background: #0a1615e8;
+.boundaries {
+  padding-bottom:14px;
 }
-.ledger > article {
-  display: grid;
-  gap: 12px;
-  align-content: start;
-  justify-items: start;
-  padding: clamp(18px, 2vw, 30px);
-  min-width: 0;
+.boundaries .ledger > article {
+  grid-template-columns:minmax(0,1fr);
+  grid-template-rows:auto auto 1fr auto;
+  align-items:start;
+  justify-items:start;
+  gap:12px;
+  padding:18px;
 }
-.ledger > article + article {
-  border-left: 1px solid #ffffff12;
-}
-.ledger > article[data-basis="measured"] {
-  border-top: 2px solid #75e3c2;
-}
-.ledger > article[data-basis="forecast"] {
-  border-top: 2px dashed #f0b27e99;
-  background: repeating-linear-gradient(
-    135deg,
-    #f0b27e08 0 1px,
-    transparent 1px 9px
-  );
-}
-.ledger > article[data-basis="unknown"] {
-  border-top: 2px solid #ffffff14;
-}
-.ledger > article[data-basis="unknown"] p {
-  color: #8fa49f;
-}
-.ledger h3 {
-  font-size: 19px;
-  letter-spacing: -0.02em;
-}
+.boundaries .ledger > article > :not(canvas) {position:relative;grid-area:auto;}
+.delaySignal {position:relative;isolation:isolate;--tone:var(--ov-copper);color:var(--tone);padding:10px 0;}
+
 
 /* ── Delivery decisions ── */
 .decisionDesk h2 {
@@ -1113,10 +1085,6 @@
 @media (max-width: 900px) {
   .ledger {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .ledger > article + article {
-    border-left: 0;
-    border-top: 1px solid #ffffff12;
   }
   .decisionDesk .reason {
     padding-left: 0;
@@ -1445,4 +1413,17 @@
     flex: none;
     scroll-snap-align: start;
   }
+}
+.progress{position:relative;isolation:isolate;overflow:hidden;--tone:var(--ov-copper)}
+.progress>canvas{z-index:-1;top:-20%;width:55%;height:65%}
+.surface.launch {
+  grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);
+  align-items:center;
+  overflow:hidden;
+}
+.launch > canvas {mask-image:linear-gradient(90deg,transparent 22%,black);}
+.launch > div {justify-items:start;}
+@media(max-width:650px){
+  .surface.launch {grid-template-columns:minmax(0,1fr);}
+  .launch > svg {max-height:144px;grid-row:1;}
 }

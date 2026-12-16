@@ -12,6 +12,8 @@ import {
 } from "lucide-react";
 import { type Team, type Project, type Desk, when } from "../lib/team";
 import { type Visit } from "../lib/teamWork";
+import { FieldTitle } from "./Overview";
+import HandoffBackdrop from "./HandoffBackdrop";
 import { Kicker } from "./UI";
 import css from "./Executive.module.css";
 import s from "./Records.module.css";
@@ -80,8 +82,10 @@ export function Intake({
   return (
     <section className={s.panel}>
       <header>
-        <Kicker>Project intake</Kicker>
-        <h2>Start a shared project</h2>
+        <HandoffBackdrop warm={false} />
+        <FieldTitle icon={FileUp} title="Start a shared project">
+          Project intake
+        </FieldTitle>
         <p>
           Set the scope and add the initial brief. Your team can then review the
           schedule and prepare drafts.
@@ -236,10 +240,10 @@ export function Evidence({
   return (
     <section className={s.panel}>
       <header>
-        <Kicker>
+        <HandoffBackdrop warm={false} />
+        <FieldTitle title="Project evidence" icon={Layers}>
           {p.name} · {Object.keys(p.sources).length} source sets
-        </Kicker>
-        <h2>Project evidence</h2>
+        </FieldTitle>
         <p>
           Source excerpts are unverified. Follow each handoff to inspect the
           reviewed deliverable.
@@ -374,8 +378,10 @@ export function AuditTrail({ p }: { p: Project }) {
   return (
     <section className={s.panel}>
       <header>
-        <Kicker>Audit history · {p.history.length} events</Kicker>
-        <h2>{p.name}</h2>
+        <HandoffBackdrop warm={false} />
+        <FieldTitle icon={ScrollText} title={p.name}>
+          Audit history · {p.history.length} events
+        </FieldTitle>
         <div className={s.controls}>
           <label className={s.search}>
             <Search size={16} />

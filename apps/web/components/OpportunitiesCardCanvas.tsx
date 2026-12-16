@@ -37,8 +37,6 @@ export default function OpportunitiesCardCanvas({
       canvas.height = Math.round(h * dpr);
     };
     resize();
-    const ro = new ResizeObserver(resize);
-    ro.observe(canvas);
 
     const ROWS = 26;
     const COLS = 48;
@@ -144,6 +142,12 @@ export default function OpportunitiesCardCanvas({
       }
     };
 
+    // Resizing clears the canvas, including the observer's initial delivery.
+    const ro = new ResizeObserver(() => {
+      resize();
+      if (reduced) draw(2200);
+    });
+    ro.observe(canvas);
     if (reduced) {
       draw(2200);
     } else {

@@ -1,6 +1,19 @@
 "use client";
 import { useState } from "react";
-import { ArrowRight, Check, History, Play, RotateCcw } from "lucide-react";
+import { DeliveryStack } from "./DeliveryStack";
+import { FieldTitle, MetricStrip } from "./Overview";
+import HandoffBackdrop from "./HandoffBackdrop";
+import {
+  ArrowRight,
+  Check,
+  Clock3,
+  Gauge,
+  Timer,
+  Wallet,
+  History,
+  Play,
+  RotateCcw,
+} from "lucide-react";
 import {
   controls,
   suggestible,
@@ -38,139 +51,178 @@ export function Delivery({
   const steps = graph(run.project);
   const dirty = controls.some(([k]) => values[k] !== run.settings[k]);
   return (
-    <div className={css.split}>
-      <section className={css.surface}>
-        <Kicker>Schedule comparison · projected working hours</Kicker>
-        <h2>
-          {base.date} → {plan.date}
-        </h2>
-        <p>
-          Requested {run.project.requested} ·{" "}
-          {plan.late > 0
-            ? plan.late + " days late"
-            : -plan.late + " days of buffer"}{" "}
-          · {Math.abs(base.elapsed - plan.elapsed)} work hours{" "}
-          {plan.elapsed <= base.elapsed ? "earlier" : "later"} than the
-          single-lane baseline
-        </p>
-        <div className={css.legend}>
-          <span>Baseline</span>
-          <span>Proposed</span>
-          <span>Review</span>
-        </div>
-        {plan.rows.map((row, i) => {
-          const extent = Math.max(plan.elapsed, base.elapsed);
-          return (
-            <details key={row.id} className={css.track}>
-              <summary>
-                <span data-critical={plan.critical.includes(row.id)}>
-                  {steps[row.id].title}
-                </span>
-                <span className={css.lanes}>
-                  {[base.rows[i], row].map((r, j) => (
-                    <span
-                      key={j}
-                      style={{
-                        marginLeft: (r.start / extent) * 100 + "%",
-                        width: ((r.hours + r.wait) / extent) * 100 + "%",
-                      }}
-                    >
-                      <i
+    <>
+      <div>
+        <MetricStrip
+          metrics={[
+            {
+              name: "Elapsed time",
+              value: String(plan.elapsed),
+              unit: "h",
+              note: "Baseline " + base.elapsed + " work h",
+              icon: Timer,
+              color: "#8ceec9",
+            },
+            {
+              name: "Active effort",
+              value: String(plan.active),
+              unit: "h",
+              note: "Paid hours · forecast",
+              icon: Gauge,
+              color: "#98deff",
+            },
+            {
+              name: "Review windows",
+              value: String(plan.waiting),
+              unit: "h",
+              note: "Across gates · may overlap",
+              icon: Clock3,
+              color: "#ffbf86",
+            },
+            {
+              name: "Projected cost",
+              value: "£" + number(plan.cost),
+              note: plan.exposure
+                ? "£" + number(plan.exposure) + " above budget"
+                : "Within budget",
+              icon: Wallet,
+              color: "#c9b0ea",
+            },
+          ]}
+        />
+      </div>
+      <div className={css.split}>
+        <section className={css.surface}>
+          <FieldTitle title={base.date + " → " + plan.date}>
+            Schedule comparison · projected working hours
+          </FieldTitle>
+          <p>
+            Requested {run.project.requested} ·{" "}
+            {plan.late > 0
+              ? plan.late + " days late"
+              : -plan.late + " days of buffer"}{" "}
+            · {Math.abs(base.elapsed - plan.elapsed)} work hours{" "}
+            {plan.elapsed <= base.elapsed ? "earlier" : "later"} than the
+            single-lane baseline
+          </p>
+          <div className={css.legend}>
+            <span>Baseline</span>
+            <span>Proposed</span>
+            <span>Review</span>
+          </div>
+          {plan.rows.map((row, i) => {
+            const extent = Math.max(plan.elapsed, base.elapsed);
+            return (
+              <details key={row.id} className={css.track}>
+                <summary>
+                  <span data-critical={plan.critical.includes(row.id)}>
+                    {steps[row.id].title}
+                  </span>
+                  <span className={css.lanes}>
+                    {[base.rows[i], row].map((r, j) => (
+                      <span
+                        key={j}
                         style={{
-                          width: (r.wait / (r.wait + r.hours)) * 100 + "%",
+                          marginLeft: (r.start / extent) * 100 + "%",
+                          width: ((r.hours + r.wait) / extent) * 100 + "%",
                         }}
-                      />
-                    </span>
-                  ))}
-                </span>
-                <span>{workDate(row.end).slice(5)}</span>
-              </summary>
-              <p>
-                {steps[row.id].owner} · {row.hours} active h + {row.wait} review
-                h · follows{" "}
-                {steps[row.id].deps.map((k) => steps[k].title).join(", ") ||
-                  "intake"}{" "}
-                · baseline {workDate(base.rows[i].end)}
-              </p>
-            </details>
-          );
-        })}
-        <p>
-          Highlighted tasks set the finish date under the current resource
-          limits. Select a row for its handoffs.
-        </p>
-      </section>
-      <aside className={css.surface}>
-        <Kicker>
-          What if · {dirty ? "unsaved trial" : "current forecast"}
-        </Kicker>
-        <h2>Delivery assumptions</h2>
-        {controls.map(([key, label, min, max]) => (
-          <label key={key} className={css.slider}>
-            {label}
-            <input
-              type="range"
-              min={min}
-              max={max}
-              value={values[key]}
-              onChange={(e) =>
-                set({ ...values, [key]: Number(e.target.value) })
-              }
-            />
-            <output>{values[key]}</output>
-          </label>
-        ))}
-        <h3 aria-live="polite">
-          £{number(plan.cost)} · {plan.active} active h × £{values.rate}
-        </h3>
-        <p>
-          {plan.waiting} review hours across gates · {plan.elapsed} working
-          hours elapsed. Review windows may overlap. £{number(plan.exposure)}{" "}
-          over budget.
-        </p>
-        <div className={css.buttons}>
-          <button className="btn" onClick={() => set(defaults)}>
-            Defaults
-          </button>
-          <button
-            className="btn primary"
-            disabled={busy}
-            onClick={async () => {
-              if (
-                !dirty ||
-                (await send({ type: "settings", settings: values }))
-              )
-                next();
-            }}
-          >
-            {dirty ? "Apply & review" : "Open execution"}{" "}
-            <ArrowRight size={14} />
-          </button>
-        </div>
-        {dirty && run.started && (
+                      >
+                        <i
+                          style={{
+                            width: (r.wait / (r.wait + r.hours)) * 100 + "%",
+                          }}
+                        />
+                      </span>
+                    ))}
+                  </span>
+                  <span>{workDate(row.end).slice(5)}</span>
+                </summary>
+                <p>
+                  {steps[row.id].owner} · {row.hours} active h + {row.wait}{" "}
+                  review h · follows{" "}
+                  {steps[row.id].deps.map((k) => steps[k].title).join(", ") ||
+                    "intake"}{" "}
+                  · baseline {workDate(base.rows[i].end)}
+                </p>
+              </details>
+            );
+          })}
           <p>
-            Applying changes reopens affected approvals. History retains prior
-            versions.
+            Highlighted tasks set the finish date under the current resource
+            limits. Select a row for its handoffs.
           </p>
-        )}
-        <details>
-          <summary>How the forecast works</summary>
+        </section>
+        <aside className={css.surface}>
+          <Kicker>
+            What if · {dirty ? "unsaved trial" : "current forecast"}
+          </Kicker>
+          <h2>Delivery assumptions</h2>
+          {controls.map(([key, label, min, max]) => (
+            <label key={key} className={css.slider}>
+              {label}
+              <input
+                type="range"
+                min={min}
+                max={max}
+                value={values[key]}
+                onChange={(e) =>
+                  set({ ...values, [key]: Number(e.target.value) })
+                }
+              />
+              <output>{values[key]}</output>
+            </label>
+          ))}
+          <h3 aria-live="polite">
+            £{number(plan.cost)} · {plan.active} active h × £{values.rate}
+          </h3>
           <p>
-            Start {kickoff}. Eight-hour weekdays, no holidays. Baseline uses one
-            lane and 16 working hours per gate. Independent work continues
-            during cost review. Both paths use the same estimated effort. The
-            proposal caps parallel work by staffing and concurrency and prevents
-            double-booking an owner.
+            Review time affects the delivery date. Only active effort
+            contributes to cost.
           </p>
-          <p>
-            SEO and QA take one hour each per page, copy two and build three.
-            Other tasks use fixed estimates shown in the rows. Each failed build
-            adds four active hours. Revisions add four hours to preparation. No
-            payroll or realised savings are inferred.
-          </p>
-        </details>
-      </aside>
-    </div>
+          <div className={css.buttons}>
+            <button className="btn" onClick={() => set(defaults)}>
+              Defaults
+            </button>
+            <button
+              className="btn primary"
+              disabled={busy}
+              onClick={async () => {
+                if (
+                  !dirty ||
+                  (await send({ type: "settings", settings: values }))
+                )
+                  next();
+              }}
+            >
+              {dirty ? "Apply & review" : "Open execution"}{" "}
+              <ArrowRight size={14} />
+            </button>
+          </div>
+          {dirty && run.started && (
+            <p>
+              Applying changes reopens affected approvals. History retains prior
+              versions.
+            </p>
+          )}
+          <details>
+            <summary>How the forecast works</summary>
+            <p>
+              Start {kickoff}. Eight-hour weekdays, no holidays. Baseline uses
+              one lane and 16 working hours per gate. Independent work continues
+              during cost review. Both paths use the same estimated effort. The
+              proposal caps parallel work by staffing and concurrency and
+              prevents double-booking an owner.
+            </p>
+            <p>
+              SEO and QA take one hour each per page, copy two and build three.
+              Other tasks use fixed estimates shown in the rows. Each failed
+              build adds four active hours. Revisions add four hours to
+              preparation. No payroll or realised savings are inferred.
+            </p>
+          </details>
+        </aside>
+      </div>
+    </>
   );
 }
 
@@ -242,33 +294,45 @@ export function RunDesk({
         </div>
       </div>
       {!run.started ? (
-        <section className={css.surface}>
-          <Kicker>Guided execution · {ids.length} outputs</Kicker>
-          <h2>Prepare the launch</h2>
-          <p>
-            Generate the scope from discovery, then review each version to
-            unlock the next drafts. Independent branches run together. Approved
-            versions are stored in sandbox Drive, Asana or Gmail in this
-            browser.
-          </p>
-          <label>
-            <input
-              type="checkbox"
-              checked={inject}
-              onChange={(e) => fail(e.target.checked)}
-            />{" "}
-            Simulate one sitemap timeout
-          </label>
-          <button
-            className="btn primary"
-            disabled={busy}
-            onClick={() =>
-              void act({ type: "start", failNext: inject ? "map" : undefined })
-            }
-          >
-            <Play size={14} />
-            Generate launch package
-          </button>
+        <section className={css.surface + " " + css.launch}>
+          <HandoffBackdrop warm={false} />
+          <div className={css.page}>
+            <FieldTitle icon={Play} title="Prepare the launch">
+              Guided execution · {ids.length} outputs
+            </FieldTitle>
+            <p>
+              Generate the scope from discovery, then review each version to
+              unlock the next drafts. Independent branches run together.
+              Approved versions are stored in sandbox Drive, Asana or Gmail in
+              this browser.
+            </p>
+            <label>
+              <input
+                type="checkbox"
+                checked={inject}
+                onChange={(e) => fail(e.target.checked)}
+              />{" "}
+              Simulate one sitemap timeout
+            </label>
+            <button
+              className="btn primary"
+              disabled={busy}
+              onClick={() =>
+                void act({
+                  type: "start",
+                  failNext: inject ? "map" : undefined,
+                })
+              }
+            >
+              <Play size={14} />
+              Generate launch package
+            </button>
+          </div>
+          <DeliveryStack
+            states={ids.map((key) =>
+              steps[key].deps.length ? "pending" : "ready",
+            )}
+          />
         </section>
       ) : (
         <>
@@ -278,10 +342,10 @@ export function RunDesk({
             </p>
           )}
           <div className={css.desk}>
-            <section className={css.surface}>
-              <Kicker>
+            <section className={css.surface + " " + css.production}>
+              <FieldTitle title="Launch outputs">
                 {count} / {ids.length} approved
-              </Kicker>
+              </FieldTitle>
               <div
                 className={css.list}
                 role="group"
@@ -290,6 +354,11 @@ export function RunDesk({
                 {ids.map((key) => (
                   <button
                     key={key}
+                    data-state={
+                      run.versions[key]?.status === "draft"
+                        ? "review"
+                        : run.versions[key]?.status
+                    }
                     aria-pressed={id === key}
                     onClick={() => pick(key)}
                   >
@@ -324,14 +393,20 @@ export function RunDesk({
                   "Discovery transcript, request and brand files"}
               </p>
               {!v || v.status === "stale" ? (
-                <p>
-                  Waiting for{" "}
-                  {steps[id].deps
-                    .filter((k) => run.versions[k]?.status !== "approved")
-                    .map((k) => steps[k].title)
-                    .join(", ")}{" "}
-                  approval.
-                </p>
+                <div className={css.page}>
+                  <h3>Required approvals</h3>
+                  {steps[id].deps.map((k) => (
+                    <button
+                      key={k}
+                      className={css.inline}
+                      onClick={() => pick(k)}
+                    >
+                      {steps[k].title} · {steps[k].owner} ·{" "}
+                      {run.versions[k]?.status ?? "blocked"}{" "}
+                      <ArrowRight size={14} />
+                    </button>
+                  ))}
+                </div>
               ) : v.status === "failed" ? (
                 <>
                   <p role="alert">
@@ -484,10 +559,28 @@ function Editor({ id, run, send, busy, model }: Props & { id: Id }) {
 
 export function Trace({ run, back }: { run: Run; back: () => void }) {
   const steps = graph(run.project);
+  const [step, filter] = useState("");
+  const entries = run.log
+    .map((entry, index) => ({ entry, index }))
+    .filter(({ entry }) => !step || step === entry.id);
   return (
     <section className={css.surface}>
       <div className={css.bar}>
-        <h2>Run history</h2>
+        <FieldTitle title="Run history" icon={History}>
+          {entries.length} matching events
+        </FieldTitle>
+        <select
+          aria-label="Filter history by output"
+          value={step}
+          onChange={(e) => filter(e.target.value)}
+        >
+          <option value="">All outputs</option>
+          {ids.map((k) => (
+            <option key={k} value={k}>
+              {steps[k].title}
+            </option>
+          ))}
+        </select>
         <button className="btn" onClick={back}>
           Review outputs
         </button>
@@ -496,15 +589,34 @@ export function Trace({ run, back }: { run: Run; back: () => void }) {
         {run.batch} batches · {run.log.length} events · local simulation only.
         Expand a record for its version, inputs and sandbox receipt.
       </p>
-      {[...run.log].reverse().map((entry, i) => (
-        <details key={run.log.length - i} className={css.receipt}>
+      {!entries.length && <p>No events for this selection.</p>}
+      {entries.reverse().map(({ entry, index }) => (
+        <details key={index} className={css.receipt}>
           <summary>
             {entry.time.slice(11, 19)} UTC · batch {entry.batch} · {entry.event}{" "}
             {entry.id &&
               " / " + steps[entry.id].title + " v" + entry.record?.version}{" "}
             {entry.receipt?.adapter}
           </summary>
-          <pre>{JSON.stringify(entry, null, 2)}</pre>
+          {entry.record && (
+            <>
+              <p>
+                {entry.record.status} · attempt {entry.record.attempt} ·{" "}
+                {entry.record.reason}
+              </p>
+              <p>
+                Inputs ·{" "}
+                {Object.entries(entry.record.inputs)
+                  .map(([k, n]) => steps[k as Id].title + " v" + n)
+                  .join(", ") || "Project intake"}
+              </p>
+              <pre>{entry.record.body}</pre>
+            </>
+          )}
+          <details>
+            <summary>Full event and receipt</summary>
+            <pre>{JSON.stringify(entry, null, 2)}</pre>
+          </details>
         </details>
       ))}
     </section>

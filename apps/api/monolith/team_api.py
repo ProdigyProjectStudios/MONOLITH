@@ -105,6 +105,30 @@ def workspace(t: str = Depends(tenant)):
     }
 
 
+@router.get("/scenario")
+def scenario(review_days: int, t: str = Depends(tenant)):
+    """Compare approval windows with the same work, people and UTC day."""
+    named()
+    if not 0 <= review_days <= 30:
+        raise HTTPException(422, "Choose a review window of 0–30 weekdays.")
+    with store.engine.connect() as c:
+        projects = all_of(c, t, "project")
+        capacity = pool(c, t)
+    today = datetime.now(UTC).date()
+    plans = schedule(projects, {**capacity, "review_days": review_days}, today)["plans"]
+    return {
+        "capacity": capacity["revision"],
+        "projects": {
+            p["id"]: {
+                "revision": p["revision"],
+                "eta": plans[p["id"]]["eta"],
+                "late": plans[p["id"]]["late"],
+            }
+            for p in projects
+        },
+    }
+
+
 @router.post("/projects")
 def create(
     files: list[UploadFile],

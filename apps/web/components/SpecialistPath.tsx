@@ -1,5 +1,6 @@
 "use client";
-import { useState } from "react";
+import { Topology } from "./Overview";
+import { useMemo, useState } from "react";
 import { Check, ListOrdered, LockKeyhole } from "lucide-react";
 import { type Desk } from "../lib/team";
 import { work, type Visit } from "../lib/teamWork";
@@ -116,5 +117,94 @@ export function RevisionCompare({
         </div>
       ))}
     </details>
+  );
+}
+
+// Use the same WebGL/2D renderer as Overview. Nodes are the immediate handoffs
+// on this version's project, never evidence from the Northstar report.
+export function SpecialistField({
+  desk,
+  selected,
+  visit,
+}: {
+  desk: Desk;
+  selected: string;
+  visit: Visit;
+}) {
+  const { team, p } = desk;
+  const [shown, reveal] = useState(false);
+  const [focus, set] = useState(selected);
+  const { systems, links } = useMemo(() => {
+    const upstream = team.steps[selected][3];
+    const downstream = Object.keys(team.steps).filter((k) =>
+      team.steps[k][3].includes(selected),
+    );
+    const systems = [...upstream, selected, ...downstream].map((k) => {
+      const w = work(team, p, k);
+      return {
+        id: k,
+        name: w.title,
+        count: p.budget.estimates[k],
+        detail: w.status,
+        tone:
+          k === selected
+            ? ("investigation" as const)
+            : ["review", "failed", "rejected", "qa"].includes(w.state)
+              ? ("pressure" as const)
+              : ("flow" as const),
+      };
+    });
+    const links = [
+      ...upstream.map((source) => ({ source, target: selected })),
+      ...downstream.map((target) => ({ source: selected, target })),
+    ].map((link) => ({
+      ...link,
+      count: 1,
+      id: link.source + "-" + link.target,
+    }));
+    return { systems, links };
+  }, [p, team, selected]);
+  const w = work(team, p, focus);
+  return (
+    <div className={s.handoffs} data-open={shown}>
+      <button
+        className={s.showPath}
+        aria-expanded={shown}
+        onClick={() => reveal(!shown)}
+      >
+        {shown ? "Hide handoffs" : "Explore handoffs"} · {links.length}
+      </button>
+      <div className={s.map}>
+        <Topology
+          systems={systems}
+          links={links}
+          unit="estimated h"
+          ariaLabel="Deliverable handoffs"
+          controls={false}
+          selected={focus}
+          onSelect={(id) => set(id || selected)}
+        />
+      </div>
+      <div className={s.mapFoot}>
+        <select
+          aria-label="Inspect a handoff"
+          value={focus}
+          onChange={(e) => set(e.target.value)}
+        >
+          {systems.map((n) => (
+            <option key={n.id} value={n.id}>
+              {n.name}
+            </option>
+          ))}
+        </select>
+        {focus === selected ? (
+          <small>
+            {links.length} linked {links.length === 1 ? "step" : "steps"}
+          </small>
+        ) : (
+          <button onClick={() => visit(w.target)}>{w.status} · View →</button>
+        )}
+      </div>
+    </div>
   );
 }

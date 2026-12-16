@@ -30,6 +30,7 @@
 .field,
 .brief,
 .metric,
+.glass,
 .registerOverview {
   --glint: #c9fff0;
   position: relative;
@@ -51,6 +52,7 @@
 .field::before,
 .brief::before,
 .metric::before,
+.glass::before,
 .registerOverview::before {
   content: "";
   position: absolute;
@@ -71,6 +73,7 @@
 .field::after,
 .brief::after,
 .metric::after,
+.glass::after,
 .registerOverview::after {
   content: "";
   position: absolute;

@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import * as api from "../lib/client";
 import { when } from "../lib/team";
 import { TeamWorkspace } from "./TeamWorkspace";
+import HandoffBackdrop from "./HandoffBackdrop";
 import { DeliveryStack } from "./DeliveryStack";
 import rec from "./Records.module.css";
 import { Kicker } from "./UI";
@@ -114,6 +115,7 @@ export function GuestWorkspace() {
             !api.guestSession() && (
               <section className={rec.entry}>
                 <div className={rec.intro}>
+                  <HandoffBackdrop warm={false} />
                   <span className={css.eyebrow}>Private demonstration</span>
                   <h1>Inside the agency</h1>
                   <p>

@@ -2,7 +2,13 @@ import { useId } from "react";
 import styles from "./Delivery.module.css";
 
 // Stages run from the foundation up. Keep all labels in the adjacent HTML.
-export function DeliveryStack({ states }: { states: string[] }) {
+export function DeliveryStack({
+  states,
+  highlight,
+}: {
+  states: string[];
+  highlight?: number;
+}) {
   const id = useId().replace(/:/g, "");
   const paint = (name: string) => "url(#" + id + name + ")";
   return (
@@ -37,15 +43,29 @@ export function DeliveryStack({ states }: { states: string[] }) {
       </g>
       {states.map((state, i) => {
         const colour =
-          state === "approved"
-            ? "#67f6cc"
-            : state === "review"
-              ? "#ffbd77"
-              : state === "ready"
-                ? "#83cefc"
-                : null;
+          highlight === i
+            ? "#c0fff4"
+            : state === "approved"
+              ? "#67f6cc"
+              : state === "review"
+                ? "#ffbd77"
+                : state === "ready"
+                  ? "#83cefc"
+                  : null;
         return (
-          <g key={i} transform={`translate(180 ${228 - i * 12.5})`}>
+          <g
+            key={i}
+            className={styles.layer}
+            style={{
+              transform:
+                "translate(180px," +
+                (228 -
+                  i * Math.min(12.5, 138 / Math.max(1, states.length - 1)) +
+                  (highlight == null ? 0 : Math.sign(highlight - i) * 19)) +
+                "px)",
+              opacity: highlight == null || highlight === i ? 1 : 0.43,
+            }}
+          >
             <g
               className={styles.plate}
               style={{ animationDelay: i * 27 + "ms" }}

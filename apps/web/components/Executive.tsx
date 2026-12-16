@@ -26,7 +26,7 @@ import {
 } from "../lib/agency";
 import { commit, portfolio } from "../lib/agencyStore";
 import { LaunchField, OperationsField } from "./ExecutiveField";
-import { MetricStrip } from "./Overview";
+import { FocusStream, MetricStrip, FieldTitle } from "./Overview";
 import { Kicker, number } from "./UI";
 import { WorkspaceStage, useRevealPressed } from "./WorkspaceMotion";
 import BlueprintSequence from "./BlueprintSequence";
@@ -132,64 +132,77 @@ export function Executive({
         />
       </div>
       <OperationsField s={s} actions={actions} open={open} inspect={inspect} />
-      <section className={css.ledger} aria-label="Evidence boundaries">
-        <article data-basis="measured">
-          <Basis kind="measured" />
-          <h3>What changed</h3>
-          <p>
-            Case endpoints moved from {prior} to {recent} across equal halves of
-            this window. The last event is a proxy for completion. Cycle time
-            includes unclassified gaps.
-          </p>
-          <div className={css.buttons}>
-            <button
-              className="btn"
-              onClick={() => navigate("Continuous intelligence")}
-            >
-              Continuous
+      <section
+        className={skin.glass + " " + css.boundaries}
+        aria-label="Evidence boundaries"
+      >
+        <header className={skin.briefHeader}>
+          <Activity size={18} />
+          <h2>From evidence to impact</h2>
+        </header>
+        <div className={skin.signalGrid + " " + css.ledger}>
+          <article className={skin.signalCard} data-tone="ice">
+            <Basis kind="measured" />
+            <h3>What changed</h3>
+            <p>
+              Case endpoints moved from {prior} to {recent} across equal halves
+              of this window. The last event is a proxy for completion. Cycle
+              time includes unclassified gaps.
+            </p>
+            <div className={css.buttons}>
+              <button
+                className="btn"
+                onClick={() => navigate("Continuous intelligence")}
+              >
+                Continuous
+              </button>
+              <button className="btn" onClick={() => map("twin")}>
+                Operational twin
+              </button>
+              <button className="btn" onClick={() => map("atlas")}>
+                Handoffs
+              </button>
+              <button className="btn" onClick={() => map("topology")}>
+                Topology
+              </button>
+            </div>
+          </article>
+          <article className={skin.signalCard} data-tone="copper">
+            <FocusStream />
+            <Basis kind="simulated">Projected</Basis>
+            <h3>Projected impact</h3>
+            <p>
+              Simulate each intervention above.{" "}
+              {signals.scenario
+                ? "Studio compares routing designs on matched cases."
+                : ""}{" "}
+              Staffing, active work logs, budgets and due dates are unavailable
+              for this report.
+            </p>
+            <div className={css.buttons}>
+              <button
+                className="btn"
+                onClick={() => navigate("Intelligence studio")}
+              >
+                Studio history
+              </button>
+              <button
+                className="btn"
+                onClick={() => navigate("Technical blueprint")}
+              >
+                Blueprint
+              </button>
+            </div>
+          </article>
+          <article className={skin.signalCard} data-tone="violet">
+            <Basis kind="reconciled">Realised</Basis>
+            <h3>Realised impact</h3>
+            <p>Unknown. No linked post-rollout outcomes or payroll evidence.</p>
+            <button className="btn" onClick={() => navigate("Data sources")}>
+              Check source records <ArrowRight size={14} />
             </button>
-            <button className="btn" onClick={() => map("twin")}>
-              Operational twin
-            </button>
-            <button className="btn" onClick={() => map("atlas")}>
-              Handoffs
-            </button>
-            <button className="btn" onClick={() => map("topology")}>
-              Topology
-            </button>
-          </div>
-        </article>
-        <article data-basis="forecast">
-          <Basis kind="simulated">Projected</Basis>
-          <h3>Projected impact</h3>
-          <p>
-            Simulate each intervention above.{" "}
-            {signals.scenario
-              ? "Studio compares routing designs on matched cases."
-              : ""}{" "}
-            Staffing, active work logs, budgets and due dates are unavailable
-            for this report.
-          </p>
-          <div className={css.buttons}>
-            <button
-              className="btn"
-              onClick={() => navigate("Intelligence studio")}
-            >
-              Studio history
-            </button>
-            <button
-              className="btn"
-              onClick={() => navigate("Technical blueprint")}
-            >
-              Blueprint
-            </button>
-          </div>
-        </article>
-        <article data-basis="unknown">
-          <Basis kind="reconciled">Realised</Basis>
-          <h3>Realised impact</h3>
-          <p>Unknown. No linked post-rollout outcomes or payroll evidence.</p>
-        </article>
+          </article>
+        </div>
       </section>
     </div>
   );
@@ -468,17 +481,29 @@ function AgencyEvidence({ run, next }: { run: Run; next: () => void }) {
     <>
       <div className={css.split}>
         <section className={css.surface}>
-          <Kicker>Gmail · discovery.txt</Kicker>
-          <h2>Discovery transcript</h2>
+          <FieldTitle title="Discovery transcript" icon={BriefcaseBusiness}>
+            Gmail · discovery.txt
+          </FieldTitle>
           <pre>{p.transcript}</pre>
           <p>
             Launch request · {p.requested} · budget {money(p.budget)}
           </p>
         </section>
         <section className={css.surface}>
-          <Kicker>Drive · approved brand files</Kicker>
+          <FieldTitle title="Brand approval" icon={Clock3}>
+            Drive · approved brand files
+          </FieldTitle>
           <pre>{d.brand}</pre>
-          <h3>Approval took {d.wait} hours</h3>
+          <div className={css.delaySignal}>
+            <FocusStream />
+            <div className={skin.reading}>
+              <strong>
+                {d.wait ?? "—"}
+                <small>h</small>
+              </strong>
+              <span>elapsed before approval</span>
+            </div>
+          </div>
           <p>
             {p.id}-intake.csv · rows 4–5 · {p.records[3].timestamp} →{" "}
             {p.records[4].timestamp}. Elapsed time only. No time sheets

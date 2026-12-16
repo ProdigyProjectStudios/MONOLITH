@@ -1,5 +1,7 @@
 "use client";
-import { ArrowRight } from "lucide-react";
+import { FocusStream } from "./Overview";
+import ov from "./Overview.module.css";
+import { ArrowRight, AudioLines } from "lucide-react";
 import { type Team, when } from "../lib/team";
 import {
   type Target,
@@ -12,6 +14,56 @@ import {
 import ds from "./Delivery.module.css";
 import { Kicker } from "./UI";
 import css from "./Executive.module.css";
+
+// The overview feed shows only the next decisions. Keep long queues compact.
+function Decision({ w, team, visit }: { w: Work; team: Team; visit: Visit }) {
+  const wait = w.p.commercial.waits.find(
+    (t) => t.step === w.key && t.result === "open",
+  );
+  const depends = Object.values(team.steps).filter(([, , , deps]) =>
+    deps.includes(w.key),
+  ).length;
+  const v = w.p.nodes[w.key].versions.at(-1);
+  return (
+    <article className={ov.signalCard} data-tone={wait ? "copper" : "violet"}>
+      {wait && <FocusStream />}
+      <header>
+        <span className={ov.kind}>
+          <span />
+          {w.status}
+        </span>
+        <small>{v && "v" + v.version}</small>
+      </header>
+      <h3>{w.title}</h3>
+      <div className={ov.reading}>
+        <strong>
+          {wait ? (
+            <>
+              {Number(wait.hours.toFixed(1))}
+              <small>h</small>
+            </>
+          ) : (
+            depends
+          )}
+        </strong>
+        <span>
+          {wait ? "awaiting review" : "dependent steps"} · {w.p.name}
+        </span>
+      </div>
+      <footer>
+        <small>
+          {w.assignee || "Unassigned"} · due {w.p.deadline}
+        </small>
+        <button
+          aria-label={[w.title, w.p.name, w.status, w.action].join(" ")}
+          onClick={() => visit(w.target)}
+        >
+          {w.action} <ArrowRight size={14} />
+        </button>
+      </footer>
+    </article>
+  );
+}
 
 export function MyWork({
   team,
@@ -157,50 +209,75 @@ export function MyWork({
       )}
       {groups.map(({ name, entries, fold }) => {
         if (!entries.length) return null;
+        const lead =
+          !fold &&
+          entries[0].state !== "ready" &&
+          entries[0].state !== "running"
+            ? entries.slice(0, 3)
+            : [];
         const list = (
-          <div className={css.inbox}>
-            {entries.map((w) => (
-              <button
-                key={w.p.id + w.key}
-                data-state={w.state}
-                onClick={() => visit(w.target)}
-              >
-                <span>
-                  {w.title}
-                  <small>
-                    {w.p.name} · {w.assignee || "Unassigned"}
-                  </small>
-                </span>
-                <span
-                  className={css.forecast}
-                  data-risk={["rejected", "qa", "expired", "failed"].includes(
-                    w.state,
-                  )}
-                >
-                  {w.status}
-                  <small>
-                    {w.blockers.length
-                      ? "Needs " +
-                        w.blockers
-                          .map(
-                            (b) =>
-                              (b.p === w.p ? "" : b.p.name + " / ") +
-                              team.steps[b.key][0],
-                          )
-                          .join(", ")
-                      : w.practice?.name}
-                  </small>
-                </span>
-                <span>
-                  {w.task ? "Plan " + w.task.finish : "Signed off"}
-                  <small>Due {w.p.deadline}</small>
-                </span>
-                <span>
-                  {w.action} <ArrowRight size={14} />
-                </span>
-              </button>
-            ))}
-          </div>
+          <>
+            {!!lead.length && (
+              <div className={ov.signalGrid + " " + ds.decisions}>
+                {lead.map((w) => (
+                  <Decision
+                    key={w.p.id + w.key}
+                    w={w}
+                    team={team}
+                    visit={visit}
+                  />
+                ))}
+              </div>
+            )}
+            {entries.length > lead.length && (
+              <div className={css.inbox}>
+                {entries.slice(lead.length).map((w) => (
+                  <button
+                    key={w.p.id + w.key}
+                    data-state={w.state}
+                    onClick={() => visit(w.target)}
+                  >
+                    <span>
+                      {w.title}
+                      <small>
+                        {w.p.name} · {w.assignee || "Unassigned"}
+                      </small>
+                    </span>
+                    <span
+                      className={css.forecast}
+                      data-risk={[
+                        "rejected",
+                        "qa",
+                        "expired",
+                        "failed",
+                      ].includes(w.state)}
+                    >
+                      {w.status}
+                      <small>
+                        {w.blockers.length
+                          ? "Needs " +
+                            w.blockers
+                              .map(
+                                (b) =>
+                                  (b.p === w.p ? "" : b.p.name + " / ") +
+                                  team.steps[b.key][0],
+                              )
+                              .join(", ")
+                          : w.practice?.name}
+                      </small>
+                    </span>
+                    <span>
+                      {w.task ? "Plan " + w.task.finish : "Signed off"}
+                      <small>Due {w.p.deadline}</small>
+                    </span>
+                    <span>
+                      {w.action} <ArrowRight size={14} />
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </>
         );
         const label = (
           <>
@@ -214,7 +291,18 @@ export function MyWork({
           </details>
         ) : (
           <section className={ds.batch} key={name}>
-            <h3>{label}</h3>
+            {lead.length ? (
+              <header className={ov.briefHeader}>
+                <AudioLines size={18} />
+                <h2>{name}</h2>
+                <span className={ov.count}>
+                  <i />
+                  {entries.length}
+                </span>
+              </header>
+            ) : (
+              <h3>{label}</h3>
+            )}
             {list}
           </section>
         );

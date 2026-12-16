@@ -7,8 +7,16 @@ import { Kicker } from "./UI";
 import css from "./Executive.module.css";
 import { Basis } from "./Basis";
 import ds from "./Delivery.module.css";
+import { FocusStream } from "./Overview";
+import skin from "./Overview.module.css";
+import { ApprovalTrial } from "./ApprovalTrial";
+import HandoffBackdrop from "./HandoffBackdrop";
 import { DeliveryStack } from "./DeliveryStack";
 
+function plansAtRisk(team: Team, p: Project) {
+  const plan = team.schedule.plans[p.id];
+  return !plan.delivered && plan.late > 0;
+}
 function variance(team: Team, p: Project) {
   const plan = team.schedule.plans[p.id];
   return plan.delivered
@@ -21,12 +29,16 @@ function variance(team: Team, p: Project) {
 }
 export function Priorities({ team, visit }: { team: Team; visit: Visit }) {
   const projects = ranked(team);
+  const [trial, showTrial] = useState(false);
+  const [layers, expose] = useState(false);
+  const [layer, highlight] = useState<number>();
   const [picked, pick] = useState<string>(
     () => history.state?.decisionProject ?? "",
   );
   function select(id: string) {
     history.replaceState({ ...history.state, decisionProject: id }, "");
     pick(id);
+    highlight(undefined);
   }
   const p = projects.find((x) => x.id === picked) ?? projects[0];
   const open = projects.filter((x) => !team.schedule.plans[x.id].delivered);
@@ -49,7 +61,10 @@ export function Priorities({ team, visit }: { team: Team; visit: Visit }) {
   const stages = items(team, p);
   const approved = stages.filter((w) => w.state === "approved").length;
   return (
-    <section className={ds.board} aria-label="Delivery decisions">
+    <section
+      className={skin.glass + " " + ds.board}
+      aria-label="Delivery decisions"
+    >
       <aside className={ds.index}>
         <div className={ds.row}>
           <h2>
@@ -83,6 +98,7 @@ export function Priorities({ team, visit }: { team: Team; visit: Visit }) {
               aria-pressed={x === p}
               onClick={() => select(x.id)}
             >
+              {x === p && plansAtRisk(team, x) && <FocusStream />}
               <span aria-hidden="true">{String(i + 1).padStart(2, "0")}</span>
               <span>
                 {x.name}
@@ -110,6 +126,7 @@ export function Priorities({ team, visit }: { team: Team; visit: Visit }) {
         </button>
       </aside>
       <div className={ds.focus} aria-live="polite">
+        <HandoffBackdrop warm={plansAtRisk(team, p)} />
         <div className={ds.copy}>
           <div
             className={ds.label}
@@ -147,9 +164,33 @@ export function Priorities({ team, visit }: { team: Team; visit: Visit }) {
           </button>
         </div>
         <figure key={p.id} className={ds.object}>
-          <DeliveryStack states={stages.map((w) => w.state)} />
+          <button
+            aria-label="Explore delivery layers"
+            aria-expanded={layers}
+            onClick={() => {
+              expose(!layers);
+              showTrial(false);
+            }}
+          >
+            <DeliveryStack
+              states={stages.map((w) => w.state)}
+              highlight={layers ? layer : undefined}
+            />
+          </button>
           <figcaption>
-            {approved} of {stages.length} stages approved
+            {layers && layer != null && stages[layer]
+              ? stages[layer].title
+              : `${approved} of ${stages.length} stages approved`}
+            <button
+              aria-expanded={layers}
+              onClick={() => {
+                expose(!layers);
+                showTrial(false);
+              }}
+            >
+              {layers ? "Hide layers" : "Explore layers"}{" "}
+              <ArrowRight size={13} />
+            </button>
           </figcaption>
         </figure>
         <div className={ds.facts}>
@@ -182,6 +223,18 @@ export function Priorities({ team, visit }: { team: Team; visit: Visit }) {
           </button>
         </div>
         <div className={ds.actions}>
+          {open.length > 0 && (
+            <button
+              aria-expanded={trial}
+              className={skin.mapLink}
+              onClick={() => {
+                showTrial(!trial);
+                expose(false);
+              }}
+            >
+              {trial ? "Close trial" : "Test approval windows"}
+            </button>
+          )}
           <button onClick={() => show("Schedule")}>
             Forecast & assumptions
           </button>
@@ -191,6 +244,43 @@ export function Priorities({ team, visit }: { team: Team; visit: Visit }) {
           </button>
         </div>
       </div>
+      {(trial || layers) && (
+        <div className={ds.reveal}>
+          {trial ? (
+            <ApprovalTrial team={team} visit={visit} />
+          ) : (
+            <>
+              <div className={css.bar}>
+                <h3>Inside {p.name}</h3>
+                <small>
+                  From intake at the base to launch at the top · select a layer
+                  to open its work
+                </small>
+              </div>
+              <div
+                className={ds.path}
+                onMouseLeave={() => highlight(undefined)}
+              >
+                {stages.map((w, i) => (
+                  <button
+                    key={w.key}
+                    data-state={w.state}
+                    onFocus={() => highlight(i)}
+                    onBlur={() => highlight(undefined)}
+                    onMouseEnter={() => highlight(i)}
+                    onPointerDown={() => highlight(i)}
+                    onClick={() => visit(w.target)}
+                  >
+                    <i>{String(i + 1).padStart(2, "0")}</i>
+                    <span>{w.title}</span>
+                    <small>{w.status}</small>
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
+        </div>
+      )}
     </section>
   );
 }
@@ -222,6 +312,7 @@ export function ProjectProgress({
         </span>
       </div>
       <h2 className={css.heroName}>{p.name}</h2>
+      {plansAtRisk(team, p) && <FocusStream />}
       <div className={ds.path} aria-label="Intake through launch">
         {steps.map((w) => (
           <button

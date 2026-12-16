@@ -266,7 +266,7 @@ export function CommercialView({
   const depts = Object.keys(b.rates);
   return (
     <div className={css.page}>
-      <CommercialLedger p={p} />
+      <CommercialLedger key={p.id} p={p} team={team} go={go}/>
       <section className={css.surface + " " + l.audit}>
         <details>
           <summary>Cost, savings and margin breakdown</summary>

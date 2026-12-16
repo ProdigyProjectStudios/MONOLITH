@@ -466,3 +466,28 @@ def test_capacity_wait_excludes_review(client):
     assert tasks[0]["capacity_wait"] == 0
     assert tasks[1]["capacity_wait"] == 1
     assert tasks[1]["owner"] == "qa-analyst"
+
+
+def test_review_trial_is_tenant_scoped_read_only_and_uses_scheduler(client):
+    first = create(client)
+    second = create(client, name="After Elm", after=first)
+    before = snapshot(client)
+    route = ROOT + "/scenario?review_days="
+    trial = client.get(route + "0", headers=as_role("viewer")).json()
+    assert set(trial["projects"]) == {first, second}
+    assert trial["projects"][first]["eta"] < before["schedule"]["plans"][first]["eta"]
+    assert client.get(route + "31", headers=ADMIN).status_code == 422
+    assert client.get(route + "0").status_code == 401
+    other = {"Authorization": "Bearer unit-other-admin"}
+    assert client.get(route + "0", headers=other).json()["projects"] == {}
+    assert snapshot(client) == before
+    client.post(
+        ROOT + "/capacity",
+        json={**before["capacity"], "review_days": 0},
+        headers=ADMIN,
+    ).raise_for_status()
+    plans = snapshot(client)["schedule"]["plans"]
+    for pid in (first, second):
+        assert plans[pid]["eta"] == trial["projects"][pid]["eta"]
+        assert plans[pid]["late"] == trial["projects"][pid]["late"]
+        assert plans[pid]["hours"] == before["schedule"]["plans"][pid]["hours"]

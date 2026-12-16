@@ -1,5 +1,11 @@
 # Executive Intelligence and Agency Operations
 
+## Overview components and delivery simulation after 5d25368
+
+Use the feature branch tip. Keep the actual Overview feed, field headings, glass surfaces, WorkspaceNav links, particle membrane and existing WebGL and canvas engines. Open Executive intelligence on the seeded server, try Test approval windows, then Explore layers. Select a layer and inspect connected work in Execution. The comparison is a read-only scheduling query using the caller's own projects. The shared controls and review versions remain authoritative. The static rehearsal has a separate cost and delay comparison, prerequisite navigation and version history.
+
+Use scripts/test-delivery-review.mjs on the disposable seeded demo in addition to existing checks. MONOLITH_2D=1 selects the compatibility renderer. Save only synthetic captures. Final combined verification is in progress.
+
 ## Project records checkpoint after 831a731
 
 The ledger, commercial drilldowns, cross-year dates, searchable documents and history, intake preview, account controls and guest entry are in the branch. See ProjectRecords, CommercialLedger, Records.module.css and Ledger.module.css. The user wants a much stronger visual pass through direct reuse of the existing Overview, field and navigation code. Follow that direction throughout Executive and Agency only. The specialist path and role protections stay. Rerun acceptance against the final export.

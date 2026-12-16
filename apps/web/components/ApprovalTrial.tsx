@@ -1,0 +1,183 @@
+"use client";
+import { useEffect, useState } from "react";
+import { Clock3, ArrowRight, RotateCcw } from "lucide-react";
+import { type Team } from "../lib/team";
+import { type Visit, ranked } from "../lib/teamWork";
+import { request } from "../lib/client";
+import { FieldTitle } from "./Overview";
+import ov from "./Overview.module.css";
+import ds from "./Delivery.module.css";
+import css from "./Executive.module.css";
+
+type Trial = {
+  capacity: number;
+  projects: Record<string, { revision: number; eta: string; late: number }>;
+};
+const day = (s: string) => Date.parse(s) / 86400000;
+export function ApprovalTrial({ team, visit }: { team: Team; visit: Visit }) {
+  const live = team.capacity.review_days;
+  const [days, setDays] = useState(live ? live - 1 : 1);
+  const [last, receive] = useState<{ team: Team; days: number; data: Trial }>();
+  const result = last?.team === team ? last.data : undefined;
+  const updating = last?.days !== days || !result;
+  const [error, fail] = useState("");
+  const [attempt, retry] = useState(0);
+  const active = ranked(team).filter(
+    (p) => !team.schedule.plans[p.id].delivered,
+  );
+  useEffect(() => {
+    const controller = new AbortController();
+    fail("");
+    const timer = setTimeout(async () => {
+      try {
+        const data: Trial = await request("team/scenario?review_days=" + days, {
+          signal: controller.signal,
+        });
+        if (controller.signal.aborted) return;
+        if (
+          data.capacity !== team.capacity.revision ||
+          Object.keys(data.projects).length !== team.projects.length ||
+          team.projects.some(
+            (p) => data.projects[p.id]?.revision !== p.revision,
+          )
+        ) {
+          fail(
+            "The plan changed. Refresh the workspace before comparing dates.",
+          );
+          return;
+        }
+        receive({ team, days, data });
+      } catch (e) {
+        if (!controller.signal.aborted) fail(String(e));
+      }
+    }, 140);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [days, team, attempt]);
+  const dates = active.flatMap((p) => [
+    day(p.deadline),
+    day(team.schedule.plans[p.id].eta),
+    day(result?.projects[p.id]?.eta ?? team.schedule.plans[p.id].eta),
+  ]);
+  const first = Math.min(...dates) - 1,
+    span = Math.max(...dates) - first + 1;
+  const at = (date: string) => ((day(date) - first) * 100) / span;
+  const late = active.filter((p) => team.schedule.plans[p.id].late > 0).length;
+  const after = active.filter(
+    (p) => (result?.projects[p.id]?.late ?? 0) > 0,
+  ).length;
+  return (
+    <div className={ds.trial}>
+      <div>
+        <header className={ov.fieldHeader}>
+          <FieldTitle title="Approval window" icon={Clock3}>
+            What if · portfolio forecast
+          </FieldTitle>
+        </header>
+        <div className={ds.tune}>
+          <label htmlFor="approval-window">Weekdays per human review</label>
+          <div className={css.bar}>
+            <span>Current {live}d</span>
+            <strong>Trial {days}d</strong>
+          </div>
+          <input
+            id="approval-window"
+            type="range"
+            min="0"
+            max={Math.min(30, Math.max(5, live + 1))}
+            value={days}
+            onChange={(e) => setDays(Number(e.target.value))}
+          />
+          <button className={ov.mapLink} onClick={() => setDays(live)}>
+            <RotateCcw size={14} /> Match current plan
+          </button>
+          <p>
+            Same people, work and dependencies. Zero means a same-day decision.
+            All approvals remain mandatory. No changes are saved.
+          </p>
+        </div>
+      </div>
+      <div
+        aria-live="polite"
+        aria-busy={!error && updating}
+        className={ds.results}
+      >
+        {error ? (
+          <p role="alert">
+            {error}{" "}
+            <button className={css.inline} onClick={() => retry(attempt + 1)}>
+              Retry
+            </button>
+          </p>
+        ) : !result ? (
+          <p role="status">Recalculating shared capacity…</p>
+        ) : (
+          <>
+            <div className={css.bar}>
+              <h3>
+                {updating ? (
+                  "Recalculating…"
+                ) : (
+                  <>
+                    At risk · {late} → {after}
+                  </>
+                )}
+              </h3>
+              <small>│ Requested date · calendar days</small>
+            </div>
+            {active.map((p) => {
+              const previous = team.schedule.plans[p.id].eta;
+              const now = result.projects[p.id];
+              const delta = day(previous) - day(now.eta);
+              return (
+                <button
+                  key={p.id}
+                  disabled={updating}
+                  className={ds.shift}
+                  onClick={() => visit({ view: "Schedule", project: p.id })}
+                >
+                  <span>
+                    {p.name}
+                    <small>
+                      {previous} → {now.eta}
+                    </small>
+                  </span>
+                  <span className={ds.distance} aria-hidden="true">
+                    <i
+                      style={{
+                        left: Math.min(at(previous), at(now.eta)) + "%",
+                        width: Math.abs(at(previous) - at(now.eta)) + "%",
+                      }}
+                    />
+                    <b style={{ left: at(p.deadline) + "%" }} />
+                    <em
+                      style={{ left: at(now.eta) + "%" }}
+                      data-risk={now.late > 0}
+                    />
+                  </span>
+                  <span>
+                    {delta
+                      ? Math.abs(delta) +
+                        "d " +
+                        (delta > 0 ? "earlier" : "later")
+                      : "Unchanged"}
+                    <small>
+                      {now.late > 0 ? now.late + "d late" : "On time"}{" "}
+                      <ArrowRight size={12} />
+                    </small>
+                  </span>
+                </button>
+              );
+            })}
+            <small>
+              Open any project to inspect the current schedule. Approval waits
+              are excluded from paid hours.
+            </small>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}

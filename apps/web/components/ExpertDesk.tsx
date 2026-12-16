@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { FocusStream } from "./Overview";
 import s from "./Specialist.module.css";
 import {
   BookOpenCheck,
@@ -374,6 +375,7 @@ export function ExpertDesk(props: Props) {
       }}
     >
       <summary>
+        <FocusStream />
         <Orbit size={18} />
         Expert guidance
         <small>
