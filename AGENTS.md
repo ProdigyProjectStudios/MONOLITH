@@ -20,3 +20,9 @@
 - Keep disciplines separate from identity permissions. Assignment records ownership. Only a matching name in the shared pool reserves that contributor. Keep approval waits out of labour totals.
 - Use current signed input versions for specialist context. Keep raw source excerpts separate, preserve superseded versions in history and check the originating project on every link.
 - Exercise navigation with unsaved edits, stale devices and invalid links. Use the isolated journey and field tests in HANDOVER.md. Test the owner preview separately from the local session regression. Retain only synthetic, credential-free captures.
+
+## Expert guidance and temporary guests
+
+- Build the expert context on the server from the selected project. Keep uploaded sources, saved work, review feedback and current approved decisions distinct. Check both the revision and the discussion cursor after provider work. Keep model use explicit and validate returned references.
+- Require a human decision before activating guidance. Preserve prior versions, invalidate affected work and enforce specialist checks on the server. Never turn a discussion answer into an approval.
+- Keep guest tenants isolated in the reserved `guest:` namespace. Never log invitation codes or credentials. Test expiry, revocation, simultaneous redemption, tenant boundaries and the guest UI with disposable data.

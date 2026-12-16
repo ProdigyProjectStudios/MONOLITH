@@ -1,18 +1,22 @@
 # Implementation progress
 
-## Agency usability · feature branch checkpoint
+## Expert Intelligence and guest demonstrations
 
-Resumed from `bf28dac`. Implementation and regression tests are in `ed5bcaa`. See [the eight role walkthroughs and screenshots](docs/agency-usability/README.md), [restart instructions](HANDOVER.md) and [Replit scope](docs/agency-usability/REPLIT.md). The v9.6 workspace is preserved. Main remains separate.
+Implementation `4df0e10` follows usability checkpoint `a8a5c90` on `feature/executive-agency-v96`. The branch retains the v9.6 workspace and prior agency work from `bf28dac` and `ed5bcaa`. Main stays separate.
 
-- Executive decisions retain the selected project. My Work connects assignments, capacity, approved dependencies, evidence and specialist methods. Stale writes retain local edits. Failed QA links back to the affected work. See the [roadmap](ROADMAP.md) for the remaining Expert Intelligence service, citations, recommendations and evaluation work. Replit owns provider wiring and visual refinement only.
-- Production build and TypeScript passed. All 219 API tests and 13 Node tests passed. The isolated four-role journey passed from staffing and commercial decisions through concurrent editing, rejection, a genuine QA failure, correction, a fresh check and approved ZIP comparison.
-- The 2D team field and keyboard checks passed at 1440, 1024, 768, 390 and 320 px. The role journey also covered 1366 px. The local session gate passed all 11 routes, team reload and expiry recovery. Studio passed desktop and mobile with WebGL disabled.
-- The temporary HTTPS preview required owner authentication. The server recorded successful workspace, team, records and report requests during the owner session. Browser checks ran locally against the demo and a cookie gate. Independent visual confirmation through the external gateway remains open.
-- No live model call, real provider connection, external delivery, production deployment or human usability study was performed.
+- The [operator guide and code map](docs/agency-usability/EXPERT.md) cover the twelve specialist steps. Each discussion is scoped to the current tenant, project and step. Local answers quote ranked evidence, explain blockers or report saved quality results. The configured model route accepts only references from the selected evidence set and checks the project revision and thread again before saving.
+- Reviewers approve, decline or retire proposed methods, preferences, corrections and standards. Project memory can inform downstream steps. A change reopens affected work and preserves earlier versions and decisions. Automatic text rules and manual reviewer criteria are enforced at sign-off. Existing versions keep their historical contents. Save a new version to run new checks.
+- Named administrators issue single-use codes for 24 hours from creation. Guests have separate fictional workspaces and tab credentials. The server checks expiry and revocation on every protected request. Guest sign-out ends access. A retention sweep removes ended guest records. The private preview host has its own access policy.
+- [Replit](docs/agency-usability/REPLIT.md) handles provider wiring and visual refinement only. See [the audit and captures](docs/agency-usability/README.md) for role walkthroughs and a guest session from redemption through revocation.
 
-### Resume verification
+### Acceptance evidence
 
-Check the final WebGL field and agency runs and the repeated release checks before closing acceptance. The earlier team release run passed at 1440, 768 and 390 px. The earlier 2D agency run passed at 1440, 390, 1024 and 320 px. Repeat any unconfirmed runs using HANDOVER.md. Then continue the Codex-owned Expert Intelligence milestone on this branch.
+- The production export, TypeScript, Ruff on touched Python files, all 225 API tests and all 13 Node tests passed. Mocked provider tests covered invalid citations, stale replies and a valid response.
+- Browser checks passed for a one-time invitation, team-only navigation, a saved discussion across reload, blocked approval, corrected draft, downstream evidence, manual confirmation and revocation. Guest screenshots use fictional data. A second redemption was denied.
+- The batch release test passed at 1440, 768 and 390 px with the normal production limiter. An earlier concurrent run shared a test account with the invitation suite and hit HTTP 429. Repeating the checks sequentially resolved it. The four-role workflow covered a 1366 px administrator, tablet analyst, mobile approver, 320 px viewer, concurrent edits, actual offline QA failure and recovery, and a signed ZIP matching the preview.
+- WebGL team controls, keyboard exploration and the 2D team alternative passed at 1440, 1024, 768, 390 and 320 px. The fictional agency rehearsal passed with WebGL and 2D at 1440, 1024, 390 and 320 px. Northstar Studio passed desktop and mobile with WebGL disabled. The cookie-gated browser regression passed the eleven routes, team reload, archive and expiry recovery.
+- The temporary demo serves the updated export and fictional projects. Chromium opened the Birch & Reed Law discovery brief directly and verified both Discussion and Expert memory on the running demo server. Signed-out requests to both the HTTPS root and team API returned 401. The previous checkpoint recorded successful workspace, team, records and report requests during the owner session. Browser checks of this build used local Chromium and the cookie gate. The shared browser controller could not start, so an independent signed-in inspection through the external gateway remains unverified.
+- No live model call, real provider connection, external delivery, production deployment or human usability study was performed. The guest lifecycle uses an accelerated clock for expiry testing. Run a monitored pilot on the intended HTTPS host before distributing invitations to customers.
 
 ## Private preview session fix
 

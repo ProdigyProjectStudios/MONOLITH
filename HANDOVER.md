@@ -1,15 +1,21 @@
 # Executive Intelligence and Agency Operations
 
-## Resume here · agency usability
+## Resume here · Expert Intelligence and guest demonstrations
 
-Continue on **feature/executive-agency-v96**. The usability pass extends checkpoint `bf28dac`, keeping the v9.6 workspace, production extension and `f9686c4` same-origin session fix. Fetch and check the branch before editing. See [the brief](docs/agency-usability/BRIEF.md), [eight walkthroughs and captures](docs/agency-usability/README.md), AGENTS.md and [verification results](PROGRESS.md). Keep main separate. No permanent deployment, DSP data, live accounts, paid calls or real external actions.
+Continue on **feature/executive-agency-v96**. The expert and guest workflows extend the usability checkpoint `a8a5c90` from `bf28dac`, keeping the v9.6 workspace, production extension and `f9686c4` same-origin session fix. Fetch and check the branch before editing. See [the brief](docs/agency-usability/BRIEF.md), [eight walkthroughs and captures](docs/agency-usability/README.md), AGENTS.md and [verification results](PROGRESS.md). Keep main separate. No permanent deployment, DSP data, live accounts, paid calls or real external actions.
 
 The [Replit handoff](docs/agency-usability/REPLIT.md) covers AI wiring and visual refinement only. Codex retains the Expert Intelligence product layer and all other engineering work.
 
-### What changed after the checkpoint
+### Expert Intelligence and access
+
+Start with [the operator guide and code map](docs/agency-usability/EXPERT.md). Use **Execution → Expert guidance** to search the current evidence, inspect cited records, follow recommendations and save team guidance. Open **Connections** as a named administrator for single-use invitations. The 24-hour clock starts at issue. A private Cloud preview remains owner-gated.
+
+The draft and discussion adapters share the existing opt-in provider settings. Search and quality rules operate locally. Model output always requires human verification. No live model or external account was used in development.
+
+### What changed after the usability checkpoint
 
 - In Executive intelligence, choose a project by deadline risk. The selected decision survives Back. The phone selector puts the action above the longer explanations. Check the margin, delivery cost and forecast label before opening **Review commercial value**. Departmental labour reductions and total delivery reductions overlap.
-- **My Work** uses named identity, role and assignment across projects. Choose a discipline and queue, then open a deliverable. **Working brief** separates uploaded material from approved decisions. It follows the version references stored in the signed inputs. Rejected, superseded or mismatched versions are excluded. The execution API still consumes the original dependencies. No expert conversations or provider results are simulated.
+- **My Work** uses named identity, role and assignment across projects. Choose a discipline and queue, then open a deliverable. **Working brief** separates uploaded material from approved decisions. It follows the version references stored in the signed inputs. Rejected, superseded or mismatched versions are excluded. The execution API consumes direct dependencies and active guidance. The discussion service independently retrieves current references.
 - In **Schedule**, compare the assigned contributor with the pool reservation. An administrator can match a named account, change hours and review windows, and recalculate. An unmatched name uses available generalist capacity. Extra weekdays measure a task's additional duration from bookings on its selected operator, excluding review time. Do not sum those delays across parallel tasks.
 - Draft and form changes prompt before leaving. Refreshing after another person's edit requires a choice to discard local changes. Keep a separate copy before refreshing if merging by hand. No automatic merging or local persistence of team documents. A stale write retains the local draft. Review feedback, affected outputs and the new forecast appear with the work.
 - For a failed QA report, follow its input links, save and approve corrections, and regenerate each reopened version. Check the preview and release ZIP against the site SHA-256. A release only authorises the package.
@@ -68,7 +74,7 @@ Keep all credentials server-side. Set MONOLITH_OAUTH_ORIGIN to the exact HTTPS o
 
 - Connections shows configuration and grants. Gmail uses gmail.metadata and gmail.send. Sync reads up to 25 message/thread identifiers. Drive uses drive.file and lists up to 25 app-visible files. Asana uses workspaces:read, tasks:read and tasks:write and reads up to 25 assigned tasks from each of the first five workspaces. Manual sync replaces the snapshot and deduplicates IDs. Disconnect deletes local access and cached metadata. Revoke the grant at the provider too.
 - Approve the artifact, propose the exact Gmail recipient, Drive folder ID or Asana project ID, then have a different approver confirm delivery. Gmail only sends approved client communication. Only metadata reads retry automatically. Explicit refusals require a new proposal. Never replay a dispatching or unknown receipt. Verify with the provider before any further action. No external actions are possible in demo mode.
-- Deterministic generation is the default. For a future authorised Replit connection, set MONOLITH_TEAM_AI=1, MONOLITH_MODEL_CALLS_ENABLED=1, OPENAI_MODEL and OPENAI_API_KEY or OPENAI_API_KEY_FILE in server secrets. Leave OPENAI_BASE_URL unset for the standard OpenAI endpoint. An administrator explicitly chooses the provider and confirms sharing selected excerpts and approved dependencies. The provider interface in team_agents.py wraps the existing bounded Agents SDK with tools and tracing off.
+- Deterministic generation is the default. For a future authorised Replit connection, set MONOLITH_TEAM_AI=1, MONOLITH_MODEL_CALLS_ENABLED=1, OPENAI_MODEL and OPENAI_API_KEY or OPENAI_API_KEY_FILE in server secrets. Leave OPENAI_BASE_URL unset for the standard OpenAI endpoint. An administrator explicitly chooses the provider and confirms sharing the relevant project context. See the operator guide for the separate question and draft payloads. The provider interface in team_agents.py wraps the existing bounded Agents SDK with tools and tracing off.
 - For a container-based setup, add `-f compose.team.yaml` last to the existing Compose configuration. The optional API build inherits the worker's Python image and adds Chromium, Node and local QA dependencies. The ordinary Python-only image lacks the browser runner and fails QA closed. Check resource limits before use.
 
 ### Verification and code map
@@ -87,7 +93,7 @@ node scripts/test-agency-browser.mjs
 npm run test:browser
 ```
 
-For the additional three-width batch release test, use these **loopback-only test values** with a fresh disposable database, then run `node scripts/test-team-browser.mjs` from another terminal.
+For the additional three-width batch release test, use these **loopback-only test values** with a fresh disposable database, then run `node scripts/test-team-browser.mjs` and `node scripts/test-expert-browser.mjs` sequentially from another terminal. Keep other high-volume checks off the same named account to avoid the production per-minute limiter.
 
 ```sh
 PORT=9016 MONOLITH_ENV=production DATABASE_URL=sqlite:///./team-test.db \

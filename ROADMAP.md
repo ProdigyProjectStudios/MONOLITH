@@ -6,13 +6,13 @@ The [phase brief](docs/agency-usability/BRIEF.md) and [walkthroughs](docs/agency
 
 ## Engineering ownership
 
-[Replit](docs/agency-usability/REPLIT.md) connects the existing provider and refines the v9.6 visuals. Codex retains the product workflows and the Expert Intelligence layer. The next engineering milestone is an authorised server context for each discipline with signed citations, project revision checks and evaluation against synthetic cases. Conversation history, expert review and suggestions require their own permission and retention checks. Any suggested change must enter the existing draft and approval flow.
+[Replit](docs/agency-usability/REPLIT.md) connects the existing provider and refines the v9.6 visuals. Codex retains the product workflows and the Expert Intelligence layer. The [expert and demo workflows](docs/agency-usability/EXPERT.md) now support server-side context retrieval, shared project discussions, versioned citations, human-approved guidance, downstream re-review and specialist-defined checks. Guests receive a fresh fictional tenant with a 24-hour deadline and revocable access. Model calls require separate operator configuration and explicit consent.
 
 ## Next phase · observed pilot and operational validation
 
 1. Observe real directors and specialists working with fictional briefs. Measure time to first useful action, wrong-project selections, lost edits, handoff delays and comprehension of estimates versus actuals. Repeat on touch devices and with assistive technology.
 2. Validate alternative staffing and revision assumptions against authorised time records. Compare predictions with reconciled ledgers before claiming commercial impact.
-3. Before enabling expert guidance, test approved references, missing evidence, revocation and tenant isolation. A controlled provider trial needs separate approval and server-side credentials. Keep deterministic work usable on its own.
+3. Benchmark model answers with specialist reviewers against known decisions, missing evidence, contradicted sources and retired guidance. Test invitation expiry, revocation and cleanup on the intended HTTPS host and database. A controlled provider trial needs separate approval and server-side credentials. Keep deterministic work usable on its own.
 4. Complete the production checks in item 12 before live delivery.
 
 ## Platform scope

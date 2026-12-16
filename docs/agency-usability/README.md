@@ -39,3 +39,14 @@ Browser walkthroughs used synthetic projects and named test identities. These ar
 - [Resource planning at 1366 px](screenshots/1366-resource-plan.png)
 - [Copywriting brief at 1366 px](screenshots/1366-copy-brief.png)
 - [QA failure and correction links at 1366 px](screenshots/1366-qa-remediation.png)
+
+## Expert Intelligence and guest walkthrough
+
+A named administrator created a single-use invitation on a disposable server. At phone width a guest entered the isolated Alder & Ink Studio workspace, opened Discovery, asked about bookshops and reloaded the discussion. A new approved phrase rule blocked the second version until the guest added the missing inventory request. The approved third version and shared standard appeared in the cost review. The reviewer confirmed a separate manual criterion on the estimate. The administrator revoked access while the tab was open. The guest lost the team view and could not redeem the original code again.
+
+- [Guest priorities on mobile](screenshots/390-demo.png)
+- [Mobile question and evidence](screenshots/390-expert-mobile.png)
+- [A shared discovery standard in cost review](screenshots/1366-expert-memory.png)
+- [A cited decision and its approved guidance](screenshots/1366-expert-evidence.png)
+
+The [operator guide](EXPERT.md) explains the rule types, local search, provider boundary, access controls and storage. All captures use fictional data. The demo expiry is tested by controlling the server clock in the API suite.
