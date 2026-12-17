@@ -2,6 +2,13 @@
 
 These Chromium captures show the running production export on fictional data. Dates and approval ages depend on when you seed the database. [Run the seeded workspace and browser checks](../../../HANDOVER.md).
 
+## Creative studios
+
+1. Choose Eastmere Arts in Execution and open [Brand system](palette-tools.webp). Try a headline and change the three swatches independently. Put pale ink on a light background to reveal **Adjust ink to AA**. The ratio checks normal text against that background only. Compare directions or switch to stationery. **Export concept** downloads a JSON specification with no approval or artwork.
+2. On a disposable working project, **Use direction in draft** inserts the specification. Save and review the new version. In Creative direction, load the approved brand, apply it and follow the same review path. The approved Creative direction determines the website colours. Choosing a sample photograph never adds that photograph to a website.
+3. In [Page copy](editorial-variants.webp), the Willow practice exercise opens when demo copy is locked and has no versions. Choose About and **Pin variant**. Try “Speak to an adviser about the choices ahead.” The proof updates as you type. Restore option 1, open **Replace across pages**, find “always” and try “can”. Inspect the before and after text, apply and undo. Up to three options per page stay in the current editor until save or exit. In a working project only the chosen draft goes to review. Search strategy protects the title separator.
+4. For a separate, model-enabled administrator, **Direct one model draft** appears on a ready or retryable Brand, Creative, Search or Copy stage. Tone and creative freedom guide generation. Required and excluded phrases are checked case-insensitively across the draft. The word cap applies to each page for Search and Copy and the full draft otherwise. These checks are repeated on saved edits and block approval until passed. No provider is needed for the owner tour.
+
 ## Shared capacity and delivery costs
 
 1. Open [Schedule](shared-capacity.webp) from Team workspace. Mint shows active hours for this project, blue shows other bookings and the dark portion is available. Pick a day to inspect the actual assignments in the forecast. Weekends are skipped. The available figure covers the visible weekdays.

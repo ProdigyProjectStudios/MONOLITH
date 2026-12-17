@@ -1,10 +1,14 @@
 # Executive Intelligence and Agency Operations
 
-## Start here · shared planning and reporting after d732f4a
+## Start here · creative studios after eeb3cb5
 
-Continue ProdigyProjectStudios/MONOLITH from the latest feature/executive-agency-v96 tip. Verify d732f4a is an ancestor. Preserve v9.6, existing work, role checks and all approval gates. Push only to this feature branch. No merge, force push, deployment, paid AI calls or live accounts. Read AGENTS.md, PROGRESS.md, ROADMAP.md, docs/agency-usability/BRIEF.md and the delivery walkthrough. Use the private preview instructions below with a disposable team database. Restart the API along with the updated production export.
+Continue ProdigyProjectStudios/MONOLITH from the latest feature/executive-agency-v96 tip. Verify eeb3cb5 is an ancestor. Preserve v9.6, existing work, role checks and all approval gates. Push only to this feature branch. No merge, force push, deployment, paid AI calls or live accounts. Read AGENTS.md, PROGRESS.md, ROADMAP.md, docs/agency-usability/BRIEF.md and the delivery walkthrough. Use the private preview instructions below with a disposable team database. Restart the API along with the updated production export.
 
-Open `?agency=team&view=Schedule#agency-operations` for the shared capacity calendar and `?agency=team&view=Commercial%20value#agency-operations` for project economics. Use `node scripts/test-planning-browser.mjs` on a fresh seeded demo. Tests and caveats are recorded in PROGRESS.md. Continue into advanced Brand and Copy controls. Keep the website package and the concept previews distinct.
+Open `?agency=team&view=Schedule#agency-operations` for the shared capacity calendar and `?agency=team&view=Commercial%20value#agency-operations` for project economics. Use `node scripts/test-planning-browser.mjs` on a fresh seeded demo. Tests and caveats are recorded in PROGRESS.md. The [studio walkthrough](docs/agency-usability/delivery/README.md#creative-studios) covers palette editing, contrast correction, variant selection and replacement. Use Eastmere for an editable Brand review and the Willow practice copy. Leave the owner demo unchanged. Website layout studies, temporary editorial options and concept exports are separate from approved versions and the website package.
+
+For a new session, run the checks below plus `node --test scripts/test-planning.mjs scripts/test-studio-tools.mjs`, `node scripts/test-creative-studios.mjs` and `node scripts/test-creative-brief.mjs`. The latter intercepts team writes and simulates model availability. The API tests use a mock. Only an administrator in a separately configured workspace can confirm a directed model draft. No live model output, production readiness or real savings have been validated.
+
+Next review the owner walkthrough end to end on a fresh fixture. For deeper creative work, consider reviewed variant history across sessions and editorial comparisons linked to the active brief. Preserve existing approval gates and project boundaries. Replit can handle provider setup and visual refinement separately. The sections below are historical notes where they overlap with this update.
 
 ## Earlier · Execution and departmental handoffs at ad2b734
 
@@ -16,7 +20,7 @@ Seed a new disposable private preview with the commands below. Owner links and S
 
 The selected Executive project now carries into Portfolio. In Birch’s Reviews queue, follow Positioning, compare Inputs with Next steps, then open Discovery brief. Its approval alone cannot unlock positioning. Select the amber version to read the work. My Work returns to the originating task and filters even after following other handoffs or reloading. The return context belongs to browser history. Direct links remain self-contained. Switching projects in the header clears the return context. Only available projects and current queue members can be restored. See PROGRESS.md for verification limits.
 
-**Next focused pass** follows the task into Schedule, shared capacity and commercial reporting. Preserve the existing Executive decision views, other nine screens and departmental handoffs. Keep waiting separate from labour and forecasts separate from measured outcomes. Revisit specialist-controlled Brand and Copy tools in a separate pass. Live integrations, model setup and production validation remain separate.
+**Completed in subsequent passes** · Schedule, shared capacity, commercial reporting and specialist studio controls. Preserve the existing Executive decision views, other nine screens and departmental handoffs. Keep waiting separate from labour and forecasts separate from measured outcomes. Live integrations, model setup and production validation remain separate.
 
 ### Agency Operations · Portfolio and My Work
 

@@ -24,11 +24,19 @@ export type Guidance = {
   value: string;
   targets: string[];
 };
+export type CreativeBrief = {
+  tone: "Direct" | "Reassuring" | "Editorial" | "Playful";
+  latitude: "Conservative" | "Balanced" | "Exploratory";
+  include: string;
+  exclude: string;
+  max_words: number;
+};
 type Draft = {
+  creative_brief?: CreativeBrief;
   guidance?: number[];
   review_standards?: { id: number; label: string }[];
   checks?: string[];
-  quality?: { label: string; passed: boolean; rule: number | null }[];
+  quality?: { label: string; passed: boolean; rule: number | "brief" | null }[];
   version: number;
   at: string;
   text: string;

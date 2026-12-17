@@ -18,6 +18,14 @@ import {
 } from "lucide-react";
 import { specialistContext } from "../lib/teamWork";
 import type { Desk } from "../lib/team";
+import { EditorialTools } from "./EditorialTools";
+import {
+  adjustInk,
+  contrast,
+  readable,
+  readColours,
+  type Colours,
+} from "../lib/studioTools";
 import { StudioProof, Mark, photos } from "./StudioProof";
 import s from "./CreativeStudio.module.css";
 
@@ -56,18 +64,13 @@ type Props = { desk: Desk; step: string; text: string; write?: Change };
 const colourPattern = /#[a-fA-F0-9]{6}\b/;
 const count = (words: string) =>
   words.trim().split(/\s+/).filter(Boolean).length;
-function contrast(hex: string) {
-  const rgb = [1, 3, 5]
-    .map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
-    .map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
-  return 1.05 / (rgb[0] * 0.2126 + rgb[1] * 0.7152 + rgb[2] * 0.0722 + 0.05);
-}
-function palette(i: number, ink: string) {
+function palette(i: number, ink: string, colours: Colours = directions[i]) {
   const d = directions[i];
   return {
     "--ink": ink,
-    "--paper": d.paper,
-    "--accent": d.accent,
+    "--paper": colours.paper,
+    "--on-paper": readable(colours.paper),
+    "--accent": colours.accent,
     "--face": d.face,
     "--slant": i === 2 ? "italic" : "normal",
     "--on-ink": contrast(ink) >= 4.5 ? "white" : "black",
@@ -89,7 +92,7 @@ function BrandBoard({ desk: { p, team, busy }, text, write, step }: Props) {
   const stored = text.match(/^Visual direction · (.*)$/m)?.[1];
   const [headline, change] = useState<string>();
   const sample = headline ?? stored?.split(" · Headline · ")[1] ?? "";
-  const [custom, tint] = useState<string>();
+  const [custom, tint] = useState<Record<number, Colours>>({});
   const match = (stored ?? text).match(colourPattern)?.[0];
   const idx =
     chosen ??
@@ -102,15 +105,50 @@ function BrandBoard({ desk: { p, team, busy }, text, write, step }: Props) {
       ),
     );
   const d = directions[idx];
-  const ink = custom ?? (chosen == null && match ? match : d.ink);
-  const ratio = contrast(ink);
+  function getPalette(i: number): Colours {
+    const choice = directions[i];
+    const original = stored?.startsWith(choice.name + " direction")
+      ? readColours(stored)
+      : undefined;
+    return (
+      custom[i] ??
+      original ?? {
+        ink: i === 0 && !stored && match ? match : choice.ink,
+        paper: choice.paper,
+        accent: choice.accent,
+      }
+    );
+  }
+  const colours = getPalette(idx);
+  const { ink, paper, accent } = colours;
+  const ratio = contrast(ink, paper);
+  const update = (patch: Partial<Colours>) =>
+    tint({ ...custom, [idx]: { ...colours, ...patch } });
+  function exportTokens() {
+    const tokens = {
+      direction: d.name,
+      colours: { ink, paper, accent },
+      type: d.type,
+      voice: d.voice,
+      headline: sample.trim(),
+      status: "Concept",
+    };
+    const url = URL.createObjectURL(
+      new Blob([JSON.stringify(tokens, null, 2)], { type: "application/json" }),
+    );
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "monolith-" + d.name.toLowerCase() + "-concept.json";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
+  }
   const line = sample.trim() || p.name;
   const apply = () => {
     const specification = [
       d.name + " direction",
       ink + " primary",
-      d.paper + " background",
-      d.accent + " accent",
+      paper + " background",
+      accent + " accent",
       d.type,
       d.voice,
       sample.trim() && "Headline · " + sample.trim(),
@@ -129,7 +167,7 @@ function BrandBoard({ desk: { p, team, busy }, text, write, step }: Props) {
     <section
       className={s.studio}
       aria-label="Brand studio"
-      style={palette(idx, ink)}
+      style={palette(idx, ink, colours)}
     >
       <header>
         <h3>
@@ -141,7 +179,10 @@ function BrandBoard({ desk: { p, team, busy }, text, write, step }: Props) {
               type="button"
               onClick={() => {
                 pick(baseStyle);
-                tint(signed.match(colourPattern)?.[0]);
+                tint({
+                  ...custom,
+                  [baseStyle]: readColours(signed) ?? directions[baseStyle],
+                });
                 change(signed.split(" · Headline · ")[1] ?? "");
                 choosePhoto(undefined);
                 enlarge(false);
@@ -179,10 +220,10 @@ function BrandBoard({ desk: { p, team, busy }, text, write, step }: Props) {
               key={choice.name}
               aria-pressed={i === idx}
               aria-label={"Preview " + choice.name}
-              style={palette(i, i === idx ? ink : choice.ink)}
+              style={palette(i, getPalette(i).ink, getPalette(i))}
               onClick={() => {
                 pick(i);
-                tint(undefined);
+
                 choosePhoto(undefined);
               }}
             >
@@ -247,11 +288,11 @@ function BrandBoard({ desk: { p, team, busy }, text, write, step }: Props) {
                     key={choice.name}
                     onClick={() => {
                       pick(i);
-                      tint(undefined);
+
                       choosePhoto(undefined);
                     }}
                     aria-pressed={i === idx}
-                    style={palette(i, choice.ink)}
+                    style={palette(i, getPalette(i).ink, getPalette(i))}
                   >
                     <Mark index={i} />
                     {choice.name}
@@ -266,7 +307,7 @@ function BrandBoard({ desk: { p, team, busy }, text, write, step }: Props) {
                 </div>
               </div>
               <div className={s.swatches}>
-                {[ink, d.paper, d.accent].map((hex, i) => (
+                {[ink, paper, accent].map((hex, i) => (
                   <span
                     key={i}
                     style={{
@@ -275,26 +316,54 @@ function BrandBoard({ desk: { p, team, busy }, text, write, step }: Props) {
                     }}
                   >
                     {hex}
-                    {i === 0 && (
-                      <>
-                        <Pipette size={14} />
-                        <input
-                          aria-label="Primary ink"
-                          type="color"
-                          value={ink}
-                          onChange={(e) => tint(e.target.value.toUpperCase())}
-                        />
-                      </>
-                    )}
+                    <>
+                      <Pipette size={14} />
+                      <input
+                        aria-label={
+                          ["Primary ink", "Background colour", "Accent colour"][
+                            i
+                          ]
+                        }
+                        type="color"
+                        value={hex}
+                        onInput={(e) =>
+                          update({
+                            [["ink", "paper", "accent"][i]]:
+                              e.currentTarget.value.toUpperCase(),
+                          })
+                        }
+                      />
+                    </>
                   </span>
                 ))}
               </div>
               <small>
-                White on ink · {ratio.toFixed(2)}∶1 ·{" "}
+                Ink on background · {ratio.toFixed(2)}∶1 ·{" "}
                 {ratio >= 4.5
                   ? "Passes AA for normal text"
-                  : "Choose a darker colour for normal text"}
+                  : "Below AA for normal text"}
               </small>
+              <div className={s.devices}>
+                {ratio < 4.5 && (
+                  <button
+                    type="button"
+                    onClick={() => update({ ink: adjustInk(colours) })}
+                  >
+                    Adjust ink to AA
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() =>
+                    update({ ink: d.ink, paper: d.paper, accent: d.accent })
+                  }
+                >
+                  Reset palette
+                </button>
+                <button type="button" onClick={exportTokens}>
+                  Export concept
+                </button>
+              </div>
               <label>
                 Try a headline
                 <input
@@ -369,6 +438,7 @@ function Editorial({
   sample,
 }: EditorialProps) {
   const [index, select] = useState(0);
+  const [session, resetSession] = useState(0);
   const [phone, resize] = useState(false);
   const [compare, showOriginal] = useState(false);
   const page = p.pages[index];
@@ -462,7 +532,11 @@ function Editorial({
     <section
       className={s.studio}
       aria-label="Editorial desk"
-      style={palette(direction, approvedColour ?? directions[direction].ink)}
+      style={palette(
+        direction,
+        approvedColour ?? directions[direction].ink,
+        readColours(approvedDirection),
+      )}
     >
       <header>
         <h3>
@@ -482,7 +556,13 @@ function Editorial({
               disappear when you leave.
             </p>
           </div>
-          <button className={s.quiet} onClick={() => write?.(practice)}>
+          <button
+            className={s.quiet}
+            onClick={() => {
+              write?.(practice);
+              resetSession(session + 1);
+            }}
+          >
             Reset sample
           </button>
         </div>
@@ -541,6 +621,18 @@ function Editorial({
               <span>{target.length} characters</span>
             </div>
           </div>
+          {write && (
+            <EditorialTools
+              key={session}
+              text={text}
+              pages={p.pages}
+              index={index}
+              replace={replace}
+              write={write}
+              seo={seo}
+              busy={busy}
+            />
+          )}
           {reference && compare && (
             <div className={s.before}>
               <small>

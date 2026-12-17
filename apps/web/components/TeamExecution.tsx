@@ -1,7 +1,13 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as api from "../lib/client";
-import { type Desk, type Connections, when } from "../lib/team";
+import { CreativeBriefPanel, DirectionSummary } from "./CreativeBriefPanel";
+import {
+  type Desk,
+  type Connections,
+  type CreativeBrief,
+  when,
+} from "../lib/team";
 import {
   affected,
   nextStep,
@@ -90,17 +96,22 @@ export function Execution(desk: Desk & { step?: string; visit: Visit }) {
   const standardsFailed = v?.quality?.some((q) => q.rule && !q.passed);
   const retry =
     ["failed", "blocked", "rejected"].includes(node.state) || node.expired;
-  async function run(provider: string, single = false) {
+  async function run(provider: string, single = false, brief?: CreativeBrief) {
     if (
       provider === "agent" &&
       !window.confirm(
-        "Send selected project excerpts, approved guidance and approved dependencies to the configured model provider? Charges may apply.",
+        brief
+          ? "Send the creative brief, selected project excerpts, approved guidance and dependencies for one " +
+              title +
+              " draft? Charges may apply."
+          : "Send selected project excerpts, approved guidance and approved dependencies to the configured model provider? Charges may apply.",
       )
     )
       return;
     if (!confirmTeamExit()) return;
     await send("run", {
       provider,
+      ...(brief ? { creative_brief: brief } : {}),
       ...(single ? (retry ? { retry: key } : { step: key }) : {}),
     });
   }
@@ -331,6 +342,18 @@ export function Execution(desk: Desk & { step?: string; visit: Visit }) {
                   : "Prepare " + title}
             </button>
           )}
+          {team.ai &&
+            canWrite &&
+            studio &&
+            (item.state === "ready" || retry) && (
+              <CreativeBriefPanel
+                key={key}
+                title={title}
+                pages={pageDraft}
+                disabled={busy || dirty}
+                run={(brief) => void run("agent", true, brief)}
+              />
+            )}
           {node.error && <p role="alert">{node.error}</p>}
           {v &&
             ["review", "approved", "blocked", "rejected"].includes(
@@ -345,6 +368,9 @@ export function Execution(desk: Desk & { step?: string; visit: Visit }) {
                     {when(v.at)} · {v.actor}
                   </small>
                 </div>
+                {v.creative_brief && (
+                  <DirectionSummary brief={v.creative_brief} />
+                )}
                 {editable && canWrite ? (
                   <form
                     className={css.form + " " + css.editor}
@@ -620,6 +646,9 @@ export function Execution(desk: Desk & { step?: string; visit: Visit }) {
                   .map(([k, n]) => k + " v" + n)
                   .join(", ") || "Project setup"}
               </p>
+              {d.creative_brief && (
+                <DirectionSummary brief={d.creative_brief} />
+              )}
               {d.guidance?.length ? (
                 <p>Guidance · {d.guidance.map((id) => "#" + id).join(", ")}</p>
               ) : null}

@@ -300,7 +300,7 @@
 }
 .letter {
   background: var(--paper);
-  color: #161815;
+  color: var(--on-paper);
   inset: -10% 5% 21% auto;
   width: 38%;
   transform: rotate(12deg);

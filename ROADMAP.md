@@ -4,7 +4,7 @@
 
 The [phase brief](docs/agency-usability/BRIEF.md) and [walkthroughs](docs/agency-usability/README.md) cover executive decisions, My Work, specialist context, assignment, capacity, recovery and release. The v9.6 interface now connects these to the same team projects and review records. See [progress and validation limits](PROGRESS.md).
 
-Execution now connects the selected Executive project, scoped work queues, departmental dependencies and current review versions. See [the decision walkthrough](docs/agency-usability/delivery/README.md#from-a-blocked-deliverable-to-a-decision). Schedule and Commercial value now connect capacity simulations to the same projects and departmental ledgers. Next, deepen specialist control in the Brand and Copy studios. Keep forecast effects, active labour and reconciled savings distinct.
+Execution now connects the selected Executive project, scoped work queues, departmental dependencies and current review versions. See [the decision walkthrough](docs/agency-usability/delivery/README.md#from-a-blocked-deliverable-to-a-decision). Schedule and Commercial value now connect capacity simulations to the same projects and departmental ledgers. Brand and Creative direction share palette specifications. Copy and SEO support temporary alternatives and reversible replacements. A single model draft can carry a specialist brief with approval checks. Longer-lived alternative histories would need project-scoped versions and explicit retention decisions. Keep forecast effects, active labour and reconciled savings distinct.
 
 ## Engineering ownership
 

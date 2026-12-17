@@ -355,16 +355,49 @@ def assign(pid: str, req: Assignment, t: str = Depends(tenant)):
         )
 
 
+class CreativeBrief(Strict):
+    tone: Literal["Direct", "Reassuring", "Editorial", "Playful"]
+    latitude: Literal["Conservative", "Balanced", "Exploratory"]
+    include: str = Field(default="", max_length=100)
+    exclude: str = Field(default="", max_length=100)
+    max_words: int = Field(ge=10, le=1000)
+
+
+def creative_checks(step, text, brief):
+    pages = step in ("copy", "seo")
+    sections = text.splitlines() if pages else [text]
+    limit = brief["max_words"]
+    checks = [
+        {
+            "rule": "brief",
+            "label": f"Up to {limit} words " + ("per page" if pages else "in the draft"),
+            "passed": all(len(line.split()) <= limit for line in sections),
+        }
+    ]
+    for key, label in (("include", "Include"), ("exclude", "Avoid")):
+        phrase = brief[key]
+        if phrase:
+            present = phrase.casefold() in text.casefold()
+            checks.append({
+                "rule": "brief", "label": f"{label} “{phrase}”",
+                "passed": present if key == "include" else not present,
+            })
+    return checks
+
+
 class Run(Strict):
+    creative_brief: CreativeBrief | None = None
     step: str = ""
     revision: int
     provider: Literal["local", "agent"] = "local"
     retry: str = ""
 
 
-def version(p, k, text, provider, report=None):
+def version(p, k, text, provider, report=None, brief=None):
     node = p["nodes"][k]
     versions = node["versions"]
+    if versions and provider in ("editor", "guidance review"):
+        brief = versions[-1].get("creative_brief")
     versions.append(
         {
             "text": text,
@@ -386,6 +419,9 @@ def version(p, k, text, provider, report=None):
             },
         }
     )
+    if brief:
+        versions[-1]["creative_brief"] = brief
+        versions[-1]["quality"].extend(creative_checks(k, text, brief))
     node.update(
         state="blocked" if report and report["failures"] else "review", error=""
     )
@@ -398,6 +434,14 @@ async def run(pid: str, req: Run, t: str = Depends(tenant)):
     named()
     if req.step and req.retry:
         raise HTTPException(422, "Choose one ready step or a retry.")
+    brief = req.creative_brief.model_dump() if req.creative_brief else None
+    if brief:
+        if req.provider != "agent" or (req.step or req.retry) not in ("brand", "creative", "seo", "copy"):
+            raise HTTPException(422, "Choose a single creative model draft.")
+        if brief["exclude"] and brief["exclude"].casefold() in brief["include"].casefold():
+            raise HTTPException(422, "Required wording contains the excluded phrase.")
+        if any(len(brief[k].splitlines()) > 1 for k in ("include", "exclude")):
+            raise HTTPException(422, "Use a single line for each phrase.")
     if req.provider == "agent":
         require_capability("models:run")
         if not agents.model_available():
@@ -446,6 +490,8 @@ async def run(pid: str, req: Run, t: str = Depends(tenant)):
         try:
             if k == "build":
                 p["_documents"] = agents.site(p)
+            if brief:
+                provider.creative_brief = brief
             text, report = await agents.generate(p, k, provider)
             error = ""
         except Exception:  # noqa: BLE001 - prevent provider data escaping into the run log.
@@ -470,6 +516,7 @@ async def run(pid: str, req: Run, t: str = Depends(tenant)):
                     text,
                     req.provider if k in agents.INSTRUCTIONS else "system",
                     report,
+                    brief,
                 )
                 if k in ("build", "qa"):
                     artifact = node["versions"][-1]

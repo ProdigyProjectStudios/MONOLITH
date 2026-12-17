@@ -548,3 +548,40 @@ def test_capacity_trial_matches_saved_plan_without_writing_or_booking_reviews(cl
 def test_capacity_trial_rejects_invalid_input(client, args):
     route = ROOT + "/scenario?review_days=1&revision=0&" + args
     assert client.get(route, headers=ADMIN).status_code == 422
+
+
+def test_creative_brief_is_scoped_and_rechecked_before_approval(client, monkeypatch):
+    pid = create(client)
+    seen = []
+    brief = dict(tone="Direct", latitude="Balanced", include="Calm advice",
+                 exclude="guaranteed", max_words=12)
+
+    async def complete(self, step, inputs, task):
+        seen.append((step, inputs, task))
+        return "A guaranteed result."
+
+    monkeypatch.setattr(team_agents, "model_available", lambda: True)
+    monkeypatch.setattr(team_agents.AgentProvider, "complete", complete)
+    options = dict(provider="agent", creative_brief=brief)
+    post(client, pid, "run", 422, "admin", **options)
+    post(client, pid, "run", 422, "admin", step="scope", **options)
+    post(client, pid, "run", 422, "admin", step="brand", creative_brief=brief)
+    post(client, pid, "run", 403, "analyst", step="brand", **options)
+    post(client, pid, "run", 422, "admin", step="brand", provider="agent",
+         creative_brief={**brief, "exclude": "Calm"})
+    assert not seen
+    post(client, pid, "run", role="admin", step="brand", **options)
+    assert len(seen) == 1 and seen[0][0] == "brand"
+    assert seen[0][1]["creative_brief"] == brief
+    assert "literal text" in seen[0][2]
+    node = load(client, pid)["nodes"]["brand"]
+    assert node["state"] == "review"
+    assert node["versions"][0]["creative_brief"] == brief
+    post(client, pid, "review", 409, "approver", step="brand", version=1, decision="approve")
+    post(client, pid, "edit", step="brand", text="Calm advice " + "word " * 12)
+    post(client, pid, "review", 409, "approver", step="brand", version=2, decision="approve")
+    post(client, pid, "edit", step="brand", text="Calm advice for families.")
+    approve(client, pid, "brand")
+    post(client, pid, "run", step="scope")
+    assert "creative_brief" not in load(client, pid)["nodes"]["scope"]["versions"][0]
+    assert len(seen) == 1

@@ -1,0 +1,109 @@
+.tools,
+.variants,
+.brief {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.tools {
+  border-top: 1px solid #caffef26;
+  padding-top: 13px;
+}
+.actions,
+.tools summary,
+.brief summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.tools button,
+.tools summary,
+.brief summary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 8px 12px;
+  border: 1px solid #aafae02e;
+  border-radius: 8px;
+  color: #c5f8e6;
+  font-size: 13px;
+  min-height: 36px;
+  cursor: pointer;
+}
+.tools button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.tools button:not(:disabled):hover,
+.tools summary:hover,
+.brief summary:hover {
+  border-color: #9df6d4;
+}
+.variants > div,
+.change,
+.brief {
+  background: linear-gradient(130deg, #13332c, #081614);
+  padding: 14px;
+  border: 1px solid #a3f6db33;
+  border-radius: 12px;
+}
+.variants > div,
+.change {
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.variants strong,
+.change strong,
+.brief b {
+  color: #a1f2d5;
+  font-weight: 550;
+}
+.variants p,
+.change p {
+  line-height: 1.55;
+  margin: 9px 0;
+}
+.tools details[open] > * + *,
+.brief[open] > * + * {
+  margin-top: 12px;
+  display: block;
+}
+.tools details[open] > .actions {
+  display: flex;
+}
+.tools details[open] > .fields,
+.brief[open] > .fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(158px, 100%), 1fr));
+  gap: 12px;
+}
+.tools label,
+.brief label {
+  display: grid;
+  font-size: 13px;
+  color: #bedbd1;
+  min-width: 0;
+  gap: 5px;
+}
+.fields input,
+.brief input,
+.brief select {
+  width: 100%;
+  min-width: 0;
+  color: white;
+  background: #051412;
+  padding: 10px;
+  border: 1px solid #b1f8d83d;
+  border-radius: 7px;
+  font-size: 15px;
+}
+.change del {
+  color: #c6aba1;
+}
+.brief small {
+  color: #bdcdc7;
+  line-height: 1.5;
+}

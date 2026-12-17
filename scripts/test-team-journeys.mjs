@@ -284,6 +284,8 @@ try {
   await click(ops, "Run ready steps (2)");
   await ops.getByLabel("Try a headline").fill("Advice you can act on");
   await click(ops, "Modern");
+  await ops.getByLabel("Background colour").fill("#fff8ed");
+  await ops.getByLabel("Accent colour").fill("#bda5ef");
   await click(ops, "Use direction in draft");
   await click(ops, "Save new version");
   await notice(ops, "New version saved");
@@ -352,6 +354,8 @@ try {
   assert.ok(await draft(ops).evaluate((el) => el === document.activeElement));
   await click(ops, "Undo edits");
   await click(ops, "Load approved brand v2");
+  assert.equal(await ops.getByLabel("Background colour").inputValue(), "#fff8ed");
+  assert.equal(await ops.getByLabel("Accent colour").inputValue(), "#bda5ef");
   assert.equal(
     await ops.getByLabel("Try a headline").inputValue(),
     "Advice you can act on",
@@ -438,6 +442,7 @@ try {
   await notice(ops, "Run finished");
   const preview = await download(ops, "preview");
   assert.match(preview, /Find local advice today/);
+  assert.match(preview, /--paper:#FFF8ED;--accent:#BDA5EF/i);
   assert.match(preview, /<h1>Advice you can act on<\/h1>/);
   const proof = ops.frameLocator('iframe[title="Website proof · Home"]');
   await proof.locator("body.Modern").waitFor();

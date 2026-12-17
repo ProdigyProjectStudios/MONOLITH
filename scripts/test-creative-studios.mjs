@@ -1,6 +1,6 @@
 /** Read-only regression against the disposable seeded team demo. */
 import assert from "node:assert/strict";
-import { mkdir } from "node:fs/promises";
+import { mkdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { chromium } from "playwright-core";
 
@@ -74,9 +74,9 @@ try {
         const frame = page.frameLocator("iframe");
         const bounds = await page.locator("iframe").boundingBox();
         await frame.locator("h1").waitFor();
-        const layout = await frame.locator("body").evaluate(() => [
-          innerWidth, document.documentElement.scrollWidth,
-        ]);
+        const layout = await frame
+          .locator("body")
+          .evaluate(() => [innerWidth, document.documentElement.scrollWidth]);
         assert.ok(
           Math.abs(layout[0] - bounds.width) < 2 && layout[1] <= layout[0] + 1,
           label + " frame " + layout,
@@ -104,6 +104,19 @@ try {
   }
   await page.goto(url("brand"));
   await page.getByLabel("Try a headline").fill("Know where you stand.");
+  await page.getByLabel("Background colour").fill("#ffffff");
+  await page.getByLabel("Primary ink").fill("#eeeeee");
+  await page.getByLabel("Accent colour").fill("#d69670");
+  await click("Adjust ink to AA");
+  await page.getByText(/Passes AA for normal text/).waitFor();
+  const exportFile = page.waitForEvent("download");
+  await click("Export concept");
+  const concept = JSON.parse(
+    await readFile(await (await exportFile).path(), "utf8"),
+  );
+  assert.equal(concept.colours.accent, "#D69670");
+  assert.equal(concept.status, "Concept");
+  await click("Reset palette");
   await capture("identity", "Brand studio");
   await click("Stationery");
   await capture("stationery", "Brand studio", [1440, 320]);
@@ -120,6 +133,20 @@ try {
     ),
     "always",
   );
+  await click("Pin variant");
+  const original = await field.inputValue();
+  await field.fill("Speak to an adviser about the choices ahead.");
+  await capture("variants", "Editorial desk", [1440, 390]);
+  await click("Use option 1");
+  assert.equal(await field.inputValue(), original);
+  await page.getByText("Replace across pages", { exact: true }).click();
+  await page.getByLabel("Find wording").fill("always");
+  await page.getByLabel("Replace with").fill("can");
+  await click("Apply to 1 page");
+  assert.doesNotMatch(await field.inputValue(), /always/);
+  await click("Undo replacement");
+  assert.equal(await field.inputValue(), original);
+  await page.getByText("Replace across pages", { exact: true }).click();
   await capture("writing", "Editorial desk");
   await field.fill("Book a call with our team.");
   await click("Phone preview");

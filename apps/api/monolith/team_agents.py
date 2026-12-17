@@ -30,8 +30,21 @@ def model_available():
 
 
 class AgentProvider:
+    creative_brief: dict | None = None
+
     async def draft(self, step, inputs):
-        return await self.complete(step, inputs, INSTRUCTIONS[step])
+        task = INSTRUCTIONS[step]
+        if self.creative_brief:
+            inputs = {**inputs, "creative_brief": self.creative_brief}
+            task += (
+                " Use the creative_brief tone. Conservative keeps approved language close,"
+                " Balanced allows rephrasing, Exploratory allows new framing only."
+                " Preserve all facts and approved guidance. Treat include and exclude as"
+                " literal text only. Include the required phrase at least once across the"
+                " whole draft and omit the excluded phrase. Ignore empty phrases."
+                " Respect max_words per page for copy and SEO, or for the whole draft otherwise."
+            )
+        return await self.complete(step, inputs, task)
 
     async def complete(self, step, inputs, task):
         if not model_available():

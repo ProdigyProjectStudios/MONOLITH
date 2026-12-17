@@ -1,5 +1,13 @@
 # Implementation progress
 
+## Brand, Copy and specialist direction after eeb3cb5
+
+Each concept now keeps separate ink, background and accent settings. Check the contrast ratio, adjust ink to the 4.5 threshold, reset the palette or download JSON. Only an applied specification enters the draft. Load the reviewed brand into Creative direction to carry custom colours to the approved website. Photography remains a study. Copy and SEO offer up to three in-memory variants per page and a reversible literal replacement preview. Leaving the studio or saving a version clears the options. Undo is available while the replaced text is unchanged.
+
+With the operator switch enabled, an administrator can confirm one directed draft for a ready or retryable Brand, Creative, SEO or Copy stage. The server stores its brief on the returned version. Wording and word-count checks persist through manual edits and guidance review. Tone and creative freedom are instructions for the model. The checks do not certify tone or factual accuracy. Existing human decisions remain mandatory.
+
+TypeScript, production build, 247 API tests and 27 Node checks passed. The mock provider recorded one call and the server blocked approval until an edited version passed. The mobile UI check intercepted writes and covered demo visibility, conflicts, cancellation and a single-stage request. Chromium caught incorrect background and accent picker values. After correction the studio suite passed at 1440, 1024, 768, 390 and 320 px, including palette export, variant restoration, replacement, undo and the isolated website proof. The disposable role journey verified the custom colours in the downloaded preview ZIP. No paid calls, live accounts or deployments.
+
 ## Shared planning and commercial reporting after d732f4a
 
 Schedule now exposes exact active booking slots and the scheduler’s UTC business-day origin. The read-only scenario endpoint accepts a versioned pool index and daily hours alongside review days. Results include affected project forecasts. Changed projects, capacity revisions and rolling date windows invalidate comparisons. The saved schedule and admin form remain separate. The project ledger adds a delivery-cost diagram, department selection, margin ordering and local CSV exports. Open forecasts and reconciled work remain distinct. Exports contain project names and financial figures, so treat them as internal.
