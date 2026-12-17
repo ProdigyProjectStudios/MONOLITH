@@ -1,5 +1,19 @@
 # Implementation progress
 
+## Resume here · creative pass 6c48522 after da6b353
+
+Continue from latest feature/executive-agency-v96 tip, verify 6c48522 ancestry. Preserve v9.6, approval gates and existing work. Feature branch only. No main merge, paid calls, live accounts or deployments. Read AGENTS.md, HANDOVER.md, PROGRESS.md, ROADMAP.md and docs/agency-usability/BRIEF.md. Earlier notes below are historical.
+
+Built Brand moodboards, typography through ZIP, HTML guidelines, positioning comparison, shared library (30 active alternatives per stage/page), Copy site review, voice comparison and sentence tools, one-call three-option AI exploration for administrators with saved drafts, Expert review signals and correction proposals, Executive review map. Demo stays deterministic. Willow practice is isolated. Provider output tested with mocks only.
+
+252 API and 29 Node tests passed. Production build and Chromium studio and signed ZIP journeys passed before final VoiceLens and sentence chart tweaks. Final typecheck passed. Browser exit codes before these tweaks (0 means passed):
+- creative-studios 0
+- team-journeys 0
+- executive-decisions 0
+- creative-brief 0
+
+NEXT rebuild with npm ci, uv sync --frozen in apps/api, npm run typecheck and npm run build. Start fresh seeded private preview per instructions below. Test positioning comparison, voice lens and sentence chart. Run scripts/test-{creative-studios,creative-brief,executive-decisions,team-journeys,delivery-review}.mjs sequentially, plus existing guest, batch and Studio regressions. Add mocked browser coverage for three-option generation and selected passage, inspect responsive visuals and refresh owner-tour captures. Keep provider setup and production validation separate. No real savings established.
+
 ## Owner review and integrated verification after 370f9c4
 
 The [90-second owner tour](docs/agency-usability/delivery/README.md#90-second-owner-tour) uses nine real product captures from separate fictional fixtures. It runs independently of the app and makes no service calls. The Chromium harness loads the exact generated HTML in memory because this environment blocks direct file navigation. All nine scenes, keyboard navigation, enlargement and closing passed at 1440, 1024, 768, 390 and 320 px. Timed progression, restart and image decoding passed. A silent 1920 × 1080 H.264 presentation was encoded locally and checked for 90 seconds and 2,160 frames. Rebuild the HTML and the optional video from source. Generated media stays outside the product export.

@@ -1,5 +1,19 @@
 # Executive Intelligence and Agency Operations
 
+## Resume here · creative pass 6c48522 after da6b353
+
+Continue from latest feature/executive-agency-v96 tip, verify 6c48522 ancestry. Preserve v9.6, approval gates and existing work. Feature branch only. No main merge, paid calls, live accounts or deployments. Read AGENTS.md, HANDOVER.md, PROGRESS.md, ROADMAP.md and docs/agency-usability/BRIEF.md. Earlier notes below are historical.
+
+Built Brand moodboards, typography through ZIP, HTML guidelines, positioning comparison, shared library (30 active alternatives per stage/page), Copy site review, voice comparison and sentence tools, one-call three-option AI exploration for administrators with saved drafts, Expert review signals and correction proposals, Executive review map. Demo stays deterministic. Willow practice is isolated. Provider output tested with mocks only.
+
+252 API and 29 Node tests passed. Production build and Chromium studio and signed ZIP journeys passed before final VoiceLens and sentence chart tweaks. Final typecheck passed. Browser exit codes before these tweaks (0 means passed):
+- creative-studios 0
+- team-journeys 0
+- executive-decisions 0
+- creative-brief 0
+
+NEXT rebuild with npm ci, uv sync --frozen in apps/api, npm run typecheck and npm run build. Start fresh seeded private preview per instructions below. Test positioning comparison, voice lens and sentence chart. Run scripts/test-{creative-studios,creative-brief,executive-decisions,team-journeys,delivery-review}.mjs sequentially, plus existing guest, batch and Studio regressions. Add mocked browser coverage for three-option generation and selected passage, inspect responsive visuals and refresh owner-tour captures. Keep provider setup and production validation separate. No real savings established.
+
 ## Start here · owner review after 370f9c4
 
 Continue ProdigyProjectStudios/MONOLITH from the latest feature/executive-agency-v96 tip. Verify 370f9c4 is an ancestor. Preserve v9.6, existing work, role checks and all approval gates. Push only to this feature branch. No merge, force push, deployment, paid AI calls or live accounts. Read AGENTS.md, PROGRESS.md, ROADMAP.md, docs/agency-usability/BRIEF.md and the delivery walkthrough. Use the private preview instructions below with a disposable team database. Restart the API along with the updated production export.
