@@ -214,36 +214,6 @@
   flex: 1 1 auto;
   padding: 9px 5px;
 }
-.hist {
-  min-height: 173px;
-  display: grid;
-  grid-template-columns: repeat(6, 1fr);
-  align-items: end;
-  gap: 6%;
-  margin: auto 0 18px;
-  text-align: center;
-  background: repeating-linear-gradient(
-    0deg,
-    #82d7af12,
-    transparent 1px,
-    transparent 25%
-  );
-}
-.hist i {
-  display: block;
-  border-top: 2px solid #bcffdf;
-  box-shadow: 0 -6px 25px #71ffbd20;
-  background:
-    linear-gradient(#6fd4ad99, #175d4c44),
-    repeating-linear-gradient(0deg, transparent 0 4px, #98ffd24d 5px);
-  margin: 7px 0;
-}
-.hist > div:nth-last-child(-n + 2) i {
-  border-color: #ffcd9e;
-  background:
-    linear-gradient(#f6a05dbe, #68321c2b),
-    repeating-linear-gradient(0deg, transparent 0 4px, #ffdbad66 5px);
-}
 .lookup input {
   width: 180px;
   margin: 0;
@@ -726,6 +696,172 @@
     padding: 5px;
   }
   .visual .switcher svg {
+    display: none;
+  }
+}
+.visual .concentration {
+  font-size: clamp(28px, 2.95vw, 52px);
+  margin: 18px 0;
+}
+.concentration strong {
+  font-weight: 460;
+  color: #ffbf88;
+  text-shadow: 0 0 22px #ef853044;
+}
+.hist {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: clamp(4px, 1vw, 22px);
+  margin: 8px 0 12px;
+}
+.hist button {
+  display: grid;
+  gap: 10px;
+  padding: 10px 8px;
+  --light: #95fce0;
+  color: var(--light);
+  border: 1px solid transparent;
+  border-radius: 12px;
+}
+.hist button:disabled strong {
+  color: #92b7ac;
+}
+.hist [data-highlight="true"] {
+  --light: #ffbd80;
+  background: radial-gradient(ellipse at 50% 70%, #ffc58726, transparent 95%);
+}
+.hist button:hover:not(:disabled),
+.hist [aria-pressed="true"] {
+  background: #86c0aa0d;
+  border-color: var(--light);
+}
+.hist [aria-pressed="true"] small {
+  color: var(--light);
+  font-weight: 700;
+}
+.hist strong {
+  font-weight: 500;
+  letter-spacing: -0.04em;
+  font-size: clamp(15px, 1.5vw, 25px);
+}
+.hist svg {
+  height: clamp(116px, 10.5vw, 195px);
+  width: 100%;
+  filter: drop-shadow(0 1px 5px #82ffde26);
+}
+.hist [data-highlight="true"] svg {
+  filter: drop-shadow(0 1px 8px #ff994053);
+}
+.histKey,
+.histKey button,
+.elapsed {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.histKey button {
+  color: #affbd7;
+  font-size: 13px;
+  font-weight: 600;
+  min-height: 32px;
+}
+.review .support {
+  margin: 24px 0 16px;
+  font-size: clamp(22px, 1.85vw, 33px);
+}
+.review p {
+  font-size: 15px;
+}
+.elapsed {
+  justify-content: flex-start;
+  gap: 14px 36px;
+  background: linear-gradient(90deg, #16413766, #16413705);
+  padding: 12px 16px;
+  margin: 12px 0 16px;
+  border-radius: 10px;
+}
+.elapsed b {
+  font-weight: 500;
+  font-size: 22px;
+  letter-spacing: -0.04em;
+}
+.elapsed span:last-child {
+  color: #ffbc83;
+}
+.caseHead {
+  scroll-margin: 120px;
+}
+@media (max-width: 650px) {
+  .hist {
+    gap: 3px;
+  }
+  .hist button {
+    padding: 8px 4px;
+    gap: 7px;
+  }
+  .hist svg {
+    height: 88px;
+  }
+  .histKey button {
+    font-size: 12px;
+  }
+  .elapsed {
+    gap: 12px;
+    padding: 10px;
+  }
+  .elapsed b {
+    font-size: 17px;
+  }
+  .visual .concentration {
+    font-size: 24px;
+  }
+}
+.peek {
+  width: 100%;
+  text-align: left;
+  background: linear-gradient(115deg, #11302a, #0c201c);
+  border: 1px solid #26483d;
+  padding: 14px 15px;
+  border-radius: 12px;
+}
+.peek:hover {
+  border-color: #a1ffdc;
+}
+.peek small,
+.peek span {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.peek span {
+  font-size: 13px;
+  margin-top: 8px;
+}
+.peek b {
+  color: #ffcb98;
+  white-space: nowrap;
+  font: 14px var(--mono);
+}
+.peek i {
+  height: 1px;
+  flex: 1 0 12px;
+  background: #d59665;
+  box-shadow: 0 0 8px #ffbf78;
+}
+.hist button:disabled {
+  opacity: 1;
+}
+@media (max-width: 650px) {
+  .hist small {
+    white-space: nowrap;
+  }
+  .hist button {
+    padding-inline: 1px;
+  }
+  .visual > div:first-child > svg {
     display: none;
   }
 }

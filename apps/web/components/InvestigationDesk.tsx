@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState, useMemo } from "react";
+import { useEffect, useState, useMemo, useRef } from "react";
 import {
   ArrowRight,
   ArrowDownUp,
@@ -68,11 +68,13 @@ function useCases(
   search = "",
   enabled = true,
 ) {
-  const [state, set] = useState<{ v?: Trace; e?: string }>({});
+  const [state, set] = useState<{ v?: Trace; e?: string; buckets?: number[] }>(
+    {},
+  );
   const id = compare?.id;
   useEffect(() => {
     let live = true;
-    set({});
+    set((old) => ({ buckets: old.v?.buckets ?? old.buckets }));
     if (!enabled) return;
     const query = {
       signal: s.id,
@@ -501,14 +503,140 @@ function Matrix({
 }
 
 const bins = ["<1h", "1–4h", "4–12h", "12–24h", "1–2d", "2d+"];
+const binNames = [
+  "under an hour",
+  "1–4 hours",
+  "4–12 hours",
+  "12–24 hours",
+  "1–2 days",
+  "at least 2 days",
+];
+type Band = { bin: number; start: number; count: number };
+
+function Intervals({
+  buckets,
+  selected,
+  change,
+  inspect,
+}: {
+  buckets: number[];
+  selected?: Band;
+  change: (band?: Band) => void;
+  inspect: () => void;
+}) {
+  const max = Math.max(...buckets);
+  const total = buckets.reduce((a, b) => a + b, 0);
+  const focus = selected?.bin ?? buckets.indexOf(max);
+  const share = (100 * buckets[focus]) / total;
+  const unit = Math.max(1, Math.ceil(max / 112));
+  const rows = Math.max(5, Math.ceil(max / unit / 8));
+  return (
+    <>
+      <h2 className={d.concentration}>
+        <strong>{fmt(share, 1)}%</strong> took {binNames[focus]}
+      </h2>
+      <div
+        className={d.hist}
+        role="group"
+        aria-label="Filter occurrences by elapsed interval"
+      >
+        {buckets.map((n, i) => {
+          // The trace is sorted longest first. Each bin is one contiguous page range.
+          const start = buckets.slice(i + 1).reduce((a, b) => a + b, 0);
+          return (
+            <button
+              key={i}
+              disabled={!n}
+              aria-label={"Filter " + bins[i] + ", " + fmt(n) + " occurrences"}
+              data-highlight={focus === i}
+              aria-pressed={selected?.bin === i}
+              onClick={() =>
+                change(
+                  i === selected?.bin ? undefined : { start, count: n, bin: i },
+                )
+              }
+            >
+              <strong>{fmt(n)}</strong>
+              <svg
+                viewBox={"0 0 80 " + rows * 10}
+                aria-hidden="true"
+                preserveAspectRatio="none"
+              >
+                {Array.from({ length: rows * 8 }, (_, j) => {
+                  const fraction = Math.min(1, Math.max(0, n / unit - j));
+                  return (
+                    <g
+                      key={j}
+                      transform={
+                        "translate(" +
+                        (10 * (j % 8) + 1) +
+                        " " +
+                        (10 * (rows - 1 - Math.floor(j / 8)) + 1) +
+                        ")"
+                      }
+                    >
+                      <rect width="8" height="8" rx="1.5" fill="#709e9121" />
+                      {fraction > 0 && (
+                        <rect
+                          width={8 * fraction}
+                          height="8"
+                          rx="1.5"
+                          fill="currentColor"
+                          opacity={0.55 + (0.45 * j) / Math.max(1, n / unit)}
+                        />
+                      )}
+                    </g>
+                  );
+                })}
+              </svg>
+              <small>{bins[i]}</small>
+            </button>
+          );
+        })}
+      </div>
+      <div className={d.histKey}>
+        <small>
+          1 cell = {fmt(unit)} {unit === 1 ? "occurrence" : "occurrences"}
+        </small>
+        <button onClick={inspect}>
+          Inspect {fmt(selected?.count ?? total)} intervals{" "}
+          <ArrowRight size={14} />
+        </button>
+      </div>
+    </>
+  );
+}
+
 export function Evidence(props: Props) {
   const { s, r, go, compare, workspace } = props;
   const [offset, page] = useState(0),
     [filter, setFilter] = useState(""),
     [query, search] = useState(""),
     [index, select] = useState(0);
-  const { v, e } = useCases(props, offset, filter);
-  const row = v?.rows[index];
+  const [band, setBand] = useState<Band>();
+  const [pin, keep] = useState<RecordRow>();
+  const explorer = useRef<HTMLHeadingElement>(null);
+  const { v, e, buckets } = useCases(
+    props,
+    (band?.start ?? 0) + offset,
+    filter,
+  );
+  const counts = v?.buckets ?? buckets;
+  const matches = band?.count ?? v?.matches ?? 0;
+  const records = v?.rows.slice(0, Math.max(0, matches - offset));
+  const row = records?.[index];
+  function slice(next?: Band) {
+    setBand(next);
+    search("");
+    setFilter("");
+    page(0);
+    select(0);
+  }
+  function inspect() {
+    if (filter) slice();
+    explorer.current?.focus({ preventScroll: true });
+    explorer.current?.scrollIntoView({ block: "start" });
+  }
   const [lens, choose] = useState("Process");
   const advice = recommendation(s);
   const prompts: Record<string, string[]> = {
@@ -547,9 +675,16 @@ export function Evidence(props: Props) {
             <Network size={15} /> Interval distribution · {fmt(s.count)}{" "}
             occurrences
           </div>
-          <h2>
-            {s.start} → {s.end}
-          </h2>
+          {counts ? (
+            <Intervals
+              buckets={counts}
+              selected={band}
+              change={slice}
+              inspect={inspect}
+            />
+          ) : (
+            <p role="status">{e || "Reconstructing cases…"}</p>
+          )}
           <div className={c.facts}>
             <span>
               Median interval<b>{duration(s.median)}</b>
@@ -562,26 +697,6 @@ export function Evidence(props: Props) {
               Revisits<b>{fmt(s.repeats)}</b>
             </span>
           </div>
-          {v ? (
-            <div
-              className={d.hist}
-              aria-label="Occurrences by elapsed interval"
-            >
-              {v.buckets.map((n, i) => (
-                <div key={i}>
-                  <strong>{fmt(n)}</strong>
-                  <i
-                    style={{
-                      height: 3 + (n / Math.max(...v.buckets, 1)) * 112 + "px",
-                    }}
-                  />
-                  <small>{bins[i]}</small>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <p role="status">{e || "Reconstructing cases…"}</p>
-          )}
           <small>
             Prior {r.days} days ·{" "}
             {s.priorCount
@@ -609,7 +724,25 @@ export function Evidence(props: Props) {
               </button>
             ))}
           </div>
-          <h3>
+          {row && (
+            <button
+              className={d.peek}
+              onClick={() => explorer.current?.focus()}
+              aria-label={"Inspect case " + row.case}
+            >
+              <small>
+                Case {row.case} <ArrowRight size={13} />
+              </small>
+              <span>
+                {row.events[row.index - 1]?.activity}
+                <i />
+                <b>{duration(row.hours)}</b>
+                <i />
+                {row.events[row.index]?.activity}
+              </span>
+            </button>
+          )}
+          <h3 className={d.support}>
             {s.support} support · {s.cases} cases
           </h3>
           <p>{prompts[lens][0]}</p>
@@ -634,7 +767,14 @@ export function Evidence(props: Props) {
         <div className={c.row}>
           <div>
             <div className={c.kicker}>Source records · longest first</div>
-            <h2>Case explorer</h2>
+            <h2 className={d.caseHead} tabIndex={-1} ref={explorer}>
+              Case explorer
+            </h2>
+            {band && (
+              <button className={c.chip} onClick={() => slice()}>
+                Clear interval · {bins[band.bin]} <X size={12} />
+              </button>
+            )}
           </div>
           <form
             className={d.lookup}
@@ -642,12 +782,13 @@ export function Evidence(props: Props) {
               ev.preventDefault();
               select(0);
               page(0);
+              setBand(undefined);
               setFilter(query.trim());
             }}
           >
             <input
               aria-label="Case ID"
-              placeholder="Find case ID"
+              placeholder="Search all case IDs"
               maxLength={160}
               value={query}
               onChange={(ev) => search(ev.target.value)}
@@ -677,8 +818,8 @@ export function Evidence(props: Props) {
             <div>
               <div className={d.caption}>
                 <span>
-                  {v.matches ? offset + 1 : 0}–
-                  {Math.min(offset + 12, v.matches)} of {fmt(v.matches)}
+                  {matches ? offset + 1 : 0}–{Math.min(offset + 12, matches)} of{" "}
+                  {fmt(matches)}
                 </span>
                 <div>
                   <button
@@ -693,7 +834,7 @@ export function Evidence(props: Props) {
                   </button>
                   <button
                     aria-label="Next cases"
-                    disabled={offset + 12 >= v.matches}
+                    disabled={offset + 12 >= matches}
                     onClick={() => {
                       select(0);
                       page(offset + 12);
@@ -704,7 +845,7 @@ export function Evidence(props: Props) {
                 </div>
               </div>
               <div className={d.cases}>
-                {v.rows.map((x, i) => (
+                {records?.map((x, i) => (
                   <button
                     key={i}
                     aria-pressed={i === index}
@@ -724,7 +865,35 @@ export function Evidence(props: Props) {
               <div>
                 <div className={c.row}>
                   <h3>Case {row.case}</h3>
-                  <span className={c.kicker}>{row.total} events</span>
+                  <button
+                    className={c.chip}
+                    onClick={() => keep(pin ? undefined : row)}
+                  >
+                    {pin ? "Unpin interval" : "Pin interval"}
+                  </button>
+                </div>
+                <div className={d.elapsed} aria-live="polite">
+                  <span>
+                    <small>{row.total} events</small>
+                    <b>{duration(row.hours)}</b>
+                  </span>
+                  <span>
+                    <small>
+                      {pin ? "Pinned · " + pin.case : "Median interval"}
+                    </small>
+                    <b>{duration(pin?.hours ?? s.median)}</b>
+                  </span>
+                  <span>
+                    <small>Difference</small>
+                    <b>
+                      {row.hours === (pin?.hours ?? s.median)
+                        ? "Equal"
+                        : (row.hours > (pin?.hours ?? s.median) ? "+" : "−") +
+                          duration(
+                            Math.abs(row.hours - (pin?.hours ?? s.median)),
+                          )}
+                    </b>
+                  </span>
                 </div>
                 {row.skipped > 0 && <small>{row.skipped} earlier events</small>}
                 {row.events.map((event, i) => (
