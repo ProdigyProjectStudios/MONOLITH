@@ -23,233 +23,210 @@ import {
   fields,
   keys,
   forecast,
-  sensitivity,
+  breakEvenAdoption,
   scenario,
   recommendation,
   fmt,
   money,
 } from "../lib/solutions";
+import { CashProjection } from "./CashProjection";
+import styles from "./Investment.module.css";
 import c from "./Discovery.module.css";
 
 type Case = { r: Discovery; s: Signal; a: Inputs };
 export function Economics({
+  option,
+  choose,
+  children,
   r,
   s,
   a,
   edit,
   next,
-}: Case & { edit: (a: Inputs) => void; next: () => void }) {
+}: Case & {
+  option: number;
+  choose: (i: number) => void;
+  children: React.ReactNode;
+  edit: (a: Inputs) => void;
+  next: () => void;
+}) {
   const f = forecast(a);
-  const spend = a.build + 5 * f.annual;
+  const floor = breakEvenAdoption(a);
   const base = scenario(s.count, r.days, r.synthetic && !r.mixed);
   const presets = [
     ["Conservative", 50],
     ["Expected", 80],
     ["Optimistic", 95],
   ] as const;
-  const cases = [-20, 0, 20].map((d) => sensitivity(a, d));
-  const values = cases.flatMap((x) => x.years);
-  const min = Math.min(...values, 0),
-    max = Math.max(...values, 1);
-  const y = (n: number) => 200 - (174 * (n - min)) / (max - min);
-  const path = (values: number[]) =>
-    values
-      .map((n, i) => (i ? "L" : "M") + (i * 100 + 10) + " " + y(n))
-      .join(" ");
-  return (
-    <div className={c.grid}>
-      <section className={c.panel}>
-        <div className={c.kicker}>Five-year outlook · simulation</div>
-        <h2>Net cash after implementation</h2>
-        <strong className={c.big} data-loss={f.years[5] < 0}>
-          {money(f.years[5])}
-        </strong>
-        <div className={c.facts}>
-          <span>
-            Three-year net<b>{money(f.years[3])}</b>
-          </span>
-          <span>
-            Five-year ROI
-            <b>
-              {spend ? fmt((100 * f.years[5]) / spend, 1) + "%" : "No costs"}
-            </b>
-          </span>
-          <span>
-            Payback
-            <b>{f.payback === null ? "None" : fmt(f.payback, 1) + " mo"}</b>
-          </span>
-        </div>
-        <svg
-          viewBox="0 0 520 230"
-          role="img"
-          aria-label="Cumulative net cash by year at selected adoption and twenty percentage points either side"
-        >
-          <defs>
-            <linearGradient id="capacityFill" x1="0" x2="0" y1="0" y2="1">
-              <stop stopColor="#73f5c2" stopOpacity=".34" />
-              <stop offset="1" stopColor="#75efcd" stopOpacity="0" />
-            </linearGradient>
-          </defs>
-          {f.years.map((n, i) => (
-            <g key={i}>
-              <path
-                d={"M" + (10 + i * 100) + " 12v190"}
-                stroke="#32564c"
-                strokeDasharray="2 5"
-              />
-              <text
-                x={10 + i * 100}
-                y="222"
-                fill="#adcfc4"
-                fontSize="12"
-                textAnchor="middle"
-              >
-                Y{i}
-              </text>
-            </g>
-          ))}
-          <path
-            d={"M10 " + y(0) + "H510"}
-            stroke="#82a79d"
-            strokeDasharray="5 6"
-          />
-          <path
-            d={path(f.years) + " L510 204 H10Z"}
-            fill="url(#capacityFill)"
-          />
-          {cases.map(({ years }, i) => (
-            <path
-              key={i}
-              d={path(years)}
-              fill="none"
-              stroke={["#ffbd8b", "#9effdd", "#8aceff"][i]}
-              strokeWidth={i === 1 ? 3 : 1.5}
-              strokeDasharray={i !== 1 ? "4 5" : undefined}
+  const primary = ["volume", "minutes", "coverage", "build"];
+  const controls = (main: boolean) => (
+    <div className={c.inputs}>
+      {keys
+        .filter((k) => k !== "adoption" && primary.includes(k) === main)
+        .map((k) => (
+          <label key={k}>
+            {fields[k][0]}
+            <input
+              type="number"
+              min={k === "volume" ? 1 : 0}
+              max={fields[k][1]}
+              step={k === "volume" ? 1 : "any"}
+              value={a[k]}
+              onFocus={(e) => e.target.select()}
+              onChange={(e) => {
+                const n = Math.min(
+                  fields[k][1],
+                  Math.max(0, Number(e.target.value)),
+                );
+                edit({
+                  ...a,
+                  [k]: k === "volume" ? Math.max(1, Math.round(n)) : n,
+                });
+              }}
             />
-          ))}
-          {f.years.map((n, i) => (
-            <circle key={i} cx={10 + i * 100} cy={y(n)} r="4" fill="#bdffe5">
-              <title>
-                Year {i} · {money(n)}
-              </title>
-            </circle>
-          ))}
-        </svg>
-        <div className={c.context}>
-          {cases.map((x, i) => (
-            <span
-              key={i}
-              style={{ color: ["#ffbd8b", "#9effdd", "#8aceff"][i] }}
-            >
-              {fmt(Math.max(0, Math.min(100, a.adoption + (i - 1) * 20)), 1)}% ·{" "}
-              {money(x.years[5])}
-            </span>
-          ))}
-        </div>
-        <h3>Annual impact</h3>
-        {[
-          ["Capacity released", fmt(f.hours, 1) + "h · " + money(f.capacity)],
-          ["Cashable labour", money((f.capacity * a.cash) / 100)],
-          ["Avoided non-labour losses", money(f.avoided)],
-          ["Operating costs", money(-f.annual)],
-          ["Net cash", money(f.net)],
-        ].map(([label, v]) => (
-          <div key={label} className={c.line}>
-            <span>{label}</span>
-            <b>{v}</b>
-          </div>
+          </label>
         ))}
-        <details>
-          <summary>Calculation & limits</summary>
-          <p>
-            Five-year ROI divides five-year net cash by total build and
-            five-year running costs. Annual volume × eligibility × adoption
-            gives affected occurrences. Multiply by active minutes removed and
-            divide by 60 for hours. Apply loaded cost and the cashable share,
-            add prevented errors × non-labour loss, then subtract recurring
-            costs. Build cost is charged once. Flat annual cash flows exclude
-            discounting, tax and ramp-up. Never sum overlapping handoffs.
-          </p>
-        </details>
-      </section>
-      <section className={c.panel}>
-        <div className={c.row}>
-          <span className={c.kicker}>
-            <SlidersHorizontal size={15} /> Assumptions · GBP
-          </span>
-          <button className={c.link} onClick={() => edit(base)}>
-            Reset
-          </button>
-        </div>
-        <h2>What could change?</h2>
-        <p>
-          {s.count} occurrences over a {r.days}-day window give a starting run
-          rate of {fmt(base.volume)} per year. Check seasonality.{" "}
-          {r.synthetic && !r.mixed
-            ? "Other starting values are fictional."
-            : "Other inputs start at zero. Supply estimates before relying on the result."}
-        </p>
-        <div className={c.row}>
-          {presets.map(([label, adoption]) => (
-            <button
-              key={label}
-              className={c.chip}
-              aria-pressed={a.adoption === adoption}
-              onClick={() => edit({ ...a, adoption })}
-            >
-              {label} · {adoption}%
-            </button>
-          ))}
-        </div>
-        <label className={c.slider}>
-          Adoption <strong>{a.adoption}%</strong>
-          <input
-            type="range"
-            min="0"
-            max="100"
-            value={a.adoption}
-            onChange={(e) => edit({ ...a, adoption: +e.target.value })}
-          />
-        </label>
-        <div className={c.inputs}>
-          {keys
-            .filter((k) => k !== "adoption")
-            .map((k) => (
-              <label key={k}>
-                {fields[k][0]}
-                <input
-                  type="number"
-                  min={k === "volume" ? 1 : 0}
-                  max={fields[k][1]}
-                  step={k === "volume" ? 1 : "any"}
-                  value={a[k]}
-                  onFocus={(e) => e.target.select()}
-                  onChange={(e) => {
-                    const n = Math.min(
-                      fields[k][1],
-                      Math.max(0, Number(e.target.value)),
-                    );
-                    edit({
-                      ...a,
-                      [k]: k === "volume" ? Math.max(1, Math.round(n)) : n,
-                    });
-                  }}
-                />
-              </label>
-            ))}
-        </div>
-        <small>
-          Edits stay in this session until proposed for review. Waiting time is
-          excluded.
-        </small>
-        <button className={c.cta} onClick={next}>
-          Compare solutions <ArrowRight size={16} />
-        </button>
-      </section>
     </div>
   );
-}
+  return (
+    <>
+      <div className={styles.investment}>
+        <CashProjection
+          title={
+            <select
+              aria-label="Intervention to model"
+              value={option}
+              onChange={(e) => choose(+e.target.value)}
+            >
+              {s.options.map((x, i) => (
+                <option key={i} value={i}>
+                  {x.title}
+                </option>
+              ))}
+            </select>
+          }
+          a={a}
+        />
+        <section className={styles.model}>
+          <div className={c.row}>
+            <span className={c.kicker}>
+              <SlidersHorizontal size={15} /> Assumptions · GBP
+            </span>
+            <button className={c.link} onClick={() => edit(base)}>
+              Reset
+            </button>
+          </div>
+          <h2>Test adoption</h2>
+          <p>
+            {s.count} occurrences over a {r.days}-day window give a starting run
+            rate of {fmt(base.volume)} per year. Check seasonality.{" "}
+            {r.synthetic && !r.mixed
+              ? "Other starting values are fictional."
+              : "Other inputs start at zero. Supply estimates before relying on the result."}
+          </p>
+          <div className={c.row}>
+            {presets.map(([label, adoption]) => (
+              <button
+                key={label}
+                className={c.chip}
+                aria-pressed={a.adoption === adoption}
+                onClick={() => edit({ ...a, adoption })}
+              >
+                {label} · {adoption}%
+              </button>
+            ))}
+          </div>
+          <label className={c.slider}>
+            Adoption <strong>{a.adoption}%</strong>
+            <input
+              type="range"
+              min="0"
+              max="100"
+              value={a.adoption}
+              onChange={(e) => edit({ ...a, adoption: +e.target.value })}
+            />
+          </label>
 
+          <div className={styles.floor}>
+            <div>
+              <small>Five-year break-even</small>
+              <strong>
+                {floor === null
+                  ? "Out of reach"
+                  : floor === 0
+                    ? "Costs covered at 0%"
+                    : floor + "% adoption"}
+              </strong>
+            </div>
+            {floor !== null && floor > 0 && (
+              <button
+                className={c.chip}
+                onClick={() => edit({ ...a, adoption: floor })}
+              >
+                Test threshold
+              </button>
+            )}
+          </div>
+          {controls(true)}
+          <div className={c.row}>
+            <button className={c.cta} onClick={next}>
+              Compare solutions <ArrowRight size={16} />
+            </button>
+            <button
+              className={c.link}
+              onClick={() => document.getElementById("cost-inputs")?.focus()}
+            >
+              All costs ↓
+            </button>
+          </div>
+        </section>
+      </div>
+      {children}
+      <div className={c.grid}>
+        <section className={c.panel}>
+          <h2 id="cost-inputs" className={styles.cost} tabIndex={-1}>
+            Costs &amp; cash conversion
+          </h2>
+          {controls(false)}
+          <small>
+            Edits stay in this session until proposed for review. Waiting time
+            is excluded.
+          </small>
+        </section>
+        <section className={c.panel}>
+          <h2>Annual impact</h2>
+          {[
+            ["Capacity released", fmt(f.hours, 1) + "h · " + money(f.capacity)],
+            ["Cashable labour", money((f.capacity * a.cash) / 100)],
+            ["Avoided non-labour losses", money(f.avoided)],
+            ["Operating costs", money(-f.annual)],
+            ["Net cash", money(f.net)],
+          ].map(([label, v]) => (
+            <div key={label} className={c.line}>
+              <span>{label}</span>
+              <b>{v}</b>
+            </div>
+          ))}
+          <details>
+            <summary>Calculation & limits</summary>
+            <p>
+              Five-year ROI divides five-year net cash by total build and
+              five-year running costs. Annual volume × eligibility × adoption
+              gives affected occurrences. Multiply by active minutes removed and
+              divide by 60 for hours. Apply loaded cost and the cashable share,
+              add prevented errors × non-labour loss, then subtract recurring
+              costs. Build cost is charged once. Break-even uses the first whole
+              adoption percentage that covers all five years of costs. The cash
+              chart spreads each annual flow evenly across twelve months. Flat
+              annual cash flows exclude discounting, tax and ramp-up. Never sum
+              overlapping handoffs.
+            </p>
+          </details>
+        </section>
+      </div>
+    </>
+  );
+}
 export function Design({
   s,
   option,

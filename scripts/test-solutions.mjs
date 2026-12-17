@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   forecast,
+  breakEvenAdoption,
   scenario,
   sensitivity,
   recommendation,
@@ -39,4 +40,13 @@ test("Imported records have no assumed savings", () => {
   assert.equal(forecast(scenario(234, 7, false)).cash, 0);
   assert.equal(recommendation({ cases: 2, tags: ["Review"] }).index, 0);
   assert.equal(recommendation({ cases: 50, tags: ["Review"] }).index, 1);
+});
+test("Break-even is the first whole adoption rate covering five years of costs", () => {
+  const floor = breakEvenAdoption(a);
+  assert.ok(floor > 0 && floor < 100);
+  assert.ok(forecast({ ...a, adoption: floor }).years[5] >= 0);
+  assert.ok(forecast({ ...a, adoption: floor - 1 }).years[5] < 0);
+  assert.equal(breakEvenAdoption({ ...a, build: 1000000 }), null);
+  assert.equal(breakEvenAdoption({ ...a, cash: 0, loss: 0 }), null);
+  assert.equal(breakEvenAdoption(scenario(234, 7, false)), 0);
 });

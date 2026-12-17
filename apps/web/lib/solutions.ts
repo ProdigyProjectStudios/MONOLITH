@@ -230,3 +230,19 @@ export function changeLabel(s: Summary) {
   const change = (s.median / s.priorMedian - 1) * 100;
   return (change > 0 ? "+" : "") + fmt(change, 1) + "% vs prior";
 }
+
+// Adoption is controlled in whole percentage points. Check the same cash
+// function the proposal uses, including build, recurring and non-labour costs.
+export function breakEvenAdoption(inputs: Inputs) {
+  const covers = (adoption: number) =>
+    forecast({ ...inputs, adoption }).years[5] >= 0;
+  if (!covers(100)) return null;
+  let lo = 0,
+    hi = 100;
+  while (lo < hi) {
+    const mid = Math.floor((lo + hi) / 2);
+    if (covers(mid)) hi = mid;
+    else lo = mid + 1;
+  }
+  return lo;
+}

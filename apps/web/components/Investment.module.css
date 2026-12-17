@@ -1,0 +1,294 @@
+.investment {
+  display: grid;
+  grid-template-columns: minmax(0, 1.64fr) minmax(405px, 1fr);
+  background: #071816;
+  border-radius: 20px;
+  overflow: hidden;
+  border: 1px solid #335c4e;
+}
+.chart,
+.model {
+  padding: clamp(20px, 2vw, 34px);
+}
+.chart {
+  display: flex;
+  flex-direction: column;
+  background:
+    radial-gradient(ellipse at 86% 45%, #197f6266, transparent 58%),
+    radial-gradient(ellipse at 0% 64%, #8d4a2d36, transparent 37%),
+    linear-gradient(125deg, #102821, #051616 67%);
+}
+.amount,
+.floor,
+.axis,
+.key,
+.outlook {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+}
+.amount {
+  margin: 24px 0 17px;
+}
+.amount div:last-child {
+  text-align: right;
+  font-size: 14px;
+  color: #c5e1d7;
+}
+.amount h2 {
+  color: #d9ebe4;
+  font-size: 16px;
+  letter-spacing: -0.02em;
+  margin: 0 0 3px;
+}
+.amount strong {
+  display: block;
+  color: #a6ffda;
+  letter-spacing: -0.066em;
+  font-weight: 450;
+  font-size: clamp(42px, 4.7vw, 85px);
+  line-height: 1.04;
+  text-shadow: 0 0 40px #6cf8c436;
+}
+.amount [data-loss="true"] {
+  color: #ffbf88;
+}
+.plot {
+  flex: 1;
+  min-height: clamp(205px, 17vw, 310px);
+  position: relative;
+  isolation: isolate;
+  margin: 0 18px;
+}
+.plot svg {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.plot .beam {
+  filter: drop-shadow(0 1px 5px #71ffbfaa);
+}
+.plot input[type="range"] {
+  margin: 0;
+  position: absolute;
+  inset: 0 -8px;
+  width: calc(100% + 16px);
+  max-width: none;
+  height: 100%;
+  padding: 0;
+  opacity: 0;
+  cursor: ew-resize;
+}
+.plot:focus-within {
+  outline: 2px solid #bbfbe4;
+  outline-offset: 6px;
+  border-radius: 6px;
+}
+.plot i {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 15px;
+  height: 15px;
+  background: #fcfff0;
+  border-radius: 50%;
+  border: 3px solid currentColor;
+  box-shadow:
+    0 0 0 8px #aff6c927,
+    0 0 28px 4px currentColor;
+}
+.zero,
+.cross {
+  position: absolute;
+  color: #bad7ce;
+  font: 12px var(--mono);
+  transform: translateY(-125%);
+}
+.zero {
+  left: -15px;
+}
+.cross {
+  color: #ffd7a9;
+  transform: translate(-3px, 10px);
+}
+.cross:before {
+  content: "";
+  position: absolute;
+  top: -13px;
+  left: 0;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #ffe5ac;
+  box-shadow: 0 0 14px #ffa34c;
+}
+.cross[data-end="true"] {
+  transform: translate(calc(-100% + 3px), 10px);
+}
+.cross[data-end="true"]:before {
+  left: auto;
+  right: 0;
+}
+.axis {
+  gap: 0;
+  margin: 6px 0 14px;
+}
+.axis button {
+  font: 12px var(--mono);
+  color: #abcbc2;
+  padding: 8px 0;
+  width: 36px;
+  border-radius: 6px;
+}
+.axis button:is([aria-pressed="true"], :hover) {
+  background: #aeffdc18;
+  color: #b1ffe7;
+}
+.key,
+.outlook {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.key {
+  padding: 12px 14px;
+  border: 1px solid #31554a;
+  border-radius: 12px;
+  background: #071e19a8;
+}
+.key small {
+  color: inherit;
+}
+.key b,
+.outlook b {
+  display: block;
+  font-weight: 500;
+  letter-spacing: -0.04em;
+  font-size: clamp(17px, 1.6vw, 27px);
+  margin-top: 4px;
+}
+.outlook {
+  font-size: 13px;
+  color: #accac0;
+  padding: 16px 14px 0;
+}
+.outlook b {
+  color: #eaf9f4;
+}
+.model {
+  background: linear-gradient(140deg, #102620, #071711);
+  border-left: 1px solid #2e5144;
+}
+.model > div:first-child button,
+.model > div:last-child button {
+  margin: 0;
+}
+.model > div:last-child {
+  margin-top: 16px;
+}
+.model p {
+  font-size: 13px;
+}
+.model input[type="range"] {
+  padding: 0;
+}
+.floor {
+  padding: 12px 14px;
+  background: linear-gradient(110deg, #1c3c34, #12302855);
+  border-radius: 11px;
+  margin: 12px 0;
+}
+.floor strong {
+  font-size: 19px;
+  color: #b7f5de;
+  letter-spacing: -0.04em;
+  font-weight: 530;
+}
+.floor button {
+  flex: 0 0 auto;
+}
+.cost {
+  scroll-margin: 120px;
+}
+@media (max-width: 940px) {
+  .investment {
+    grid-template-columns: 1fr;
+  }
+  .model {
+    border-left: none;
+    border-top: 1px solid #335c4e;
+  }
+}
+@media (max-width: 620px) {
+  .chart,
+  .model {
+    padding: 16px;
+  }
+  .amount {
+    margin: 16px 0 10px;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .amount h2,
+  .amount div:last-child {
+    font-size: 12px;
+  }
+  .amount strong {
+    font-size: 36px;
+  }
+  .plot {
+    min-height: 158px;
+    margin-inline: 14px;
+  }
+  .axis button {
+    font-size: 11px;
+    width: 28px;
+  }
+  .key,
+  .outlook {
+    font-size: 11px;
+    gap: 4px;
+    padding: 10px 7px;
+  }
+  .outlook {
+    padding-bottom: 0;
+  }
+  .key small {
+    font-size: 10px;
+  }
+  .key b,
+  .outlook b {
+    font-size: 16px;
+  }
+  .floor strong {
+    font-size: 16px;
+  }
+  .floor {
+    padding: 10px;
+  }
+}
+.cross {
+  white-space: nowrap;
+}
+.chart select {
+  letter-spacing: normal;
+  font-family: "DM Sans Variable", sans-serif;
+  text-transform: none;
+  padding-block: 6px;
+}
+@media (max-width: 620px) {
+  .chart > div:first-child > div {
+    flex: 1;
+  }
+  .chart > div:first-child > div button {
+    flex: 1;
+  }
+  .chart > div:first-child > span {
+    display: flex;
+    width: 100%;
+    justify-content: space-between;
+  }
+  .chart select {
+    max-width: 60%;
+  }
+}

@@ -330,15 +330,6 @@ export function Operations({
               </span>
             )}
           </div>
-          {stage === "Economics" && (
-            <Alternatives
-              s={item}
-              option={draft.option}
-              choose={choose}
-              inputs={draft.a}
-              alternatives={alternatives}
-            />
-          )}
           {stage === "Pulse" ? (
             <Pulse r={r} s={item} go={go} a={draft.a} navigate={navigate} />
           ) : stage === "Opportunities" ? (
@@ -364,6 +355,8 @@ export function Operations({
             />
           ) : stage === "Economics" ? (
             <Economics
+              option={draft.option}
+              choose={choose}
               s={item}
               r={r}
               a={draft.a}
@@ -371,7 +364,15 @@ export function Operations({
                 save({ ...drafts, [key]: { ...draft, a, edited: true } })
               }
               next={() => go("Solution")}
-            />
+            >
+              <Alternatives
+                s={item}
+                option={draft.option}
+                choose={choose}
+                inputs={draft.a}
+                alternatives={alternatives}
+              />
+            </Economics>
           ) : stage === "Solution" ? (
             <Design
               key={key}
