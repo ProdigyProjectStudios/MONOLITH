@@ -669,3 +669,30 @@ html { scrollbar-gutter: stable; }
   overflow: hidden;
   clip-path: inset(50%);
 }
+
+/* Investigation header. The active transition owns the main headline. */
+.shell[data-workspace="Operations intelligence"] .content {padding-top:18px}
+.shell[data-workspace="Operations intelligence"] .screenhead {margin-bottom:14px}
+.shell[data-workspace="Operations intelligence"] .screenhead > div:first-child {
+  display:flex;
+  align-items:center;
+  flex-direction:row-reverse;
+  justify-content:flex-end;
+  gap:20px;
+}
+.shell[data-workspace="Operations intelligence"] .screenhead h1 {font-size:clamp(23px,2.1vw,32px);line-height:1.15;letter-spacing:-.05em;margin:0}
+.shell[data-workspace="Operations intelligence"] .crumb-row {margin:0;padding-left:18px;border-left:1px solid #ffffff30}
+.shell[data-workspace="Operations intelligence"] .crumb :is(i,b),
+.shell[data-workspace="Operations intelligence"] .screenhead p {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+@media(max-width:620px){
+  .shell[data-workspace="Operations intelligence"] .content {padding-top:12px}
+  .shell[data-workspace="Operations intelligence"] .screenhead {margin-bottom:10px}
+  .shell[data-workspace="Operations intelligence"] .screenhead > div:first-child {gap:10px;justify-content:space-between}
+  .shell[data-workspace="Operations intelligence"] .crumb-row {max-width:28%;border:0;padding:0}
+  .shell[data-workspace="Operations intelligence"] .crumb {white-space:nowrap;overflow:hidden}
+  .shell[data-workspace="Operations intelligence"] .crumb span {overflow:hidden;text-overflow:ellipsis}
+}
+@media(max-width:440px){
+  .shell[data-workspace="Operations intelligence"] .crumb-row {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  .shell[data-workspace="Operations intelligence"] .screenhead > div:first-child {justify-content:flex-end}
+}

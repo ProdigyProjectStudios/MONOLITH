@@ -3,6 +3,12 @@ import { useEffect, useState } from "react";
 import {
   ArrowRight,
   ChevronRight,
+  Activity,
+  Radar,
+  Fingerprint,
+  ChartSpline,
+  Blocks,
+  BookOpenCheck,
   Database,
   Network,
   ScanLine,
@@ -35,6 +41,15 @@ import {
 import c from "./Discovery.module.css";
 import { Landscape, Evidence } from "./InvestigationDesk";
 import { links } from "../lib/solutions";
+
+const stageIcons = {
+  Pulse: Activity,
+  Opportunities: Radar,
+  Evidence: Fingerprint,
+  Economics: ChartSpline,
+  Solution: Blocks,
+  Decisions: BookOpenCheck,
+};
 
 function route(fallback: number) {
   const q = new URLSearchParams(location.search);
@@ -193,16 +208,20 @@ export function Operations({
     <div className={c.root} data-stage={stage}>
       <div className={c.bar}>
         <nav aria-label="Process investigation">
-          {stages.map((x) => (
-            <button
-              key={x}
-              aria-current={x === stage ? "step" : undefined}
-              disabled={!item || invalid}
-              onClick={() => go(x)}
-            >
-              {x}
-            </button>
-          ))}
+          {stages.map((x) => {
+            const Icon = stageIcons[x];
+            return (
+              <button
+                key={x}
+                aria-current={x === stage ? "step" : undefined}
+                disabled={!item || invalid}
+                onClick={() => go(x)}
+              >
+                <Icon size={16} aria-hidden="true" />
+                {x}
+              </button>
+            );
+          })}
         </nav>
         <div className={c.row}>
           <select

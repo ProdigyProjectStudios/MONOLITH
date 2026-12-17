@@ -5,8 +5,7 @@
 .lenses,
 .actions,
 .switcher,
-.tools label,
-.detail {
+.tools label {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -38,7 +37,6 @@
   color: #94b1a6;
 }
 .stage,
-.detail,
 .compare {
   border-radius: 18px;
   border: 1px solid transparent;
@@ -54,7 +52,6 @@
 .visual,
 .review,
 .ranks,
-.detail,
 .compare {
   padding: clamp(16px, 1.8vw, 30px);
 }
@@ -96,7 +93,7 @@
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 4px;
-  margin: 17px 0;
+  margin: 4px 0 0;
 }
 .metrics button {
   display: grid;
@@ -104,7 +101,7 @@
   text-align: left;
   border: 1px solid transparent;
   border-radius: 10px;
-  padding: 12px;
+  padding: 8px 11px;
   transition: 0.24s;
 }
 .metrics button[aria-pressed="true"],
@@ -138,35 +135,6 @@
   background: #13332b;
   border-color: #477661;
 }
-.relief {
-  position: relative;
-  margin: auto -1%;
-  isolation: isolate;
-}
-.relief svg {
-  display: block;
-  width: 100%;
-  overflow: visible;
-}
-.relief button {
-  position: absolute;
-  top: 2%;
-  bottom: 0;
-  width: 10.73%;
-  border-radius: 14px;
-}
-.relief button:hover {
-  box-shadow: inset 0 0 30px #a0ffeb13;
-  background: #a0ffeb06;
-}
-.halo {
-  animation: drift 9s linear infinite;
-}
-@keyframes drift {
-  to {
-    stroke-dashoffset: -96;
-  }
-}
 .caption {
   justify-content: space-between;
   font-size: 12px;
@@ -193,7 +161,7 @@
 .ranks > div {
   padding-bottom: 14px;
 }
-.ranks button,
+.ranks > button:not(.mobileToggle),
 .cases button {
   display: flex;
   align-items: center;
@@ -206,7 +174,7 @@
   border-top-color: #233b35;
   border-radius: 9px;
 }
-.ranks button span,
+.ranks > button span,
 .cases button span {
   flex: 1;
 }
@@ -230,21 +198,6 @@
 .cases span {
   font-size: 14px;
   font-weight: 520;
-}
-.detail {
-  justify-content: space-between;
-  background:
-    radial-gradient(ellipse at 5% 0%, #1b372d, #071914 65%) padding-box,
-    linear-gradient(115deg, #497563, #234137) border-box;
-}
-.detail > div:first-child {
-  flex: 1 1 400px;
-}
-.detail h2 {
-  margin-bottom: 5px;
-}
-.detail p {
-  margin: 0;
 }
 .actions button {
   margin: 0;
@@ -394,15 +347,6 @@
   .explorer {
     grid-template-columns: minmax(0, 1fr);
   }
-  .relief {
-    margin: 8px -11px;
-  }
-  .relief svg {
-    height: 185px;
-  }
-  .relief svg text {
-    font-size: 22px;
-  }
   .visual {
     padding: 14px;
   }
@@ -436,11 +380,7 @@
     padding: 9px 6px;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .halo {
-    animation: none;
-  }
-}
+
 .mobileToggle {
   display: none;
 }
@@ -461,23 +401,331 @@
   .metrics {
     margin: 14px 0 0;
   }
-  .relief {
-    margin: 0 -8px;
+}
+.insight,
+.takeaway,
+.duel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+.insight {
+  margin: 18px 0;
+}
+.insight small {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #bfddd5;
+  font-size: 14px;
+}
+.insight h2 {
+  font-size: clamp(28px, 2.9vw, 54px);
+  margin: 3px 0;
+  letter-spacing: -0.055em;
+}
+.total {
+  text-align: right;
+  flex-shrink: 0;
+  max-width: 48%;
+}
+.total strong {
+  font-size: clamp(30px, 3.55vw, 59px);
+  letter-spacing: -0.065em;
+  font-weight: 450;
+  color: #ffca96;
+  line-height: 1;
+  text-shadow: 0 0 36px #ff9a4552;
+}
+.total small {
+  display: block;
+  color: #ffcca4;
+  font-size: 12px;
+}
+.terrain {
+  position: relative;
+  display: flex;
+  flex: 1 0 clamp(230px, 18vw, 345px);
+  margin: 0 -1.2%;
+}
+.terrain canvas {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  mask-image: linear-gradient(transparent, #000 17% 74%, transparent 99%);
+}
+.terrain button {
+  position: relative;
+  flex: 1;
+  --tone: #88ebce;
+  border-radius: 12px;
+  transition: background 0.22s;
+}
+.terrain button:hover {
+  background: linear-gradient(transparent, #65e1ba0f);
+}
+.terrain button[data-pinned="true"] {
+  --tone: #c6caff;
+}
+.terrain button[aria-pressed="true"] {
+  --tone: #ffc48f;
+}
+.terrain span {
+  position: absolute;
+  left: 50%;
+  width: 7px;
+  height: 7px;
+  transform: translate(-50%, -50%);
+  background: var(--tone);
+  border-radius: 50%;
+  box-shadow: 0 0 10px var(--tone);
+  transition: top 0.28s;
+}
+.terrain em,
+.terrain b {
+  position: absolute;
+  color: var(--tone);
+  font: 12px var(--mono);
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+.terrain em {
+  bottom: 0;
+  line-height: 22px;
+  border-radius: 6px;
+  padding: 0 6px;
+}
+.terrain b {
+  bottom: 15px;
+  text-shadow:
+    0 0 10px #021d16,
+    0 1px 3px #000;
+}
+.terrain :is([aria-pressed="true"], :hover) span {
+  background: #fffee5;
+  box-shadow:
+    0 0 0 5px #fff3,
+    0 0 12px 3px var(--tone);
+}
+.terrain :is([aria-pressed="true"], :hover) em {
+  background: var(--tone);
+  color: #071914;
+}
+.terrain [aria-pressed="true"] b {
+  font-size: 14px;
+}
+.takeaway {
+  margin-top: 14px;
+  border-top: 1px solid #40746173;
+  padding-top: 17px;
+}
+.takeaway p {
+  font-size: 14px;
+  margin: 6px 0 0;
+  max-width: 54ch;
+}
+.takeaway .actions {
+  flex-shrink: 0;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+}
+.actions button {
+  justify-content: center;
+  min-height: 37px;
+}
+.duel {
+  border-top: 1px solid #505678;
+  padding-top: 10px;
+  margin-top: 12px;
+  color: #ccd4ff;
+}
+.ranks .tools {
+  display: grid;
+  grid-template-columns: 1fr 1.5fr;
+  gap: 5px;
+  border-bottom: 1px solid #29483d;
+  margin-bottom: 8px;
+}
+.ranks .tools label,
+.ranks .tools button {
+  grid-column: 1/-1;
+}
+.ranks .tools select {
+  width: 100%;
+  font-size: 12px;
+  padding: 8px;
+}
+.ranks .tools button {
+  display: block;
+  min-height: 26px;
+  font-size: 13px;
+  color: #a6f6d5;
+}
+.ranks > button strong {
+  text-align: right;
+  display: grid;
+  justify-items: end;
+  gap: 6px;
+  max-width: 38%;
+}
+.ranks > button strong i {
+  display: block;
+  height: 2px;
+  background: currentColor;
+  box-shadow: 0 0 10px currentColor;
+}
+.ranks > button strong {
+  min-width: 16%;
+}
+.ranks > button[aria-pressed="true"] b {
+  color: #ffdcbb;
+}
+@media (min-width: 931px) {
+  .ranks {
+    display: flex;
+    flex-direction: column;
   }
-  .relief svg text {
+  .ranks > button:not(.mobileToggle) {
+    flex: 1;
+  }
+}
+@media (max-width: 1120px) {
+  .terrain b {
+    font-size: 10px;
+  }
+  .terrain [aria-pressed="true"] b {
+    font-size: 11px;
+  }
+}
+@media (max-width: 650px) {
+  .ranks .tools[data-open="false"] {
+    display: none;
+  }
+  .insight {
+    margin: 15px 0;
+    gap: 6px;
+  }
+  .insight small {
+    font-size: 12px;
+  }
+  .insight h2 {
+    font-size: 23px;
+  }
+  .total small {
+    font-size: 10px;
+  }
+  .total strong {
+    font-size: 28px;
+  }
+  .metrics {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    margin: 0;
+  }
+  .metrics button {
+    padding: 8px 3px;
+    text-align: center;
+    gap: 2px;
+  }
+  .metrics small {
+    font-size: 10px;
+    justify-content: center;
+    letter-spacing: -0.04em;
+  }
+  .metrics button b {
+    font-size: 16px;
+  }
+  .metrics small svg,
+  .terrain b {
+    display: none;
+  }
+  .terrain {
+    flex-basis: 160px;
+    margin: 0 -6px;
+  }
+  .terrain [aria-pressed="true"] b {
+    display: block;
+    background: #162328;
+    padding: 3px 4px;
+    border-radius: 4px;
+    bottom: 11px;
+  }
+  .terrain button:first-of-type b {
+    left: 10%;
+    transform: none;
+  }
+  .terrain button:last-of-type b {
+    left: auto;
+    right: 10%;
+    transform: none;
+  }
+  .takeaway {
+    align-items: stretch;
+    flex-direction: column-reverse;
+    gap: 12px;
+    margin-top: 8px;
+    padding-top: 12px;
+  }
+  .takeaway .actions {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+  .actions button {
+    flex: 1 1 124px;
+    padding: 8px 4px;
+    gap: 4px;
+    font-size: 13px;
+  }
+  .takeaway p {
+    font-size: 13px;
+  }
+  .caption {
+    padding-top: 4px;
+    gap: 5px;
+  }
+  .caption > div {
+    gap: 4px;
+  }
+  .ranks .mobileToggle {
+    margin-bottom: 10px;
+  }
+}
+@media (max-width: 380px) {
+  .caption span {
+    display: none;
+  }
+  .metrics small {
+    font-size: 10px;
+  }
+  .metrics button {
+    align-content: space-between;
+  }
+  .caption {
+    justify-content: flex-end;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .terrain span,
+  .metrics button {
+    transition: none;
+  }
+}
+@media (max-width: 380px) {
+  .takeaway .actions button {
+    flex-basis: 108px;
+    padding-inline: 0;
+    font-size: 12px;
+  }
+  .insight h2 {
     font-size: 20px;
   }
-}
-.caption .inspect {
-  display: flex;
-  width: auto;
-  padding: 0 12px;
-  gap: 8px;
-  color: #a6f6d5;
-  font-weight: 600;
-}
-@media (max-width: 760px) {
-  .caption .inspect + span {
+  .switcher {
+    font-size: 11px;
+    padding: 5px;
+  }
+  .visual .switcher svg {
     display: none;
   }
 }

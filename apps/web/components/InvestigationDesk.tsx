@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState, useMemo, useId } from "react";
+import { useEffect, useState, useMemo } from "react";
 import {
   ArrowRight,
   ArrowDownUp,
@@ -33,6 +33,7 @@ import {
   changeLabel,
 } from "../lib/solutions";
 import c from "./Discovery.module.css";
+import { OpportunityTerrain } from "./OpportunityTerrain";
 import d from "./InvestigationDesk.module.css";
 
 type Props = {
@@ -120,209 +121,6 @@ const value = (n: number, m: Metric) =>
       : fmt(n);
 const two = (n: number) => String(n).padStart(2, "0");
 
-/** A single projection keeps the rendered stack and its native hit target aligned. */
-function Relief({
-  rows,
-  metric,
-  active,
-  pick,
-  from,
-}: {
-  rows: Summary[];
-  metric: Metric;
-  active: string;
-  pick: (x: string) => void;
-  from: number;
-}) {
-  const uid = useId().replaceAll(":", "");
-  const maximum = Math.max(0.001, ...rows.map((x) => x[metric]));
-  const x = (i: number) => 80 + i * 94;
-  return (
-    <div className={d.relief}>
-      <svg viewBox="0 0 820 324" aria-hidden="true">
-        <defs>
-          <pattern
-            id={uid + "grid"}
-            width="48"
-            height="22"
-            patternUnits="userSpaceOnUse"
-          >
-            <path
-              d="M0 11 24 0 48 11 24 22Z"
-              stroke="#61cfb6"
-              opacity=".19"
-              strokeWidth=".7"
-              fill="none"
-            />
-            <circle cx="24" r="1" fill="#6ba68c" />
-          </pattern>
-          <radialGradient id={uid + "fade"}>
-            <stop stopColor="white" />
-            <stop offset="1" stopColor="white" stopOpacity="0" />
-          </radialGradient>
-          <mask id={uid + "plane"}>
-            <ellipse
-              cx="410"
-              cy="248"
-              rx="520"
-              ry="127"
-              fill={"url(#" + uid + "fade)"}
-            />
-          </mask>
-          {[
-            ["#65f7c7", "#186957", "#082a2c"],
-            ["#ffbe77", "#9b512e", "#48221a"],
-          ].map(([light, mid, dark], j) => (
-            <g key={j}>
-              <linearGradient id={uid + "top" + j} x1="0" y1="0" x2="1" y2="1">
-                <stop stopColor={dark} />
-                <stop offset=".52" stopColor={mid} />
-                <stop offset="1" stopColor={light} />
-              </linearGradient>
-              <linearGradient id={uid + "face" + j}>
-                <stop stopColor={dark} />
-                <stop offset=".49" stopColor={mid} />
-                <stop offset=".505" stopColor={light} />
-                <stop offset=".52" stopColor={dark} />
-                <stop offset="1" stopColor={mid} />
-              </linearGradient>
-              <radialGradient id={uid + "aura" + j}>
-                <stop stopColor={light} stopOpacity=".55" />
-                <stop offset="1" stopColor={light} stopOpacity="0" />
-              </radialGradient>
-            </g>
-          ))}
-        </defs>
-        <rect
-          width="820"
-          height="324"
-          fill={"url(#" + uid + "grid)"}
-          mask={"url(#" + uid + "plane)"}
-        />
-        {[0, 1, 2, 3].map((i) => (
-          <path
-            key={i}
-            d={"M22 " + (70 + i * 59) + "H798"}
-            stroke="#87c7b1"
-            strokeOpacity=".17"
-            strokeDasharray="2 6"
-          />
-        ))}
-        {rows.map((entry, i) => {
-          const on = entry.id === active,
-            j = on ? 1 : 0,
-            ink = on ? "#ffc185" : "#89f9d1",
-            size = (entry[metric] / maximum) * 180,
-            num = Math.max(1, Math.round(size / 7));
-          const tile = "M-39 0 0 -18 39 0 0 18Z";
-          return (
-            <g key={entry.id} transform={"translate(" + x(i) + " 248)"}>
-              <ellipse
-                rx={on ? 102 : 66}
-                ry={on ? 42 : 25}
-                fill={"url(#" + uid + "aura" + j + ")"}
-              />
-              <path
-                d="M-46 0 0 -22 46 0 0 22Z"
-                stroke={ink}
-                opacity=".53"
-                fill="none"
-              />
-              {on && (
-                <ellipse
-                  rx="55"
-                  ry="26"
-                  strokeDasharray="3 5"
-                  stroke={ink}
-                  fill="none"
-                  className={d.halo}
-                />
-              )}
-              {Array.from({ length: num }, (_, k) => (
-                <g key={k} transform={"translate(0 " + (-k * size) / num + ")"}>
-                  <path
-                    d="M-39 -5 0 13 39 -5V1L0 19 -39 1Z"
-                    fill={"url(#" + uid + "face" + j + ")"}
-                    stroke={ink}
-                    strokeOpacity={on ? 0.55 : 0.32}
-                    strokeWidth=".8"
-                  />
-                  <path
-                    d={tile}
-                    transform="translate(0 -5)"
-                    fill={"url(#" + uid + "top" + j + ")"}
-                    stroke={ink}
-                    strokeWidth=".85"
-                  />
-                </g>
-              ))}
-              <g transform={"translate(0 " + (-size - 7) + ")"}>
-                <ellipse
-                  rx="62"
-                  ry="36"
-                  fill={"url(#" + uid + "aura" + j + ")"}
-                />
-                <path
-                  d={tile}
-                  fill={"url(#" + uid + "top" + j + ")"}
-                  stroke={ink}
-                  strokeWidth="1.8"
-                />
-                <path
-                  d="M-30 0 0 -14 30 0 0 14Z"
-                  fill="none"
-                  stroke={ink}
-                  opacity=".72"
-                />
-                <path
-                  d="M-10 0 0 -5 10 0 0 5Z"
-                  fill={on ? "#fff1c8" : "#b9ffe7"}
-                />
-                <path d="M0 -20v-11" stroke={ink} />
-                <text
-                  y="-39"
-                  textAnchor="middle"
-                  fill={on ? "#ffcd98" : "#d6f6eb"}
-                  fontSize={on ? 17 : 14}
-                  fontWeight="550"
-                >
-                  {value(entry[metric], metric)}
-                </text>
-              </g>
-              <text
-                y="53"
-                textAnchor="middle"
-                fill={on ? ink : "#a0c4b8"}
-                fontSize="14"
-                fontFamily="monospace"
-              >
-                {two(from + i + 1)}
-              </text>
-            </g>
-          );
-        })}
-      </svg>
-      {rows.map((x1, i) => (
-        <button
-          key={x1.id}
-          aria-pressed={x1.id === active}
-          aria-label={
-            "Inspect " +
-            x1.start +
-            " to " +
-            x1.end +
-            ", " +
-            value(x1[metric], metric)
-          }
-          title={x1.start + " → " + x1.end}
-          style={{ left: (x(i) - 44) / 8.2 + "%" }}
-          onClick={() => pick(x1.id)}
-        />
-      ))}
-    </div>
-  );
-}
-
 export function Landscape(props: Props & { pin: (id?: string) => void }) {
   const { r, s, go, compare, pin } = props;
   const [metric, sort] = useState<Metric>("elapsed"),
@@ -352,7 +150,12 @@ export function Landscape(props: Props & { pin: (id?: string) => void }) {
     active = sorted[index],
     from = Math.floor(index / 8) * 8,
     rows = sorted.slice(from, from + 8);
-  const select = (id: string) => go("Opportunities", id);
+  const select = (id: string) => {
+    if (compare?.id === id) pin(active.id);
+    go("Opportunities", id);
+  };
+  const maximum = rows[0]?.[metric] || 1;
+  const totalElapsed = sorted.reduce((sum, x) => sum + x.elapsed, 0);
   const [matrix, toggle] = useState(false),
     [filters, expand] = useState(false);
   const { v, e } = useCases(props, 0, "", !!compare && active?.id === s.id);
@@ -366,250 +169,279 @@ export function Landscape(props: Props & { pin: (id?: string) => void }) {
   }, [active?.id]);
   return (
     <>
-      <button
-        className={d.mobileToggle}
-        aria-expanded={filters}
-        onClick={() => expand(!filters)}
-      >
-        <Search size={14} /> Search & filters · {sorted.length} links
-      </button>
-      <div className={d.tools} data-open={filters}>
-        <label>
-          <Search size={16} />
-          <input
-            aria-label="Find a transition"
-            placeholder="Search activities or systems"
-            value={q}
-            onChange={(e) => query(e.target.value)}
-          />
-        </label>
-        <select
-          aria-label="Signal filter"
-          value={tag}
-          onChange={(e) => filter(e.target.value)}
-        >
-          <option value="">All signals</option>
-          {Array.from(new Set(all.flatMap((x) => x.tags))).map((x) => (
-            <option key={x}>{x}</option>
-          ))}
-        </select>
-        <select
-          aria-label="Department or system"
-          value={unit}
-          onChange={(e) => setUnit(e.target.value)}
-        >
-          <option value="">All departments & systems</option>
-          {Array.from(
-            new Set(
-              all.flatMap((x) =>
-                [...x.departments, ...x.systems].filter(Boolean),
-              ),
-            ),
-          )
-            .sort()
-            .map((x) => (
-              <option key={x}>{x}</option>
-            ))}
-        </select>
-        {(q || unit || tag) && <button onClick={reset}>Clear filters</button>}
-      </div>
-      {active ? (
-        <>
-          <section className={d.stage}>
-            <div className={d.visual}>
-              <div className={c.row}>
-                <span className={c.kicker}>
-                  <Waypoints size={15} />
-                  Opportunity landscape
-                </span>
+      <section className={d.stage}>
+        {active ? (
+          <div className={d.visual}>
+            <div className={c.row}>
+              <span className={c.kicker}>
+                <Waypoints size={15} />
+                Opportunity landscape
+              </span>
+              <button
+                className={d.switcher}
+                aria-pressed={matrix}
+                onClick={() => toggle(!matrix)}
+              >
+                <ArrowDownUp size={14} />
+                {matrix ? "Ranked view" : "Effort matrix"}
+              </button>
+            </div>
+            <div className={d.insight} aria-live="polite">
+              <div>
+                <small>
+                  {active.start} <ArrowRight size={14} />
+                </small>
+                <h2>{active.end}</h2>
+              </div>
+              <div className={d.total}>
+                <strong>
+                  {metric === "elapsed" && totalElapsed
+                    ? fmt((100 * active.elapsed) / totalElapsed, 1) + "%"
+                    : fmt((100 * active.cases) / r.cases, 1) + "%"}
+                </strong>
+                <small>
+                  {metric === "elapsed" && totalElapsed
+                    ? sorted.length === all.length
+                      ? "of all elapsed time"
+                      : "of filtered time"
+                    : "of all cases"}
+                </small>
+              </div>
+            </div>
+            <div className={d.metrics}>
+              {(Object.keys(measures) as Metric[]).map((k) => {
+                const { title, Icon } = measures[k];
+                return (
+                  <button
+                    key={k}
+                    aria-pressed={metric === k}
+                    onClick={() => {
+                      sort(k);
+                      toggle(false);
+                    }}
+                  >
+                    <small>
+                      <Icon size={14} />
+                      {title}
+                    </small>
+                    <b>{value(active[k], k)}</b>
+                  </button>
+                );
+              })}
+            </div>
+            {matrix ? (
+              <Matrix list={sorted} active={active} pick={select} />
+            ) : (
+              <OpportunityTerrain
+                active={active.id}
+                pinned={compare?.id}
+                pick={select}
+                peaks={rows.map((x, i) => ({
+                  id: x.id,
+                  name: x.start + " to " + x.end,
+                  label: value(x[metric], metric),
+                  rank: two(from + i + 1),
+                  level: x[metric] / maximum,
+                }))}
+              />
+            )}
+            <div className={d.caption}>
+              <span>
+                {matrix
+                  ? "Total elapsed time by complexity"
+                  : "Peak height · " + measures[metric].title.toLowerCase()}
+              </span>
+              <div>
                 <button
-                  className={d.switcher}
-                  aria-pressed={matrix}
-                  onClick={() => toggle(!matrix)}
+                  aria-label="Previous eight"
+                  disabled={!from}
+                  onClick={() => select(sorted[from - 8].id)}
                 >
-                  <ArrowDownUp size={14} />
-                  {matrix ? "Ranked view" : "Effort matrix"}
+                  <ChevronLeft size={16} />
+                </button>
+                {from + 1}–{from + rows.length} of {sorted.length}
+                <button
+                  aria-label="Next eight"
+                  disabled={from + 8 >= sorted.length}
+                  onClick={() => select(sorted[from + 8].id)}
+                >
+                  <ChevronRight size={16} />
                 </button>
               </div>
-              <div className={d.metrics}>
-                {(Object.keys(measures) as Metric[]).map((k) => {
-                  const { title, Icon } = measures[k];
-                  return (
-                    <button
-                      key={k}
-                      aria-pressed={metric === k}
-                      onClick={() => {
-                        sort(k);
-                        toggle(false);
-                      }}
-                    >
-                      <small>
-                        <Icon size={14} />
-                        {title}
-                      </small>
-                      <b>{value(active[k], k)}</b>
-                    </button>
-                  );
-                })}
-              </div>
-              {matrix ? (
-                <Matrix list={sorted} active={active} pick={select} />
-              ) : (
-                <Relief
-                  rows={rows}
-                  pick={select}
-                  active={active.id}
-                  metric={metric}
-                  from={from}
-                />
-              )}
-              <div className={d.caption}>
+            </div>
+            <div className={d.takeaway}>
+              <div>
+                <div className={c.kicker}>
+                  {fmt(active.cases)} cases · {active.support} support
+                </div>
+                <p>{recommendation(active).why}</p>
+              </div>{" "}
+              <div className={d.actions}>
                 <button
-                  className={d.inspect}
+                  className={c.cta}
                   onClick={() => go("Evidence", active.id)}
                 >
-                  Investigate <ArrowRight size={14} />
+                  Investigate <ArrowRight size={15} />
                 </button>
-                <span>
-                  {matrix
-                    ? "Rows group total elapsed time. Columns show complexity."
-                    : "Height by " +
-                      measures[metric].title.toLowerCase() +
-                      " · Select a stack"}
-                </span>
-                <div>
-                  <button
-                    aria-label="Previous eight"
-                    disabled={!from}
-                    onClick={() => select(sorted[from - 8].id)}
-                  >
-                    <ChevronLeft size={16} />
-                  </button>
-                  {from + 1}–{from + rows.length} of {sorted.length}
-                  <button
-                    aria-label="Next eight"
-                    disabled={from + 8 >= sorted.length}
-                    onClick={() => select(sorted[from + 8].id)}
-                  >
-                    <ChevronRight size={16} />
-                  </button>
-                </div>
-              </div>
-            </div>
-            <aside className={d.ranks} aria-label="Ranked transitions">
-              <div className={c.row}>
-                <span className={c.kicker}>Ranked transitions</span>
-                <small>{measures[metric].title}</small>
-              </div>
-              {rows.map((x, i) => (
                 <button
-                  key={x.id}
-                  aria-pressed={active.id === x.id}
-                  onClick={() => select(x.id)}
+                  className="btn"
+                  onClick={() => {
+                    if (compare) pin();
+                    else {
+                      pin(active.id);
+                      select(sorted[(index + 1) % sorted.length].id);
+                    }
+                  }}
+                  disabled={sorted.length < 2 && !compare}
                 >
-                  <em>{two(from + i + 1)}</em>
-                  <span>
-                    <b>{x.end}</b>
-                    <small>From {x.start}</small>
-                  </span>
-                  <strong>{value(x[metric], metric)}</strong>
+                  <Split size={15} />
+                  {compare ? "End comparison" : "Compare links"}
                 </button>
-              ))}
-            </aside>
-          </section>
-          <section className={d.detail}>
-            <div>
-              <div className={c.kicker}>
-                Rank {two(index + 1)} · {active.support} support ·{" "}
-                {fmt(active.cases)} cases
               </div>
-              <h2>
-                {active.start} → {active.end}
-              </h2>
-              <p>{recommendation(active).why}</p>
             </div>
-            <div className={d.actions}>
-              <button
-                className={c.cta}
-                onClick={() => go("Evidence", active.id)}
-              >
-                Open evidence <ArrowRight size={15} />
-              </button>
-              <button
-                className="btn"
-                onClick={() => {
-                  if (compare) pin();
-                  else {
-                    pin(active.id);
-                    select(sorted[(index + 1) % sorted.length].id);
-                  }
-                }}
-                disabled={sorted.length < 2 && !compare}
-              >
-                <Split size={15} />
-                {compare ? "End comparison" : "Compare links"}
-              </button>
-            </div>
-          </section>
-          {compare && (
-            <section className={c.panel}>
-              <div className={c.kicker}>
-                Shared workload · choose another stack to compare
+            {compare && (
+              <div className={d.duel} role="status">
+                Pinned · {compare.end}{" "}
+                <b>
+                  {v
+                    ? fmt(v.shared) + " shared cases"
+                    : e || "Checking overlap…"}
+                </b>
               </div>
-              <h2>
-                {v
-                  ? fmt(v.shared) + " of " + fmt(v.unique) + " cases overlap"
-                  : e || "Checking case records…"}
-              </h2>
-              <p>
-                Check for duplicate effort before combining benefits. A shared
-                case can involve separate work.
-              </p>
-              <div className={c.grid}>
-                {[compare, active].map((x, i) => (
-                  <div className={d.compare} key={i}>
-                    <small>
-                      {i ? "Selected transition" : "Pinned transition"}
-                    </small>
-                    <h3>
-                      {x.start} → {x.end}
-                    </h3>
-                    <div className={c.facts}>
-                      <span>
-                        Cases<b>{x.cases}</b>
-                      </span>
-                      <span>
-                        Median<b>{duration(x.median)}</b>
-                      </span>
-                      <span>
-                        Revisits<b>{x.repeats}</b>
-                      </span>
-                    </div>
-                    {changeLabel(x)}
-                  </div>
-                ))}
-              </div>
-            </section>
-          )}
-          <details>
-            <summary>How the ranking works</summary>
-            <p>
-              Each metric ranks transitions independently. Elapsed time includes
-              waiting. Typical delay is the median interval. Complexity starts
-              at one, plus one each for a department change, a system change, a
-              repeat and a possible review. Validate actual build effort with
-              engineering.
-            </p>
-          </details>
-        </>
-      ) : (
-        <section className={c.panel}>
-          <h2>No matching transitions</h2>
-          <button className="btn" onClick={reset}>
-            Show all transitions
+            )}
+          </div>
+        ) : (
+          <div className={d.visual}>
+            <h2>No matching transitions</h2>
+            <button className="btn" onClick={reset}>
+              Show all transitions
+            </button>
+          </div>
+        )}
+        <aside className={d.ranks} aria-label="Ranked transitions">
+          <div className={c.row}>
+            <span className={c.kicker}>
+              Ranked transitions · {sorted.length}
+            </span>
+            <small>{measures[metric].title}</small>
+          </div>
+          <button
+            className={d.mobileToggle}
+            aria-expanded={filters}
+            onClick={() => expand(!filters)}
+          >
+            <Search size={14} /> Search & filters · {sorted.length} links
           </button>
+          <div className={d.tools} data-open={filters}>
+            <label>
+              <Search size={16} />
+              <input
+                aria-label="Find a transition"
+                placeholder="Search activities or systems"
+                value={q}
+                onChange={(e) => query(e.target.value)}
+              />
+            </label>
+            <select
+              aria-label="Signal filter"
+              value={tag}
+              onChange={(e) => filter(e.target.value)}
+            >
+              <option value="">All signals</option>
+              {Array.from(new Set(all.flatMap((x) => x.tags))).map((x) => (
+                <option key={x}>{x}</option>
+              ))}
+            </select>
+            <select
+              aria-label="Department or system"
+              value={unit}
+              onChange={(e) => setUnit(e.target.value)}
+            >
+              <option value="">All departments & systems</option>
+              {Array.from(
+                new Set(
+                  all.flatMap((x) =>
+                    [...x.departments, ...x.systems].filter(Boolean),
+                  ),
+                ),
+              )
+                .sort()
+                .map((x) => (
+                  <option key={x}>{x}</option>
+                ))}
+            </select>
+            {(q || unit || tag) && (
+              <button onClick={reset}>Clear filters</button>
+            )}
+          </div>
+          {rows.map((x, i) => (
+            <button
+              key={x.id}
+              aria-pressed={active.id === x.id}
+              onClick={() => select(x.id)}
+            >
+              <em>{two(from + i + 1)}</em>
+              <span>
+                <b>{x.end}</b>
+                <small>From {x.start}</small>
+              </span>
+              <strong>
+                {value(x[metric], metric)}
+                <i style={{ width: (100 * x[metric]) / maximum + "%" }} />
+              </strong>
+            </button>
+          ))}
+        </aside>
+      </section>
+      {active && compare && (
+        <section className={c.panel}>
+          <div className={c.kicker}>
+            Shared workload · select a different peak to compare
+          </div>
+          <h2>
+            {v
+              ? fmt(v.shared) + " of " + fmt(v.unique) + " cases overlap"
+              : e || "Checking case records…"}
+          </h2>
+          <p>
+            Check for duplicate effort before combining benefits. A shared case
+            can involve separate work.
+          </p>
+          <div className={c.grid}>
+            {[compare, active].map((x, i) => (
+              <div className={d.compare} key={i}>
+                <small>{i ? "Selected transition" : "Pinned transition"}</small>
+                <h3>
+                  {x.start} → {x.end}
+                </h3>
+                <div className={c.facts}>
+                  <span>
+                    Cases<b>{x.cases}</b>
+                  </span>
+                  <span>
+                    Median<b>{duration(x.median)}</b>
+                  </span>
+                  <span>
+                    Revisits<b>{x.repeats}</b>
+                  </span>
+                </div>
+                {changeLabel(x)}
+              </div>
+            ))}
+          </div>
         </section>
       )}
+      <details>
+        <summary>How the ranking works</summary>
+        <p>
+          Peak heights use the largest value on the current page as the scale.
+          Select a metric to rank transitions independently. Elapsed time
+          includes waiting. Typical delay is the median interval. Complexity
+          starts at one, plus one each for a department change, a system change,
+          a repeat and a possible review. Validate actual build effort with
+          engineering.
+        </p>
+      </details>{" "}
     </>
   );
 }
