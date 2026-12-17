@@ -25,6 +25,7 @@ import { ArrowDown, FileText, ShieldCheck, History } from "lucide-react";
 import s from "./Specialist.module.css";
 import rec from "./Records.module.css";
 import { Mail, Folder, ListChecks, Shield, ArrowRight } from "lucide-react";
+import { StudioEconomics } from "./DecisionViews";
 import { WebsiteProof } from "./WebsiteProof";
 import { CreativeStudio, CopyExercise } from "./CreativeStudio";
 import { ExpertDesk } from "./ExpertDesk";
@@ -198,13 +199,21 @@ export function Execution(desk: Desk & { step?: string; visit: Visit }) {
       {studio &&
         v &&
         ["review", "approved", "blocked", "rejected"].includes(node.state) && (
-          <CreativeStudio
-            key={"studio:" + key + ":" + p.id + ":" + v.version + node.state}
-            desk={desk}
-            step={key}
-            text={draft ?? v.text}
-            write={editable && canWrite ? updateDraft : undefined}
-          />
+          <>
+            <StudioEconomics
+              key={p.id + ":" + key + ":" + p.revision}
+              p={p}
+              visit={visit}
+              department={dept}
+            />
+            <CreativeStudio
+              key={"studio:" + key + ":" + p.id + ":" + v.version + node.state}
+              desk={desk}
+              step={key}
+              text={draft ?? v.text}
+              write={editable && canWrite ? updateDraft : undefined}
+            />
+          </>
         )}
       {team.identity.role === "demo" &&
         key === "copy" &&

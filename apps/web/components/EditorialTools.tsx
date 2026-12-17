@@ -18,9 +18,11 @@ export function EditorialTools({
   seo,
   busy,
   passage,
+  preview,
   clear,
 }: {
   passage?: Passage;
+  preview: (v?: string) => void;
   clear: () => void;
   text: string;
   write: (t: string) => void;
@@ -61,6 +63,7 @@ export function EditorialTools({
         passage.text ? (
         <PassageEditor
           key={JSON.stringify([index, passage])}
+          preview={preview}
           range={passage}
           line={line}
           available={16000 - text.length + line.length}
@@ -215,6 +218,7 @@ export function EditorialTools({
 }
 
 function PassageEditor({
+  preview,
   range,
   line,
   available,
@@ -223,6 +227,7 @@ function PassageEditor({
   busy,
 }: {
   range: Passage;
+  preview: (v?: string) => void;
   line: string;
   available: number;
   apply: (v: string) => void;
@@ -241,7 +246,12 @@ function PassageEditor({
         <textarea
           rows={2}
           value={edit}
-          onChange={(e) => revise(e.target.value)}
+          onChange={(e) => {
+            const wording = e.target.value;
+            revise(wording);
+            const next = revisePassage(line, range, wording);
+            preview(next !== line ? next : undefined);
+          }}
         />
       </label>
       {changed && (

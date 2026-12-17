@@ -17,7 +17,7 @@ export function Moodboard({
         className={s.poster}
         style={{
           backgroundImage:
-            "linear-gradient(180deg,#07151112,#08110db8),url(/studies/" +
+            "linear-gradient(180deg,#051411c9,#07151194 20%,#07151130 45%,#08110de0),url(/studies/" +
             c.photo +
             ".jpg)",
         }}

@@ -103,6 +103,34 @@ try {
     await page.setViewportSize({ width: 1440, height: 960 });
   }
   await page.goto(url("brand"));
+  const costPanel = page.getByRole("region", { name: "Studio costs" });
+  const costs = page.getByText("Cost of a revision", { exact: true });
+  await costs.click();
+  const active = costPanel.getByRole("slider", {
+    name: "Additional active hours",
+  });
+  const design = project.commercial.rows.find((r) => r.department === "Design");
+  assert.ok(design);
+  await active.press("ArrowRight");
+  await active.press("ArrowRight");
+  const pounds = (n) =>
+    n
+      .toLocaleString("en-GB", { style: "currency", currency: "GBP" })
+      .replace(/\.00$/, "");
+  assert.ok(
+    (await costPanel.innerText()).includes(
+      pounds(2 * design.rate) + " extra cost",
+    ),
+  );
+  if (design.forecast_saved === 2)
+    await costPanel.getByText(/brings the department to baseline/).waitFor();
+  await active.press("ArrowRight");
+  if (design.forecast_saved === 2)
+    await costPanel.getByText(/Design would be 1 h above baseline/).waitFor();
+  await capture("revision", "Studio costs", [1440, 768, 320]);
+  await costPanel.getByRole("button", { name: "Reset hours" }).click();
+  assert.equal(await active.inputValue(), "0");
+  await costs.click();
   await page.getByLabel("Try a headline").fill("Know where you stand.");
   await page.getByLabel("Background colour").fill("#ffffff");
   await page.getByLabel("Primary ink").fill("#eeeeee");
@@ -164,6 +192,12 @@ try {
   );
   await click("Compare directions");
   await capture("directions", "Brand studio");
+  if ((project.nodes.brand.alternatives?.length ?? 0) >= 3) {
+    await click("Latest saved per style");
+    await page
+      .getByRole("button", { name: "Preview saved direction 1" })
+      .waitFor();
+  }
   await click("Moodboard");
   assert.equal(
     await page.getByRole("group", { name: "Identity moodboard" }).count(),
@@ -175,6 +209,7 @@ try {
   await page.goto("about:blank");
   await page.goto(url("copy"));
   await click("About");
+  assert.equal(await costs.count(), 0, "Practice must not show project costs");
   await click("always");
   const field = page.getByLabel("Edit page 2");
   assert.equal(
@@ -199,7 +234,23 @@ try {
   const baseline = await field.inputValue();
   const phrase = page.getByLabel("Refine selection");
   await phrase.fill("We can talk through your choices.");
+  await page.getByText("Proposed edit · Preview only").waitFor();
+  await page
+    .getByRole("paragraph")
+    .filter({ hasText: /We can talk through your choices\. Tell us/ })
+    .waitFor();
+  assert.equal(await field.inputValue(), baseline);
   await capture("passage", "Editorial desk", [1440, 768, 390, 320]);
+  if (out) {
+    await page.setViewportSize({ width: 1440, height: 960 });
+    await page
+      .getByRole("region", { name: "Passage refinement" })
+      .evaluate((el) =>
+        window.scrollBy(0, el.getBoundingClientRect().bottom - 880),
+      );
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: path.join(out, "1440-redline.png") });
+  }
   await click("Apply to draft");
   assert.equal(
     await field.inputValue(),

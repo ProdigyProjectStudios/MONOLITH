@@ -4,7 +4,12 @@
 
 The [phase brief](docs/agency-usability/BRIEF.md) and [walkthroughs](docs/agency-usability/README.md) cover executive decisions, My Work, specialist context, assignment, capacity, recovery and release. The v9.6 interface now connects these to the same team projects and review records. See [progress and validation limits](PROGRESS.md).
 
-Execution now connects the selected Executive project, scoped work queues, departmental dependencies and current review versions. See [the decision walkthrough](docs/agency-usability/delivery/README.md#from-a-blocked-deliverable-to-a-decision). Schedule and Commercial value now connect capacity simulations to the same projects and departmental ledgers. Brand and Creative direction share palette specifications. Copy and SEO support temporary alternatives and reversible replacements. A single model draft can carry a specialist brief with approval checks. Longer-lived alternative histories would need project-scoped versions and explicit retention decisions. Keep forecast effects, active labour and reconciled savings distinct.
+Execution connects Executive decisions to the selected project, scoped queues, departmental dependencies and current review versions. See the [decision walkthrough](docs/agency-usability/delivery/README.md#from-a-blocked-deliverable-to-a-decision). Schedule and Commercial value use the same projects and departmental ledgers.
+
+- Compare working identities and saved project alternatives on websites, stationery and moodboards. Inspect typography, voice, position, exact language overlap and contrast before editing a draft. Only approved specifications travel to production.
+- In Copy and SEO, separate temporary pinned options from the shared stage library and reviewed versions. Use the site check, local voice sample, sentence selection and reversible passage or site edits. Configured administrators can request three options from one saved brief. Keep model use explicit.
+- Use Cost of a revision in a studio to inspect department hours and the effect of extra work on project margin. Distinguish forecast comparisons from reconciled results and exclude approval waits.
+- Trace a human-approved correction to current dependent versions and review the first-decision trend when enough comparable records exist. Keep guidance specific to each project and report aggregate counts without attributing causes.
 
 ## Engineering ownership
 

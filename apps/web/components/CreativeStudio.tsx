@@ -122,6 +122,14 @@ function DirectionComparison({
         option && typeof option.value !== "string" ? option.value : working,
     };
   });
+  const latest = Object.fromEntries(
+    studies.map((d, i) => [
+      i,
+      options.find(
+        (o) => typeof o.value !== "string" && o.value.style === d.style,
+      )?.id ?? "",
+    ]),
+  );
   const language = boards.map(
     ({ value: v }) => v.headline + " " + v.positioning,
   );
@@ -140,11 +148,30 @@ function DirectionComparison({
             </button>
           ))}
         </div>
-        <small>
-          {options.length
-            ? "Compare the working directions with saved options."
-            : "Each direction keeps its own headline, imagery and palette."}
-        </small>
+        {options.length ? (
+          <div className={s.devices}>
+            <button
+              type="button"
+              onClick={() => select({})}
+              aria-pressed={boards.every((b) => !b.option)}
+            >
+              Working directions
+            </button>
+            <button
+              type="button"
+              aria-pressed={boards.every(
+                (b, i) => (b.option?.id ?? "") === latest[i],
+              )}
+              onClick={() => select(latest)}
+            >
+              <Layers size={15} /> Latest saved per style
+            </button>
+          </div>
+        ) : (
+          <small>
+            Each direction keeps its own headline, imagery and palette.
+          </small>
+        )}
       </div>
       <div className={s.samples}>
         {boards.map(({ option, value: v }, slot) => {
@@ -211,8 +238,12 @@ function DirectionComparison({
                         ? "· Selected"
                         : ""}
                   </b>
-                  <span>{v.positioning}</span>
-                  <small>{v.voice}</small>
+                  {mode !== "Moodboard" && (
+                    <>
+                      <span>{v.positioning}</span>
+                      <small>{v.voice}</small>
+                    </>
+                  )}
                   <div className={s.proofKey}>
                     <i />
                     {v.typography} · {ratio.toFixed(2)}∶1 ·{" "}
@@ -786,6 +817,11 @@ function Editorial({
 }: EditorialProps) {
   const [index, select] = useState(0);
   const [passage, mark] = useState<Passage>();
+  const [proposal, suggest] = useState<{
+    range: Passage;
+    line: string;
+    wording: string;
+  }>();
   const [session, resetSession] = useState(0);
   const [phone, resize] = useState(false);
   const [compare, showOriginal] = useState(false);
@@ -803,6 +839,10 @@ function Editorial({
   const [title, ...rest] = metadata.split("|");
   const description = rest.join("|").trim();
   const target = seo ? description : current;
+  const preview =
+    proposal && passage === proposal.range && current === proposal.line
+      ? proposal.wording
+      : undefined;
   const brand = approved.find((x) => x.step === "brand");
   const approvedDirection = brand?.text.match(
     /^Visual direction · (.*)$/m,
@@ -1013,6 +1053,13 @@ function Editorial({
             <EditorialTools
               key={session}
               passage={passage}
+              preview={(wording) =>
+                suggest(
+                  passage && wording
+                    ? { range: passage, line: current, wording }
+                    : undefined,
+                )
+              }
               clear={() => mark(undefined)}
               text={text}
               pages={p.pages}
@@ -1091,7 +1138,9 @@ function Editorial({
         </div>
         <div className={s.canvas}>
           <div className={s.toolbar}>
-            <span className={s.kicker}>Layout preview</span>
+            <span className={s.kicker} role="status">
+              {preview ? "Proposed edit · Preview only" : "Layout preview"}
+            </span>
             <div className={s.devices}>
               <button
                 type="button"
@@ -1137,7 +1186,7 @@ function Editorial({
                     ? approvedDirection?.split(" · Headline · ")[1] || page
                     : page
               }
-              body={target || "No copy for this page yet."}
+              body={preview || target || "No copy for this page yet."}
               photo={direction}
               phone={phone}
             />

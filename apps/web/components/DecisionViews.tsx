@@ -212,9 +212,67 @@ function Ring({
 }
 type FocusProps = { p: Project; visit: Visit };
 const maxHours = 40;
-function Profit({ p, visit }: FocusProps) {
+export function StudioEconomics({
+  p,
+  visit,
+  department,
+}: FocusProps & { department: string }) {
+  const row = p.commercial.rows.find((r) => r.department === department);
+  if (!row) return null;
+  const closed = Boolean(p.closed && p.commercial.actual);
+  const effort = closed ? row.logged : row.projected;
+  const diff = closed ? row.actual_saved : row.forecast_saved;
+  const difference =
+    diff == null
+      ? closed
+        ? "Measured baseline needed"
+        : "Baseline needed"
+      : diff === 0
+        ? "At baseline"
+        : hours(Math.abs(diff)) +
+          (diff > 0 ? " below baseline" : " above baseline");
+  return (
+    <details className={s.revision}>
+      <summary>
+        <span>
+          <CircleDollarSign size={17} />
+          {closed ? "Reconciled costs" : "Cost of a revision"}
+        </span>
+        <span>
+          {department} · {hours(effort)} {closed ? "logged" : "forecast"} ·{" "}
+          {difference}
+        </span>
+      </summary>
+      <div className={s.shell} role="region" aria-label="Studio costs">
+        <p>
+          {department} across the project · {hours(effort)} ×{" "}
+          {compact(row.rate)} = {compact(round(effort * row.rate))} in labour.
+          Approval waits are excluded.
+        </p>
+        {closed ? (
+          <button
+            type="button"
+            onClick={() => visit({ view: "Commercial value", project: p.id })}
+          >
+            Inspect costs <ArrowRight size={15} />
+          </button>
+        ) : (
+          <Profit p={p} visit={visit} fixedDepartment={department} />
+        )}
+      </div>
+    </details>
+  );
+}
+function Profit({
+  p,
+  visit,
+  fixedDepartment,
+}: FocusProps & { fixedDepartment?: string }) {
+  const inputId = useId();
   const rows = p.commercial.rows;
-  const [department, pick] = useState(rows[0]?.department ?? "");
+  const [department, pick] = useState(
+    fixedDepartment ?? rows[0]?.department ?? "",
+  );
   const [added, setAdded] = useState(0);
   const row = rows.find((r) => r.department === department) ?? rows[0];
   const trial = extraHours(p, department, added);
@@ -243,19 +301,23 @@ function Profit({ p, visit }: FocusProps) {
         </div>
         {row && trial && (
           <div className={s.controls}>
-            <label>
+            <label htmlFor={fixedDepartment ? inputId : undefined}>
               Extra work
-              <select
-                value={department}
-                onChange={(e) => pick(e.target.value)}
-                aria-label="Department for extra work"
-              >
-                {rows.map((r) => (
-                  <option key={r.department}>{r.department}</option>
-                ))}
-              </select>
+              {fixedDepartment ? (
+                <b>{fixedDepartment}</b>
+              ) : (
+                <select
+                  value={department}
+                  onChange={(e) => pick(e.target.value)}
+                  aria-label="Department for extra work"
+                >
+                  {rows.map((r) => (
+                    <option key={r.department}>{r.department}</option>
+                  ))}
+                </select>
+              )}
             </label>
-            <label htmlFor="additional-hours">
+            <label htmlFor={inputId}>
               {compact(row.rate)} / hour <b>+{added} h</b>
             </label>
             <div className={s.range}>
@@ -266,7 +328,7 @@ function Profit({ p, visit }: FocusProps) {
                 />
               )}
               <input
-                id="additional-hours"
+                id={inputId}
                 type="range"
                 min="0"
                 max={maxHours}
@@ -288,6 +350,17 @@ function Profit({ p, visit }: FocusProps) {
               {added
                 ? compact(trial.added) + " extra cost at the same fee."
                 : "Test extra hours at the same fee."}{" "}
+              {fixedDepartment && row.forecast_saved != null && added > 0 && (
+                <>
+                  {round(row.forecast_saved - added) === 0
+                    ? "This brings the department to baseline."
+                    : department +
+                      " would be " +
+                      hours(Math.abs(row.forecast_saved - added)) +
+                      (row.forecast_saved > added ? " below" : " above") +
+                      " baseline."}{" "}
+                </>
+              )}
               No changes are saved.
             </p>
           </div>

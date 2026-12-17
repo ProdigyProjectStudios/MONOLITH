@@ -156,6 +156,10 @@ try {
   assert.equal(attempted.length, 1);
   confirm();
   await generateOptions.click();
+  await page
+    .getByText(/Project library updated/)
+    .first()
+    .waitFor();
   await btn("Project library · 3").waitFor();
   assert.equal(attempted.length, 2);
   assert.deepEqual(attempted[1][1], {
@@ -202,6 +206,10 @@ try {
   await page.getByLabel("Exploration goal").selectOption("More persuasive");
   confirm();
   await generateOptions.click();
+  await page
+    .getByText(/Project library updated/)
+    .first()
+    .waitFor();
   await btn("Project library · 3").waitFor();
   assert.equal(attempted.length, 3);
   assert.deepEqual(attempted[2], [

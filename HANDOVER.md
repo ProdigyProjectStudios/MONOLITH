@@ -1,6 +1,12 @@
 # Executive Intelligence and Agency Operations
 
-## Resume here · review evidence after c67298d
+## Resume here · creative review and revision costs after 80b952b
+
+Use the latest feature/executive-agency-v96 and the fresh demo instructions below. In Execution → Birch & Reed Law → Brand system choose Compare directions → Latest saved per style → Moodboard. The library contains three hand-written concepts and no approvals. Cost of a revision reuses the Executive simulator with Design selected. Three extra active hours take the scenario one hour over the department baseline. Reset and switch to Page copy → About. Select a sentence in Review all pages and enter replacement text. The proposed edit appears in the proof before applying it. Willow practice is isolated and has no cost or save controls.
+
+Pending verification at this checkpoint includes tablet WebGL handoff labels after a collapse, the refreshed tour and repeat signed-site capture. Use separate MONOLITH_QA_OUTPUT directories since several suites reuse filenames. Keep all credentials, preview links and scratch databases out of Git. Older entries are historical.
+
+## Earlier · review evidence after c67298d
 
 Stay on feature/executive-agency-v96. Read the latest PROGRESS.md, AGENTS.md, ROADMAP.md and docs/agency-usability/BRIEF.md. Keep all existing v9.6 work. The owner demo uses fictional Birch & Reed Law, Eastmere Arts and Moss & Field. Never seed approvals or put preview links in Git. Run signed-package and correction tests on disposable databases.
 

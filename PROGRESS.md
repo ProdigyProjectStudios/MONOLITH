@@ -1,5 +1,11 @@
 # Implementation progress
 
+## Studio economics and fresh demo after 80b952b
+
+Three hand-written, unapproved Birch & Reed studies now seed through the normal alternatives endpoint. A single control compares the latest saved option per style. Increased moodboard text contrast and previewed exact edits in the page layout before changing the draft. The Executive simulator now shows each studio’s own department, hourly rate, project margin and baseline difference. The closed ledger uses logged hours and the reconciled comparison when available. The Willow exercise never displays the host project’s commercial inputs.
+
+Production build, typecheck and the expanded studio suite passed. Checked brand, copy and website layouts at 1440, 1024, 768, 390 and 320 px. Verified read-only revision modelling at 1440, 768 and 320 px, the two-hour Design baseline and the third extra hour. A test initially found both the comparison and the proof. It now checks the proof paragraph directly. The live server’s network address loaded Executive, Portfolio, Positioning, Brand, Copy and Website in a fresh browser without HTTP errors. Anonymous requests to the private Cloud gateway require owner sign-in. No access to the owner’s signed-in session.
+
 ## Expert decisions and departmental handoffs after c67298d
 
 Approved corrections now show the reviewer, originating feedback version, links to current departmental versions and an unchanged-text warning. Invalidation removes stale links. Retirement removes the active trace. The workspace summary compares two equally sized groups of three to five dated first decisions for the same specialist. It skips re-reviews, does not share other projects’ text and makes no claim that guidance caused an improvement.
