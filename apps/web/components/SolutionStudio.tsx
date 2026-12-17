@@ -29,6 +29,8 @@ import {
   fmt,
   money,
 } from "../lib/solutions";
+import { DecisionTrail, ProposalCover, Outcome } from "./DecisionTrail";
+import d from "./DecisionTrail.module.css";
 import { Architecture } from "./Architecture";
 import { CashProjection } from "./CashProjection";
 import styles from "./Investment.module.css";
@@ -520,54 +522,36 @@ export function Decisions({
     }
   }
   const blocked = busy || !loaded || note.trim().length < 4;
-  const steps = ["proposed", "approved", "pilot", "measured", "reconciled"];
-  const pos = latest ? steps.indexOf(latest.kind) : -1;
+  const checklist = [
+    true,
+    edited,
+    Object.keys(alternatives).some((k) => +k !== option),
+    owner.trim().length >= 2,
+    note.trim().length >= 4,
+  ];
+  const version = (proposed?.version || 0) + 1;
+  const nextField =
+    owner.trim().length < 2
+      ? "draft-owner"
+      : note.trim().length < 4
+        ? "action-reason"
+        : undefined;
   return (
     <>
-      <div className={c.tracker} aria-label="Implementation status">
-        {["Proposal", "Approval", "Pilot", "Outcomes", "Reconciliation"].map(
-          (text, i) => (
-            <div
-              key={i}
-              data-done={pos >= i}
-              aria-current={i === pos ? "step" : undefined}
-            >
-              <i />
-              {text}
-              <small>
-                {latest?.kind === "rejected" && i === 1
-                  ? "Rejected"
-                  : pos >= i
-                    ? history
-                        .find(
-                          (v) =>
-                            v.version === latest?.version &&
-                            v.kind === steps[i],
-                        )
-                        ?.at.slice(0, 10)
-                    : "Pending"}
-              </small>
-            </div>
-          ),
-        )}
-      </div>
-      <div className={c.grid}>
-        <section className={c.panel}>
-          <div className={c.kicker}>
-            Working proposal ·{" "}
-            {r.synthetic ? "Fictional or mixed" : "Workspace"}
-          </div>
-          <h2>{selected.title}</h2>
+      <DecisionTrail history={history} />
+      <div className={d.desk}>
+        <section className={d.draft}>
+          <ProposalCover
+            title={selected.title}
+            source={r.mixed ? "Mixed" : r.synthetic ? "Fictional" : "Workspace"}
+            a={a}
+            version={access && loaded ? version : undefined}
+          />
           <p>{selected.action}</p>
-          <code>{selected.contract}</code>
-          <div className={c.facts}>
-            <span>
-              Build<b>{money(a.build)}</b>
-            </span>
-            <span>
-              Net / year<b>{money(forecast(a).net)}</b>
-            </span>
-          </div>
+          <details>
+            <summary>Proposed contract</summary>
+            <code>{selected.contract}</code>
+          </details>
           <button className={c.link} onClick={back}>
             Check financial inputs <ArrowRight size={15} />
           </button>
@@ -583,6 +567,7 @@ export function Decisions({
                 <label>
                   Accountable owner
                   <input
+                    id="draft-owner"
                     value={owner}
                     onChange={(e) => assign(e.target.value)}
                     maxLength={100}
@@ -593,6 +578,7 @@ export function Decisions({
                 <label>
                   Reason or evidence for your next action
                   <textarea
+                    id="action-reason"
                     value={note}
                     onChange={(e) => write(e.target.value)}
                     placeholder="Reference an observation, decision or pilot record"
@@ -627,7 +613,7 @@ export function Decisions({
                       })
                     }
                   >
-                    Propose version {(proposed?.version || 0) + 1}
+                    Propose version {version}
                     <ArrowRight size={16} />
                   </button>
                   <small>
@@ -647,20 +633,47 @@ export function Decisions({
             </>
           )}
         </section>
-        <section className={c.panel}>
+        <section className={d.saved}>
           <div className={c.kicker}>
             <ShieldCheck size={16} /> Human decision
           </div>
           {!proposed || !latest ? (
             <>
               <h2>
-                {access && !loaded ? "Loading decisions…" : "Ready for review?"}
+                {access && !loaded
+                  ? "Loading decisions…"
+                  : !propose
+                    ? "Proposal checklist"
+                    : nextField || ((!r.synthetic || r.mixed) && !edited)
+                      ? "Prepare for review"
+                      : "Ready to propose"}
               </h2>
               <p>
                 Save a proposal to request a decision. A reviewer can approve
                 the blueprint. Implementation and release require separate
                 authorisation.
               </p>
+              <div className={c.row}>
+                <small>
+                  {checklist.filter(Boolean).length} of 5 checks complete
+                </small>
+                {propose && nextField && (
+                  <button
+                    className={c.link}
+                    onClick={() => document.getElementById(nextField)?.focus()}
+                  >
+                    {nextField === "draft-owner"
+                      ? "Name an owner"
+                      : "Add rationale"}{" "}
+                    <ArrowRight size={14} />
+                  </button>
+                )}
+              </div>
+              <div className={d.ready} aria-hidden="true">
+                {checklist.map((done, i) => (
+                  <i key={i} data-met={done} />
+                ))}
+              </div>
               <div className={c.preflight}>
                 {[
                   [
@@ -714,8 +727,10 @@ export function Decisions({
                   </div>
                 ))}
               </div>
-              <h3>Risk to test</h3>
-              <p>{selected.risk}</p>
+              <div className={d.reviewNote}>
+                <span className={c.kicker}>Risk to test</span>
+                <p>{selected.risk}</p>
+              </div>
             </>
           ) : (
             <>
@@ -726,7 +741,15 @@ export function Decisions({
                 {proposed.plan.title} · {proposed.owner}
               </h3>
               <p>{proposed.plan.action}</p>
-              <p>{proposed.note}</p>
+              <div className={d.reviewNote}>
+                <span className={c.kicker}>
+                  Saved rationale · v{proposed.version}
+                </span>
+                <p>{proposed.note}</p>
+              </div>
+              {latest.kind === "rejected" && (
+                <p role="status">Review declined · {latest.note}</p>
+              )}
               <button
                 className={c.link}
                 onClick={() =>
@@ -754,10 +777,15 @@ export function Decisions({
               </details>
               {latest.kind === "proposed" && review && (
                 <>
-                  <small>
-                    Enter your reason in the action field. Review applies to
-                    this saved version only.
-                  </small>
+                  <small>Review applies to this saved version only.</small>
+                  <button
+                    className={c.link}
+                    onClick={() =>
+                      document.getElementById("action-reason")?.focus()
+                    }
+                  >
+                    Enter review reason <ArrowRight size={14} />
+                  </button>
                   <div className={c.row}>
                     <button
                       className={c.cta}
@@ -943,6 +971,9 @@ export function Decisions({
                     : "Self-reported."}{" "}
                   No verified cash savings.
                 </p>
+              )}
+              {["measured", "reconciled"].includes(latest.kind) && (
+                <Outcome entry={latest} />
               )}
               <h3>Version history</h3>
               {history.toReversed().map((e) => (

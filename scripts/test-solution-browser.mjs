@@ -51,7 +51,15 @@ try {
       "Decisions",
     ]) {
       await nav(stage);
-      await page.waitForTimeout(70);
+      if (stage === "Evidence")
+        await page
+          .getByRole("group", {
+            name: "Filter occurrences by elapsed interval",
+          })
+          .waitFor();
+      if (stage === "Decisions")
+        await page.getByText("Prepare for review", { exact: true }).waitFor();
+      await page.waitForTimeout(100);
       const overflow = await page.evaluate(
         () => document.documentElement.scrollWidth - innerWidth,
       );
@@ -64,7 +72,13 @@ try {
     console.log("Passed", width);
   }
   await page.setViewportSize({ width: 1280, height: 920 });
+  await nav("Pulse");
+  await click("Frequency");
+  await click(/^Trace from CRM/);
+  await page.getByRole("heading", { name: "Picking assigned" }).waitFor();
+  await click("Elapsed time");
   await nav("Opportunities");
+  await click(/^Rank 01,/);
   await click(/^Typical delay/);
   await click("Next eight");
   await click("Previous eight");
@@ -91,20 +105,59 @@ try {
   }
   await page.getByLabel("Evidence set").selectOption("workspace");
   await click("Trace evidence");
+  await click(/^Filter 12–24h/);
+  await click("Inspect 26 intervals");
+  await page.getByText("1–12 of 26").waitFor();
+  await click("Pin interval");
+  await click("Next cases");
+  await page.getByText("13–24 of 26").waitFor();
+  await click("Next cases");
+  await page.getByText("25–26 of 26").waitFor();
+  await page.getByText(/Pinned · NS-/).waitFor();
+  const cases = page.getByRole("button", { name: /^NS-.*h$/ });
+  assert.equal(await cases.count(), 2);
+  for (const name of await cases.allTextContents()) {
+    const h = Number(name.match(/([0-9]{2}(?:[.][0-9]+)?)h$/)?.[1]);
+    assert(h >= 12 && h <= 24, name);
+  }
+  await click("Clear interval · 12–24h");
+  await page.getByText("1–12 of 132").waitFor();
   await click("Next cases");
   await click("Previous cases");
   await click("Model the economics");
+  await click("1Y");
+  await page.getByLabel("Inspect cash by month").press("ArrowRight");
+  await page.getByText("Month 13 / 60").waitFor();
+  await click("Test threshold");
+  assert.equal(
+    await page.getByRole("slider", { name: /Adoption/ }).inputValue(),
+    "34",
+  );
+  await click("Reset");
+  await click("5Y");
   await page.getByLabel(/Active min removed/).fill("14");
   await click("Model Integration");
   await page.getByLabel(/Active min removed/).fill("23");
   await click("Model Rules");
   assert.equal(await page.getByLabel(/Active min removed/).inputValue(), "14");
   await click("Compare solutions");
+  await click("Exception");
+  await click(/03 · Human review/);
+  await page.getByText("Review withheld").waitFor();
+  await click("Next step");
+  await page.getByText("Records disagree").waitFor();
+  await click("Normal flow");
   await click(/Custom software/);
   await click("Prepare review");
-  await page.getByLabel("Accountable owner").fill("Test owner");
+  await click(/^Approval Pending/);
+  await page.getByText(/Approval unlocks the implementation brief/).waitFor();
+  await click("Name an owner");
+  const owner = page.getByLabel("Accountable owner");
+  assert(await owner.evaluate((el) => el === document.activeElement));
+  await owner.fill("Test owner");
   const note = page.getByLabel(/Reason or evidence/);
   await note.fill("Fictional test proposal");
+  await page.getByText("Ready to propose").waitFor();
   await click("Propose version 1");
   await page.getByText("Version 1 · proposed").waitFor();
   assert.equal(await page.getByText("Export approved blueprint").count(), 0);
