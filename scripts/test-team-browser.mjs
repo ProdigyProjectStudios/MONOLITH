@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { setTimeout as delay } from "node:timers/promises";
 import { chromium } from "playwright-core";
 
-const origin = "http://127.0.0.1:9016";
+const origin = "http://127.0.0.1:" + Number(process.env.MONOLITH_TEST_PORT || 9016);
 const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM_PATH || "/usr/bin/chromium",
   args: ["--disable-gpu", "--disable-webgl", "--disable-dev-shm-usage"],

@@ -4,7 +4,7 @@ import { mkdir } from "node:fs/promises";
 import path from "node:path";
 import { chromium } from "playwright-core";
 
-const origin = "http://127.0.0.1:3000";
+const origin = "http://127.0.0.1:" + Number(process.env.MONOLITH_TEST_PORT || 3000);
 const out = process.env.MONOLITH_QA_OUTPUT;
 if (out) await mkdir(out, { recursive: true });
 const browser = await chromium.launch({
@@ -88,6 +88,10 @@ try {
       .getByRole("button", { name: "Test approval windows" })
       .waitFor();
     await capture("risk");
+    await board.getByRole("button", {name: "Test approval windows"}).click();
+    await board.locator("summary").filter({hasText:/^Explain /}).first().click();
+    await board.getByText(/The window changes elapsed time only/).waitFor();
+    await board.getByRole("button", {name: "Close trial"}).click();
     await press(/^Cost overruns/i);
     await capture("overrun");
     assert.match(await board.innerText(), /£120 over/i);

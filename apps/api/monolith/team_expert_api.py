@@ -13,6 +13,7 @@ from .access import require_capability, tenant
 from .team_api import editable, invalidate, version
 from .team_expertise import (
     METHOD,
+    conflict,
     descendants,
     evidence,
     guidance,
@@ -271,6 +272,8 @@ async def ask(pid: str, req: Question, t: str = Depends(tenant)):
         ),
         None,
     )
+    if req.provider == "agent" and (warning := conflict(p, req.step)):
+        raise HTTPException(409, warning + " Project search remains available.")
     ranked = retrieve(evidence(p, req.step), req.question, previous)
     if req.provider == "agent":
         try:

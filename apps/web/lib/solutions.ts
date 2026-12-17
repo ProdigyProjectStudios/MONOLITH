@@ -23,7 +23,17 @@ export type Plan = {
   risk: string;
   contract: string;
 };
+type DecisionBasis = {
+  version: number;
+  priority: string;
+  baseline: string;
+  counterexample: { start: string; end: string; hours: number };
+  measurement: string;
+  tests: string[];
+  gate: string;
+};
 export type Signal = {
+  basis?: DecisionBasis;
   id: string;
   start: string;
   end: string;
@@ -174,7 +184,12 @@ export type Entry = {
   actor: string;
   note: string;
   kind:
-    "proposed" | "approved" | "rejected" | "pilot" | "measured" | "reconciled";
+    | "proposed"
+    | "approved"
+    | "rejected"
+    | "pilot"
+    | "measured"
+    | "reconciled";
   hours?: number;
   expected?: number;
   start?: string;
@@ -190,6 +205,8 @@ export type Entry = {
 };
 export type Proposal = Entry & {
   signal: Signal;
+  basis?: DecisionBasis;
+  downside?: ReturnType<typeof forecast>;
   owner: string;
   inputs: Inputs;
   forecast: ReturnType<typeof forecast>;

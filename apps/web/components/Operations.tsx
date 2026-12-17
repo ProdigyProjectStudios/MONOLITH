@@ -375,6 +375,7 @@ export function Operations({
             </Economics>
           ) : stage === "Solution" ? (
             <Design
+              evidence={() => go("Evidence")}
               key={key}
               s={item}
               option={draft.option}

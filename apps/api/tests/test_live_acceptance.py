@@ -308,7 +308,9 @@ def test_auth_and_actual_missing_provider_refusal(monkeypatch, tmp_path):
     monkeypatch.setattr(
         store, "engine", create_engine("sqlite:///" + str(tmp_path / "test.db"))
     )
-    monkeypatch.setenv("TENANT_TOKENS", json.dumps({"northstar": "workspace-test-key"}))
+    monkeypatch.setenv("TENANT_IDENTITIES", json.dumps({
+        "northstar": {"owner": {"role": "admin", "token": "workspace-test-key"}}
+    }))
     monkeypatch.delenv("OPENAI_API_KEY", raising=False)
     monkeypatch.delenv("REDIS_URL", raising=False)
     args = SimpleNamespace(start=True, days=30, timeout=5)

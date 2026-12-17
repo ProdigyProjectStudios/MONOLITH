@@ -29,6 +29,18 @@ function utc(raw: string) {
     }) + " UTC"
   );
 }
+function pilotChecks(a: Approach, count: number) {
+  return [
+    "Process owner · Keep today’s workflow as a control. Compare a manual checklist with " +
+      a.name +
+      " before funding a build.",
+    "Engineering · Recheck all " +
+      count +
+      " evidence references against the approved snapshot. Replay duplicates and denied access in a read-only shadow run. Require zero unauthorised actions.",
+    "Finance · Compare matched volumes, exceptions and hands-on minutes. Record queue time separately. Require a measured improvement without a higher error rate.",
+    "Release owner · Hold release if any dependency changes. Restore manual routing and reconcile each case before retrying.",
+  ];
+}
 function markdown(
   run: InvestigationRun,
   a: Approach,
@@ -52,6 +64,7 @@ function markdown(
       a.nodes.map((v, i) => i + 1 + ". " + v).join("\n"),
     "## Dependencies\n" + a.dependencies.map((v) => "- " + v).join("\n"),
     "## Complexity\n" + a.complexity,
+    "## Proposed pilot checks\n" + pilotChecks(a, evidence.length).join("\n\n"),
     "## Operational risk\n" + a.risk,
     ...a.artifacts.map(
       (artifact) => "## " + artifact.title + "\n\n" + artifact.body,
@@ -207,6 +220,14 @@ export default function BlueprintDossier({
           <h3>
             <FileCode2 size={16} /> Engineering specification
           </h3>
+          <details>
+            <summary>
+              <ShieldCheck size={15} /> Proposed pilot checks
+            </summary>
+            {pilotChecks(approach, evidence.length).map((line) => (
+              <p key={line}>{line}</p>
+            ))}
+          </details>
           {approach.artifacts.map((artifact, index) => (
             <details key={artifact.title} open={index === 0 ? true : undefined}>
               <summary>

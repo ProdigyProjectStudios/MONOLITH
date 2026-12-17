@@ -231,6 +231,7 @@ export function Economics({
   );
 }
 export function Design({
+  evidence,
   s,
   option,
   choose,
@@ -238,6 +239,7 @@ export function Design({
   back,
   next,
 }: {
+  evidence: () => void;
   s: Signal;
   option: number;
   choose: (i: number) => void;
@@ -249,6 +251,7 @@ export function Design({
   const [exception, test] = useState(false);
   const plan = s.options[option];
   const rec = recommendation(s);
+  const stress = forecast({ ...a, adoption: a.adoption / 2, cash: 0 });
   const nodes = [
     {
       title: s.systems[0],
@@ -391,8 +394,19 @@ export function Design({
       <div className={c.grid}>
         <section className={c.panel}>
           <div className={c.kicker}>Operating change</div>
-          <h3>Today</h3>
-          <p>{rec.why}</p>
+          <h3>Hold the current process</h3>
+          <p>{s.basis?.baseline}</p>
+          <p>{s.basis?.priority ?? rec.why}</p>
+          {s.basis && (
+            <>
+              <button className={c.link} onClick={evidence}>
+                Compare source pairs · fastest{" "}
+                {fmt(s.basis.counterexample.hours, 3)}h / median{" "}
+                {fmt(s.median, 3)}h <ArrowRight size={14} />
+              </button>
+              <p>{s.basis.measurement}</p>
+            </>
+          )}
           <p>
             {s.count} observed transitions from {s.systems[0]} to {s.systems[1]}
             . Confirm who carries out each step.
@@ -402,7 +416,20 @@ export function Design({
         </section>
         <section className={c.panel}>
           <div className={c.kicker}>Acceptance plan</div>
-          <h3>Replay → shadow → pilot</h3>
+          <h3>What would change the decision?</h3>
+          <p>{s.basis?.tests[option] ?? rec.why}</p>
+          {option > 0 && (
+            <button className={c.link} onClick={() => choose(0)}>
+              Test process redesign <ArrowRight size={14} />
+            </button>
+          )}
+          <h3>{money(stress.years[5])} · five-year downside</h3>
+          <p>
+            Halve adoption to {fmt(a.adoption / 2, 1)}% and convert no released
+            time to cash. Prevented losses still count at the reduced adoption
+            rate.
+          </p>
+          <p>{s.basis?.gate}</p>
           <p>
             Replay duplicates, missing keys and permission failures. Require
             zero duplicate actions and full traceability before a pilot. Keep
@@ -455,7 +482,8 @@ export function Decisions({
   const latest = history.at(-1),
     revision = history.length;
   const proposed = history.findLast((e) => e.kind === "proposed") as
-    Proposal | undefined;
+    | Proposal
+    | undefined;
   const selected = s.options[option];
   const url = "solutions/" + s.id;
   useEffect(() => {
@@ -1274,6 +1302,24 @@ function brief({
         x.end.id,
     ),
     "",
+    ...(p.basis
+      ? [
+          "Decision basis v" + p.basis.version,
+          p.basis.baseline,
+          p.basis.priority,
+          "Fastest pair · " +
+            p.basis.counterexample.start +
+            " → " +
+            p.basis.counterexample.end +
+            " · " +
+            p.basis.counterexample.hours +
+            "h",
+          p.basis.measurement,
+          p.basis.tests[p.option],
+          p.basis.gate,
+          "",
+        ]
+      : []),
     "02   PROPOSED DESIGN",
     p.plan.action,
     p.plan.contract,
@@ -1283,6 +1329,12 @@ function brief({
     ...keys.map((k) => fields[k][0] + " · " + p.inputs[k]),
     "Annual capacity · " + fmt(p.forecast.hours, 1) + " hours",
     "Annual net cash · " + money(p.forecast.net),
+    ...(p.downside
+      ? [
+          "Five-year net at half adoption and zero cashable labour · " +
+            money(p.downside.years[5]),
+        ]
+      : []),
     "Five-year net · " + money(p.forecast.years[5]),
     ...(p.comparisons ?? []).map(
       (x) =>

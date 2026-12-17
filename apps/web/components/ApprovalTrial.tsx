@@ -1,7 +1,8 @@
 "use client";
 import { useEffect, useState } from "react";
 import { Clock3, ArrowRight, RotateCcw } from "lucide-react";
-import { type Team } from "../lib/team";
+import { extraHours } from "../lib/decisionMetrics";
+import { type Team, currency } from "../lib/team";
 import { type Visit, ranked } from "../lib/teamWork";
 import { request } from "../lib/client";
 import { FieldTitle } from "./Overview";
@@ -81,6 +82,14 @@ export function ApprovalTrial({
   const change = outcome
     ? day(team.schedule.plans[selected].eta) - day(outcome.eta)
     : 0;
+  const constraint = team.schedule.plans[selected]?.tasks
+    .filter((t) => t.capacity_wait > 0)
+    .sort((a, b) => b.capacity_wait - a.capacity_wait)[0];
+  const upstream = active.find((p) => p.id === project?.after);
+  const stress =
+    project && constraint
+      ? extraHours(project, constraint.department, 1)
+      : null;
   return (
     <div className={ds.trial}>
       <div>
@@ -162,6 +171,57 @@ export function ApprovalTrial({
                       (outcome.late === -1 ? " day" : " days") +
                       " to spare."}
               </p>
+            )}
+            {project && outcome && (
+              <details className={ds.finding} key={selected}>
+                <summary>
+                  Explain {project.name} ·{" "}
+                  {change === 0 ? "Release unchanged" : "Decision and cost"}
+                </summary>
+                <p>
+                  {project.owner || "Project owner"} ·{" "}
+                  {upstream
+                    ? "Confirm the release of " +
+                      upstream.name +
+                      " before scheduling the build."
+                    : outcome.late > 0
+                      ? "Revisit scope or the requested date with the client before committing."
+                      : "Confirm reviewer availability before relying on this date."}
+                </p>
+                {constraint && (
+                  <p>
+                    Largest capacity delay · {constraint.owner} on{" "}
+                    {team.steps[constraint.step][0]} ({constraint.capacity_wait}{" "}
+                    weekdays). Check reassignment in Schedule. This delay may
+                    overlap other work.
+                  </p>
+                )}
+                <p>
+                  The window changes elapsed time only. Forecast margin{" "}
+                  {project.commercial.forecast.margin == null
+                    ? "needs a nonzero fee"
+                    : project.commercial.forecast.margin + "%"}
+                  .
+                  {constraint && stress && (
+                    <>
+                      {" "}
+                      One extra paid hour in {constraint.department} adds{" "}
+                      {currency(stress.added)}
+                      {stress.margin == null
+                        ? "."
+                        : " and would leave " + stress.margin + "% margin."}
+                    </>
+                  )}
+                </p>
+                <button
+                  className={css.inline}
+                  onClick={() =>
+                    visit({ view: "Schedule", project: project.id })
+                  }
+                >
+                  Inspect dependencies →
+                </button>
+              </details>
             )}
             {active.map((p) => {
               const previous = team.schedule.plans[p.id].eta;

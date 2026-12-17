@@ -266,9 +266,40 @@ def options(s):
     ]
 
 
+def decision_basis(s):
+    """A replayable reading of one observed edge, independent of proposed costs."""
+    shortest = min(s["proof"], key=lambda pair: pair["hours"])
+    if s["cases"] < 5:
+        priority = "Observe more cases before investing. A few journeys can dominate the total."
+    elif s["ties"]:
+        priority = f"Check source order first. {s['ties']} pairs share a timestamp."
+    elif s["repeats"]:
+        priority = f"Classify {s['repeats']} revisits. A mandatory second check can look like rework."
+    elif s["p90"] > 2 * s["median"]:
+        priority = "Inspect the slow tail separately. Compare the longest cases with typical ones."
+    else:
+        priority = "Check frequency against routine handling time. A frequent step can accumulate hours even when each case moves quickly."
+    return dict(
+        version=1,
+        priority=priority,
+        counterexample=dict(start=shortest["start"]["id"],end=shortest["end"]["id"],hours=shortest["hours"]),
+        baseline="Keep the current process as a matched control. Incremental build cost and benefit are both zero. Current operating cost is unknown.",
+        measurement="Separate hands-on minutes, queue time and off-hours. Event gaps alone cannot price labour.",
+        tests=[
+            "Observe one shift first. If ownership and intake are already clear, check upstream delays before changing the process.",
+            "Trial an intake checklist first. Automate only stable rules with a named policy owner and reviewed exceptions.",
+            "Compare a manual extract first. Confirm duplicate entry, read permissions and unique matching keys on both systems.",
+            "Try a template and rules first. Require an unresolved judgement task, authorised sources, a spend cap and a cited review sample.",
+            "Trial the existing queue first. Document the missing control and verify the source of truth and maintenance owner before building.",
+        ],
+        gate="Proposed pilot gate · Compare at least 30 matched cases per group. Require lower median active minutes or elapsed time, no higher exception rate and zero unauthorised actions. Stop on failure and restore the manual queue.",
+    )
+
+
 def enrich(report):
     for signal in report["signals"]:
         signal["options"] = options(signal)
+        signal["basis"] = decision_basis(signal)
     return report
 
 

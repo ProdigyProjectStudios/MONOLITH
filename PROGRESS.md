@@ -1,5 +1,9 @@
 # Implementation progress
 
+## Evidence, pilot checks and specialist constraints after a4e84c9
+
+npm ci, portable refresh, TypeScript, build, 34 Node tests, the API rerun (291 before removing five manifest-only checks and adding one real visual check), and the revised 21-test evaluation passed. Six-width Operations and Opportunities, offline worker, gateway expiry, named roles, guest expert, 2D Agency and original Studio, seeded Executive and intercepted mobile creative tests passed. The first run exposed obsolete shared-identity fixtures, a literal newline in test data and a disk limit during Docker setup. Tests now use named admins for live-mode permission checks, keep legacy denial and use fresh loopback ports. No model or external actions.
+
 ## Shared inference controls after 5f9767a
 
 84 targeted API tests passed with synthetic provider responses. Shared SQL allowance, workflow switches, uncertain holds, pause and redacted status implemented. Requires verified global prior usage and operator rates before later authorised tests. Platform spend controls remain external.

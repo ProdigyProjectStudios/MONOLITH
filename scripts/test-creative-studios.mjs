@@ -4,7 +4,7 @@ import { mkdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { chromium } from "playwright-core";
 
-const origin = "http://127.0.0.1:3000";
+const origin = "http://127.0.0.1:" + Number(process.env.MONOLITH_TEST_PORT || 3000);
 const out = process.env.MONOLITH_QA_OUTPUT;
 if (out) await mkdir(out, { recursive: true });
 const team = await (await fetch(origin + "/api/team")).json();

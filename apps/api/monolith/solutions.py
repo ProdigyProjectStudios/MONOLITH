@@ -9,7 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from sqlalchemy import select
 from . import store
 from .access import current_principal, tenant
-from .discovery import discover, enrich, options, trace
+from .discovery import decision_basis, discover, enrich, options, trace
 from .team_store import named
 
 router = APIRouter(prefix="/api/solutions")
@@ -249,6 +249,8 @@ def propose(req: Proposal, t: str = Depends(tenant)):
             owner=req.owner,
             inputs=req.inputs.model_dump(),
             forecast=forecast(req.inputs),
+            basis=decision_basis(signal),
+            downside=forecast(req.inputs.model_copy(update={"adoption": req.inputs.adoption / 2, "cash": 0})),
             option=req.option,
             plan=plan,
             comparisons=comparisons,

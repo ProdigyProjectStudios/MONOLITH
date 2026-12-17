@@ -25,7 +25,10 @@ def client(tmp_path, monkeypatch):
     engine = create_engine("sqlite:///" + str(tmp_path / "workspace.db"))
     monkeypatch.setattr(store, "engine", engine)
     monkeypatch.setenv(
-        "TENANT_TOKENS", '{"northstar":"test-token","other":"other-token"}'
+        "TENANT_TOKENS", '{"other":"other-token"}'
+    )
+    monkeypatch.setenv(
+        "TENANT_IDENTITIES", '{"northstar":{"owner":{"role":"admin","token":"test-token"}}}'
     )
     monkeypatch.delenv("OPENAI_API_KEY", raising=False)
     monkeypatch.delenv("REDIS_URL", raising=False)
@@ -145,6 +148,7 @@ def test_authority_provenance_and_live_configuration(client, monkeypatch):
     url = "/api/investigations/" + run["id"]
     assert client.post(url + "/approve", json={"approach": "queue"}).status_code == 409
     client.headers["Authorization"] = "Bearer other-token"
+    assert client.post("/api/investigations", json={"mode": "live"}).status_code == 403
     assert client.get("/api/investigations").json() == {"runs": []}
     assert client.get(url).status_code == 404
     assert client.get(url + "/events").status_code == 404

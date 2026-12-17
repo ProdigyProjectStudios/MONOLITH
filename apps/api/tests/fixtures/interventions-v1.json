@@ -1,0 +1,14 @@
+[
+  {"case":"ordinary","observations":32,"ties":0,"repeats":0,"expect":"frequency"},
+  {"case":"thin evidence","observations":2,"ties":0,"repeats":0,"expect":"Observe more"},
+  {"case":"ambiguous order","observations":30,"ties":3,"repeats":0,"expect":"source order"},
+  {"case":"possible rework","observations":30,"ties":0,"repeats":4,"expect":"mandatory"},
+  {"case":"duplicate events","test":"test_ingestion.py::test_failed_duplicate_rolls_back_rows_source_receipt_and_revisions"},
+  {"case":"cross tenant","test":"test_role_access.py::test_approval_attribution_upload_and_cross_tenant_lookup"},
+  {"case":"stale approval","test":"test_solutions.py::test_changed_evidence"},
+  {"case":"unsupported citation","test":"test_team_expert.py::test_model_rejects_bad_citations_and_stale_answers"},
+  {"case":"misleading savings","elapsed":9999,"minutes":0},
+  {"case":"copy drift","copy":"Guaranteed results for everyone","exclude":"guaranteed"},
+  {"case":"creative drift","copy":"Talk today for a new plan","exclude":"plan"},
+  {"case":"budget overrun","test":"test_inference_budget.py::test_out_of_bounds_usage_stops_other_workers"}
+]

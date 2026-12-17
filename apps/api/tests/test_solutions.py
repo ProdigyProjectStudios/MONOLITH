@@ -271,6 +271,12 @@ def test_compared_costs_and_independent_pilot_review(service):
         == 422
     )
     proposal = call("/propose", dict(p, comparisons=[comparison])).json()[0]
+    basis = proposal["basis"]
+    assert basis["version"] == 1
+    assert basis["counterexample"]["hours"] == min(pair["hours"] for pair in proposal["signal"]["proof"])
+    assert len(basis["tests"]) == 5
+    assert proposal["downside"]["cash"] == proposal["forecast"]["avoided"] / 2
+    assert proposal["downside"]["hours"] == proposal["forecast"]["hours"] / 2
     assert proposal["comparisons"][0]["forecast"]["years"][0] == -1200
     base = dict(signal=p["signal"], note="Human review of sample")
     assert (

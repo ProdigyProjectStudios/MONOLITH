@@ -38,6 +38,23 @@ def active(p, step):
     ]
 
 
+def conflict(p, step, brief=None):
+    """Only prove contradictions in explicit constraints, never infer intent from prose."""
+    rules = [item for item in active(p, step)
+             if item["kind"] == "standard" and item["step"] == step]
+    required = [item["value"].casefold() for item in rules if item["rule"] in ("include", "each")]
+    forbidden = [item["value"].casefold() for item in rules if item["rule"] == "exclude"]
+    if brief:
+        required.append(brief["include"].casefold())
+        forbidden.append(brief["exclude"].casefold())
+    if any(b and b in a for b in forbidden for a in required):
+        return "Guidance conflict. Required wording contains an excluded phrase. Ask the owner to resolve it before drafting."
+    limits = [int(item["value"]) for item in rules if item["rule"] == "length"]
+    if limits and any(len(a) > min(limits) for a in required):
+        return "Guidance conflict. Required wording exceeds the line limit. Review the approved standards."
+    return ""
+
+
 def quality(p, step, text, report):
     """Only explicit specialist rules prevent sign-off. Built-in checks are advisory."""
     checks = []
@@ -214,6 +231,8 @@ def evidence(p, step):
 
 
 def guidance(p, step):
+    if warning := conflict(p, step):
+        return warning, step
     node = p["nodes"][step]
     state = node["state"]
     blocked = [k for k in STEPS[step][3] if p["nodes"][k]["state"] != "approved"]

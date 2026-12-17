@@ -169,6 +169,8 @@ try {
     await readFile(await (await download).path(), "utf8"),
   );
   assert.equal(blueprint.proposal.inputs.minutes, 14);
+  assert.match(blueprint.proposal.basis.gate, /30 matched cases/);
+  assert.equal(blueprint.proposal.downside.hours, blueprint.proposal.forecast.hours / 2);
   assert.equal(blueprint.proposal.plan.title, "Custom software");
   assert.equal(blueprint.history[0].kind, "approved");
   assert.equal(

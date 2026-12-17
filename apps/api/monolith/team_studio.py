@@ -1,5 +1,6 @@
 """Project alternatives never update the reviewed version or its dependencies."""
 import json
+import re
 import time
 import uuid
 from typing import Annotated, Literal
@@ -9,7 +10,9 @@ from pydantic import Field, TypeAdapter
 
 from . import store, team_agents as agents
 from .access import require_capability, tenant
-from .team_api import editable
+from .team_api import creative_checks, editable
+from .team_expertise import conflict, quality
+from .team_site import HEX, foreground
 from .team_planning import Strict
 from .team_store import get, named, now, project, put, record
 
@@ -69,6 +72,34 @@ def candidates(raw, visual, req, line):
     return options
 
 
+def check_option(p, req, version, value):
+    """Evaluate the proposed edit with its surrounding draft, without saving a version."""
+    step = req.step
+    if isinstance(value, dict):
+        if (foreground(value["ink"]) == foreground(value["paper"])
+                or len({value[k].casefold() for k in ("ink", "paper", "accent")}) < 3):
+            raise ValueError
+        base = re.sub(r"^Visual direction · .*$", "", version["text"], flags=re.M).rstrip()
+        if step == "creative":
+            base = re.sub(HEX, value["ink"], base, count=1)
+        spec = (
+            "{style} direction · {ink} primary · {paper} background · {accent} accent"
+            " · {typography} / Sans · {voice} · Positioning · {positioning}"
+        ).format(**value)
+        if value["headline"].strip():
+            spec += " · Headline · " + value["headline"].strip()
+        text = base + "\nVisual direction · " + spec
+    else:
+        lines = version["text"].splitlines()
+        lines[req.page] = value
+        text = "\n".join(lines)
+    checks = quality(p, step, text, None)
+    if brief := version.get("creative_brief"):
+        checks.extend(creative_checks(step, text, brief))
+    if any(check["rule"] and not check["passed"] for check in checks):
+        raise ValueError
+
+
 def save(c, t, p, req, values):
     key = req.step
     node = p["nodes"][key]
@@ -120,6 +151,8 @@ async def alternatives(pid: str, req: Alternative, t: str = Depends(tenant)):
             return save(c, t, p, req, [value])
         if req.selection and (req.step != "copy" or line.count(req.selection) != 1):
             raise HTTPException(422, "Choose a unique passage in the saved copy.")
+        if warning := conflict(p, req.step, version.get("creative_brief")):
+            raise HTTPException(409, warning)
         lock = pid + "/" + req.step
         if get(c, t, "explore", lock, {}).get("until", 0) > time.time():
             raise HTTPException(409, "Exploration is already running for this stage.")
@@ -150,6 +183,8 @@ async def alternatives(pid: str, req: Alternative, t: str = Depends(tenant)):
     try:
         raw = await agents.AgentProvider("alternatives").complete(req.step, inputs, task)
         values = candidates(raw, visual, req, line)
+        for value in values:
+            check_option(p, req, version, value)
     except Exception:  # Provider output and details stay out of error messages.
         values = []
     with store.locked(t) as c:
@@ -163,7 +198,7 @@ async def alternatives(pid: str, req: Alternative, t: str = Depends(tenant)):
             reason = "Draft context changed. Refresh the project before exploring again."
         elif not values:
             record(c, t, p, "Exploration failed", req.step)
-            reason = "Could not validate three options. Refresh before retrying."
+            reason = "Could not validate all three options. Check the brief, approved standards and format before retrying."
         else:
             return save(c, t, p, req, values)
     raise HTTPException(409, reason)

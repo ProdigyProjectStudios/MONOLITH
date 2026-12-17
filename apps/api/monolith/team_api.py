@@ -19,7 +19,7 @@ from . import team_agents as agents
 from . import team_intake as intake
 from .access import Principal, require_capability, tenant
 from .settings import identity_registry
-from .team_expertise import active, quality
+from .team_expertise import active, conflict, quality
 from .team_planning import (
     DEPARTMENTS,
     STEPS,
@@ -473,6 +473,8 @@ async def run(pid: str, req: Run, t: str = Depends(tenant)):
                 continue
             if not ready(c, t, p, k):
                 continue
+            if req.provider == "agent" and (warning := conflict(p, k, brief)):
+                raise HTTPException(409, warning)
             claim = uuid.uuid4().hex
             jobs[k] = claim
             node.update(

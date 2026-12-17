@@ -1,5 +1,9 @@
 # MONOLITH · operations intelligence
 
+## Evidence, pilot checks and specialist constraints after a4e84c9
+
+Open Solution to compare a matched control and a downside case. Proposed checks travel with new approved JSON and text exports. Use Test approval windows → Explain on a shared project. See docs/AI-BOUNDARY.md for evaluation v1. Next finish the provider-off Replit packaging and isolated PostgreSQL, Redis and worker rehearsal.
+
 ## Shared inference controls after 5f9767a
 
 See docs/AI-BOUNDARY.md for configuration and limits. Model selection stays unchanged. Next extend evidence-backed interventions, creative and expert checks, then Replit launch preflight. No live calls.
