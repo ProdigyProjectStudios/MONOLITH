@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { type Page, type Rec } from "../lib/types";
 export const menu: { page: Page; icon: LucideIcon }[] = [
+  { page: "Operations intelligence", icon: Activity },
   { page: "Overview", icon: LayoutDashboard },
   { page: "Executive intelligence", icon: Layers3 },
   { page: "Agency operations", icon: Workflow },

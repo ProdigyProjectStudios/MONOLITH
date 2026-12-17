@@ -709,3 +709,6 @@
   background: linear-gradient(90deg, transparent, #8ff0cf66, transparent);
   pointer-events: none;
 }
+.moreMenu {max-height:calc(100dvh - 84px);overflow:auto}
+.menuWrap .moreMenu {left:0;right:auto}
+@media(min-width:1011px) and (max-width:1160px){.link{padding:0 6px}.link > svg:first-child{display:none}}

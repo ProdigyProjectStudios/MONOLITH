@@ -99,6 +99,7 @@ export type State = {
   tenant: string;
 };
 export const pages = [
+  "Operations intelligence",
   "Executive intelligence",
   "Agency operations",
   "Overview",

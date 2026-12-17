@@ -23,6 +23,7 @@ import { confirmTeamExit } from "./teamEdits";
 import { TeamWorkspace } from "./TeamWorkspace";
 import { GuestWorkspace } from "./GuestWorkspace";
 import { writeTarget, type Target } from "../lib/teamWork";
+import { Operations } from "./Operations";
 import { Executive, Agency } from "./Executive";
 import { Detail } from "./Detail";
 import HandoffAtlas from "./HandoffAtlas";
@@ -41,6 +42,7 @@ import BlueprintDossier from "./BlueprintDossier";
 import Processes from "./ProcessExplorer";
 import { Agents, Blueprint, MapView, Opportunities, Sources } from "./Workspaces";
 const workAtmospheres = {
+  "Operations intelligence": "monitor",
   "Executive intelligence": "monitor",
   "Agency operations": "blueprint",
   Opportunities: "opportunities",
@@ -50,6 +52,7 @@ const workAtmospheres = {
   "Data sources": "sources",
 } as const;
 const copy: Record<Page, [string, string]> = {
+  "Operations intelligence": ["Operations intelligence", "Trace delays to source records, estimate value and design a better workflow."],
   "Executive intelligence": [
     "Executive intelligence",
     "See which deadlines are at risk, where costs are rising and what you can change.",
@@ -172,6 +175,7 @@ function FullWorkspace() {
     const fn = () => {
       const next = initialPage();
       const url = new URL(location.href);
+      if (next !== "Operations intelligence") for (const k of ["stage","sample","signal"]) url.searchParams.delete(k);
       if (next !== "Agency operations") writeTarget(url);
       if (next === "Business map") {
         setMapMode(mapViews.find(v => v.mode === url.searchParams.get("map"))?.mode ?? "atlas");
@@ -352,6 +356,16 @@ function FullWorkspace() {
         <TopBar
           page={page}
           navigate={navigate}
+          discover={(stage) => {
+            if (page !== "Operations intelligence" && !confirmTeamExit()) return;
+            const url = new URL(location.href);
+            writeTarget(url);
+            url.hash = "operations-intelligence";
+            url.searchParams.set("stage", stage);
+            history.pushState(null, "", url);
+            window.dispatchEvent(new PopStateEvent("popstate"));
+            window.scrollTo(0,0);
+          }}
           recs={agency ? [] : s?.report.recommendations ?? []}
           openRec={(r) => { setSearch(false); setDrawer(r); }}
           datasetLabel={agency ? shared ? "Team workspace" : "Synthetic portfolio" : s ? datasetLabel : undefined}
@@ -368,7 +382,7 @@ function FullWorkspace() {
                   <i aria-hidden="true">/</i>
                   <b aria-current="page">{page}</b>
                 </nav>
-                {!agency && s?.report.asof && <div className="eyebrow report-stamp">
+                {!agency && page !== "Operations intelligence" && s?.report.asof && <div className="eyebrow report-stamp">
                   <span className="stamp-line" aria-hidden="true" />
                   Evidence through <time dateTime={s.report.asof}>{s.report.asof.slice(0, 10)}</time>
                 </div>}
@@ -410,7 +424,7 @@ function FullWorkspace() {
               </div>
             )}
             {s &&
-              !agency && page !== "Intelligence studio" &&
+              !agency && page !== "Operations intelligence" && page !== "Intelligence studio" &&
               page !== "Continuous intelligence" && (
                 <div className="head-actions">
                   <div className="range-wrap">
@@ -528,7 +542,9 @@ function FullWorkspace() {
           )}
           {s && (
             <WorkspaceStage key={page} motionKey={page === "Business map" ? mapMode : undefined}>
-              {agency && shared ? (
+              {page === "Operations intelligence" ? (
+                <Operations key={JSON.stringify([s.tenant,s.identity?.actor])} s={s} navigate={navigate} />
+              ) : agency && shared ? (
                 <TeamWorkspace sandbox={()=>switchAgency(false)} executive={()=>navigate("Executive intelligence")} />
               ) : agency ? (
                 <Agency myWork={()=>switchAgency(true,{view:"My Work"})} teamWorkspace={()=>switchAgency(true)} key={JSON.stringify([s.tenant,s.identity?.actor])} s={s} navigate={navigate} />

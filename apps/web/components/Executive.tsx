@@ -72,6 +72,7 @@ export function Executive({
           className={css.buttons + " " + css.commandNav}
           aria-label="Delivery workspaces"
         >
+          <button className="btn" onClick={()=>navigate("Operations intelligence")}>Explore processes <ArrowRight size={15}/></button>
           <button
             className="btn primary"
             onClick={() => openAgency(true, { view: "My Work" })}

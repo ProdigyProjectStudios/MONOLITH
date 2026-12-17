@@ -20,8 +20,8 @@ import {
 } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import type { Page, Rec } from "../lib/types";
-import { Mark, number, RecGlyph } from "./UI";
-import OpportunitiesCardCanvas from "./OpportunitiesCardCanvas";
+import { Mark } from "./UI";
+
 import styles from "./WorkspaceNav.module.css";
 
 /** Primary workspace destinations in the bottom drawer. */
@@ -31,19 +31,31 @@ const dockSections: { page: Page; label: string; icon: LucideIcon }[] = [
   { page: "Process explorer", label: "Explorer", icon: GitFork },
   { page: "Intelligence studio", label: "Studio", icon: BrainCircuit },
 ];
-/** Remaining destinations sit in the slim top bar. */
-const barLinks: { page: Page; label: string; icon: LucideIcon }[] = [
-  { page: "Executive intelligence", label: "Executive", icon: Layers3 },
-  { page: "Continuous intelligence", label: "Continuous", icon: Radio },
-  { page: "Agent activity", label: "Agents", icon: Activity },
-  { page: "Data sources", label: "Sources", icon: Database },
-];
-const opportunityLinks: { page: Page; label: string; note: string; icon: LucideIcon }[] = [
-  { page: "Agency operations", label: "Agency operations", note: "Synthetic delivery portfolio", icon: GitFork },
-  { page: "Opportunities", label: "Opportunity register", note: "Every measured opportunity", icon: ScanLine },
-  { page: "Technical blueprint", label: "Technical blueprint", note: "Architectures and roadmaps", icon: Layers3 },
-];
-
+const destinations = [
+ {title:"Discover",icon:Orbit,items:[
+   {page:"Operations intelligence",label:"Operations intelligence",stage:"Pulse",icon:Activity},
+   {page:"Business map",label:"Business map",icon:Orbit},
+   {page:"Process explorer",label:"Process explorer",icon:GitFork},
+   {page:"Data sources",label:"Data sources",icon:Database},
+ ]},
+ {title:"Intelligence",icon:BrainCircuit,items:[
+   {page:"Operations intelligence",label:"Opportunity landscape",stage:"Opportunities",icon:ScanLine},
+   {page:"Intelligence studio",label:"Intelligence studio",icon:BrainCircuit},
+   {page:"Continuous intelligence",label:"Continuous intelligence",icon:Radio},
+   {page:"Agent activity",label:"Agent activity",icon:Activity},
+ ]},
+ {title:"Solutions",icon:Layers3,items:[
+   {page:"Operations intelligence",label:"Investment case",stage:"Economics",icon:Activity},
+   {page:"Operations intelligence",label:"Solution studio",stage:"Solution",icon:Layers3},
+   {page:"Operations intelligence",label:"Decision history",stage:"Decisions",icon:GitFork},
+   {page:"Opportunities",label:"Opportunity register",icon:ScanLine},
+   {page:"Technical blueprint",label:"Technical blueprint",icon:Layers3},
+ ]},
+ {title:"Workspaces",icon:LayoutDashboard,items:[
+   {page:"Agency operations",label:"Agency operations",icon:GitFork},
+   {page:"Overview",label:"Overview",icon:LayoutDashboard},
+ ]},
+] as const;
 /** Closes a popup on outside pointer, Escape, or when focus leaves it. */
 function useDismiss(open: boolean, close: () => void, ref: React.RefObject<HTMLElement | null>, dismissOutside = true) {
   useEffect(() => {
@@ -69,6 +81,7 @@ function useDismiss(open: boolean, close: () => void, ref: React.RefObject<HTMLE
 export function TopBar({
   page,
   navigate,
+  discover,
   recs,
   openRec,
   datasetLabel,
@@ -77,30 +90,34 @@ export function TopBar({
 }: {
   page: Page;
   navigate: (p: Page) => void;
+  discover:(stage:string)=>void;
   recs: Rec[];
   openRec: (r: Rec) => void;
   datasetLabel?: string;
   org: string;
   openSearch: () => void;
 }) {
-  const [opps, setOpps] = useState(false);
+  const [opps, setOpps] = useState("");
   const [more, setMore] = useState(false);
   const oppsRef = useRef<HTMLDivElement>(null);
   const moreRef = useRef<HTMLDivElement>(null);
   const oppsId = useId();
   const moreId = useId();
-  const closeOpps = () => setOpps(false);
+  const closeOpps = () => setOpps("");
   const closeMore = () => setMore(false);
-  useDismiss(opps, closeOpps, oppsRef);
+  useDismiss(!!opps, closeOpps, oppsRef);
   useDismiss(more, closeMore, moreRef);
   const go = (p: Page) => {
-    setOpps(false);
+    setOpps("");
     setMore(false);
     navigate(p);
   };
-  const oppActive = page === "Opportunities" || page === "Technical blueprint";
-  const top = recs.slice(0, 3);
-
+  const pick = (item:typeof destinations[number]["items"][number]) => {
+    closeMore();
+    closeOpps();
+    if ("stage" in item) discover(item.stage);
+    else go(item.page);
+  };
   return (
     <header className={styles.topbar}>
       <button className={styles.brand} aria-label={`MONOLITH overview, ${org}`} onClick={() => go("Overview")}>
@@ -109,84 +126,18 @@ export function TopBar({
       </button>
       <span className={styles.divider} aria-hidden="true" />
       <nav className={styles.links} aria-label="More workspaces" data-workspace-nav="">
-        <div className={styles.menuWrap} ref={oppsRef}>
-          <button
-            className={styles.link}
-            data-active={oppActive || undefined}
-            aria-expanded={opps}
-            aria-controls={oppsId}
-            aria-current={oppActive ? "page" : undefined}
-            onClick={() => setOpps((v) => !v)}
-          >
-            <ScanLine size={15} strokeWidth={1.6} />
-            Opportunities
-            <ChevronDown size={13} className={styles.chev} />
-          </button>
-          <AnimatePresence>
-            {opps && (
-              <MotionPanel kind="menu" className={styles.mega} id={oppsId}>
-                <div className={styles.megaIntro}>
-                  <OpportunitiesCardCanvas className={styles.megaCanvas} />
-                  <strong>Opportunities</strong>
-                  <p>Identify, quantify and prioritise improvement opportunities.</p>
-                  <span>{number(recs.length)} in this analysis window</span>
-                </div>
-                <ul className={styles.megaList}>
-                  {opportunityLinks.map((l) => (
-                    <li key={l.page}>
-                      <button
-                        className={styles.megaItem}
-                        aria-current={page === l.page ? "page" : undefined}
-                        onClick={() => go(l.page)}
-                      >
-                        <l.icon size={15} strokeWidth={1.6} />
-                        <span>
-                          <b>{l.label}</b>
-                          <small>{l.note}</small>
-                        </span>
-                      </button>
-                    </li>
-                  ))}
-                  {top.length > 0 && <li className={styles.megaLabel}>Top findings</li>}
-                  {top.map((r) => (
-                    <li key={r.id}>
-                      <button
-                        className={styles.megaItem}
-                        onClick={() => {
-                          setOpps(false);
-                          openRec(r);
-                        }}
-                      >
-                        <span className={styles.megaGlyph}>
-                          <RecGlyph r={r} />
-                        </span>
-                        <span>
-                          <b>{r.title}</b>
-                          <small>
-                            {r.kind} · {r.score}/100
-                          </small>
-                        </span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </MotionPanel>
-            )}
-          </AnimatePresence>
-        </div>
-        {barLinks.map((l) => (
-          <button
-            key={l.page}
-            className={styles.link}
-            data-active={page === l.page || undefined}
-            aria-current={page === l.page ? "page" : undefined}
-            title={l.page}
-            onClick={() => go(l.page)}
-          >
-            <l.icon size={15} strokeWidth={1.6} />
-            {l.label}
-          </button>
-        ))}
+        <button className={styles.link} data-active={page==="Executive intelligence" || undefined} onClick={()=>go("Executive intelligence")}><Layers3 size={15}/> Executive</button>
+        {destinations.map((d,i)=>{
+          const expanded=opps===d.title;
+          return <div key={d.title} className={styles.menuWrap} ref={expanded?oppsRef:null} onBlur={e=>{if(expanded && e.relatedTarget && !e.currentTarget.contains(e.relatedTarget))closeOpps()}}>
+          <button className={styles.link} aria-expanded={expanded} aria-controls={oppsId+i} data-active={d.items.some(l=>l.page===page && (page!=="Operations intelligence" || d.title==="Discover"))||undefined} onClick={()=>setOpps(expanded?"":d.title)}><d.icon size={15}/>{d.title}<ChevronDown size={13} className={styles.chev}/></button>
+          <AnimatePresence>{expanded && <MotionPanel kind="menu" id={oppsId+i} className={styles.moreMenu} >
+            {d.items.map(l=><button key={l.label} onClick={()=>pick(l)}><l.icon size={15}/>{l.label}</button>)}
+            {d.title==="Intelligence" && recs.length>0 && <><div className={styles.megaLabel}>Top findings</div>
+            {recs.slice(0,3).map(r=><button key={r.id} onClick={()=>{closeOpps();openRec(r)}}><ScanLine size={15}/>{r.title}</button>)}</>}
+          </MotionPanel>}</AnimatePresence>
+          </div>
+        })}
       </nav>
       <div className={styles.right}>
         {datasetLabel && (
@@ -224,23 +175,8 @@ export function TopBar({
                 id={moreId}
                 data-workspace-nav=""
               >
-                {[
-                  ...opportunityLinks.map(({ page: p, label, icon }) => ({
-                    page: p,
-                    label,
-                    icon,
-                  })),
-                  ...barLinks,
-                ].map((l) => (
-                  <button
-                    key={l.page}
-                    aria-current={page === l.page ? "page" : undefined}
-                    onClick={() => go(l.page)}
-                  >
-                    <l.icon size={15} strokeWidth={1.6} />
-                    {l.page}
-                  </button>
-                ))}
+                <button onClick={()=>go("Executive intelligence")}><Layers3 size={15}/>Executive intelligence</button>
+                {destinations.map(d=><div key={d.title}><span className={styles.megaLabel}>{d.title}</span>{d.items.map(l=><button key={l.label} onClick={()=>pick(l)}><l.icon size={15}/>{l.label}</button>)}</div>)}
               </MotionPanel>
             )}
           </AnimatePresence>
