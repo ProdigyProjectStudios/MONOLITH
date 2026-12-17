@@ -1,0 +1,158 @@
+import json
+from concurrent.futures import ThreadPoolExecutor
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import create_engine
+
+from monolith import store
+from monolith.main import app
+from monolith.discovery import discover, EXAMPLES
+from monolith.solutions import Inputs, forecast
+
+inputs = dict(
+    volume=1200,
+    minutes=10,
+    rate=60,
+    coverage=80,
+    adoption=50,
+    cash=25,
+    errors=5,
+    loss=20,
+    build=870,
+    operations=300,
+    maintenance=60,
+    model=30,
+)
+
+
+def test_financial():
+    r = forecast(Inputs(**inputs))
+    assert r == dict(
+        hours=80,
+        capacity=4800,
+        avoided=480,
+        cash=1680,
+        annual=390,
+        net=1290,
+        payback=870 / 1290 * 12,
+        years=[1290 * i - 870 for i in range(6)],
+    )
+    assert forecast(Inputs(**{**inputs, "adoption": 0}))["payback"] is None
+
+
+def test_discovery():
+    assert not discover(dict(events=[], sources=[]), 30)["signals"]
+    for name in EXAMPLES:
+        r = discover({}, 30, name)
+        assert r["cases"] == 72 and r["variants"] >= 3 and r["synthetic"]
+        assert any(s["repeats"] for s in r["signals"])
+        assert sum(s["count"] for s in r["signals"]) == r["events"] - r["cases"]
+        for s in r["signals"]:
+            for pair in s["proof"]:
+                assert pair["start"]["case"] == pair["end"]["case"]
+                assert pair["end"]["activity"] == s["end"]
+
+
+@pytest.fixture
+def service(tmp_path, monkeypatch):
+    engine = create_engine(f"sqlite:///{tmp_path}/cases.db")
+    monkeypatch.setattr(store, "engine", engine)
+    monkeypatch.setenv(
+        "TENANT_IDENTITIES",
+        json.dumps(
+            {
+                t: {
+                    r: {"role": r, "token": f"test-{t}-{r}"}
+                    for r in ["analyst", "approver", "viewer"]
+                }
+                for t in ["northstar", "separate"]
+            }
+        ),
+    )
+    monkeypatch.setenv("MONOLITH_ENV", "production")
+    monkeypatch.setenv("MONOLITH_RATE_LIMIT_PER_MINUTE", "0")
+    with TestClient(app) as client:
+
+        def call(route="", body=None, role="analyst", tenant="northstar"):
+            return client.request(
+                "GET" if body is None else "POST",
+                "/api/solutions" + route,
+                json=body,
+                headers={"Authorization": f"Bearer test-{tenant}-{role}"},
+            )
+
+        result = call().json()
+        yield (
+            call,
+            dict(
+                signal=result["signals"][0]["id"],
+                fingerprint=result["fingerprint"],
+                days=30,
+                revision=0,
+                inputs=inputs,
+                option=2,
+                owner="Ops team",
+                note="Use matched cases",
+            ),
+        )
+    engine.dispose()
+
+
+def test_lifecycle(service):
+    call, proposal = service
+    key = proposal["signal"]
+    path = "/" + key
+    export = path + "/blueprint?revision="
+    assert call("/propose", proposal, "viewer").status_code == 403
+    assert call("/propose", {**proposal, "forecast": {}}).status_code == 422
+    assert call("/propose", {**proposal, "fingerprint": "0" * 16}).status_code == 409
+    assert call("/propose", proposal).json()[0]["forecast"]["net"] == 1290
+    assert call(path, tenant="separate").json() == []
+    assert call(export + "1").status_code == 409
+    base = dict(signal=key, revision=1, note="Checked against queue")
+    review = {**base, "decision": "approved"}
+    assert call("/review", review).status_code == 403
+    assert call("/progress", {**base, "stage": "pilot"}).status_code == 409
+    with ThreadPoolExecutor(2) as pool:
+        assert sorted(
+            pool.map(
+                lambda _: call("/review", review, "approver").status_code, range(2)
+            )
+        ) == [200, 409]
+    assert call(export + "2").json()["proposal"]["synthetic"]
+    assert (
+        call("/progress", {**base, "stage": "pilot", "revision": 2}).status_code == 200
+    )
+    measured = {
+        **base,
+        "stage": "measured",
+        "revision": 3,
+        "volume": 120,
+        "before": 5,
+        "after": 7,
+        "start": "2025-01-01",
+        "end": "2025-02-01",
+    }
+    assert call("/progress", measured).json()[-1]["hours"] == -4
+    assert call("/propose", {**proposal, "revision": 4}).json()[-1]["version"] == 2
+    assert call(export + "4").status_code == 409
+    assert call(export + "5").status_code == 409
+
+
+def test_changed_evidence(service):
+    call, p = service
+    assert call("/propose", p).status_code == 200
+    with store.locked("northstar") as c:
+        row = store.dataset("northstar", c)["events"][0]
+        store.put(c, "northstar", "events", row["id"], {**row, "activity": "Changed"})
+    assert (
+        call(
+            "/review",
+            dict(
+                signal=p["signal"], revision=1, note="human review", decision="approved"
+            ),
+            "approver",
+        ).status_code
+        == 409
+    )

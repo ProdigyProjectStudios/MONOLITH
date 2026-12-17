@@ -1,0 +1,264 @@
+"""Authenticated, version-bound process intervention proposals. No execution side effects."""
+
+import json
+from datetime import datetime, timezone
+from typing import Annotated, Literal
+
+from fastapi import APIRouter, Depends, HTTPException, Query
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from sqlalchemy import select
+from . import store
+from .access import current_principal, tenant
+from .discovery import discover, enrich, options
+from .team_store import named
+
+router = APIRouter(prefix="/api/solutions")
+Days = Annotated[int, Field(ge=1, le=90)]
+Sample = Literal["workspace", "finance", "logistics", "production", "services"]
+Key = Annotated[str, StringConstraints(pattern=r"^[a-f0-9]{16}$")]
+Note = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=4, max_length=1500)
+]
+Cost = Annotated[float, Field(ge=0, le=1e9)]
+Percent = Annotated[float, Field(ge=0, le=100)]
+
+
+class Strict(BaseModel):
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False, strict=True)
+
+
+class Inputs(Strict):
+    volume: Annotated[int, Field(ge=1, le=100000000)]
+    minutes: Annotated[float, Field(ge=0, le=1440)]
+    coverage: Percent
+    adoption: Percent
+    rate: Cost
+    cash: Percent
+    errors: Percent
+    loss: Cost
+    build: Cost
+    operations: Cost
+    maintenance: Cost
+    model: Cost
+
+
+def forecast(a):
+    effective = a.volume * a.coverage * a.adoption / 10000
+    hours = effective * a.minutes / 60
+    capacity = hours * a.rate
+    avoided = effective * a.errors / 100 * a.loss
+    cash = capacity * a.cash / 100 + avoided
+    annual = a.operations + a.maintenance + a.model
+    net = cash - annual
+    return dict(
+        hours=hours,
+        capacity=capacity,
+        avoided=avoided,
+        cash=cash,
+        annual=annual,
+        net=net,
+        payback=a.build / net * 12 if net > 0 else None,
+        years=[net * i - a.build for i in range(6)],
+    )
+
+
+class Change(Strict):
+    signal: Key
+    revision: Annotated[int, Field(ge=0)]
+    note: Note
+
+
+class Proposal(Change):
+    days: Days
+    fingerprint: Key
+    inputs: Inputs
+    option: Annotated[int, Field(ge=0, le=4)]
+    owner: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=2, max_length=100)
+    ]
+
+
+class Review(Change):
+    decision: Literal["approved", "rejected"]
+
+
+class Progress(Change):
+    stage: Literal["pilot", "measured"]
+    volume: Annotated[int, Field(ge=1, le=100000000)] | None = None
+    before: Cost | None = None
+    after: Cost | None = None
+    start: Annotated[str, StringConstraints(pattern=r"^\d{4}-\d{2}-\d{2}$")] | None = (
+        None
+    )
+    end: Annotated[str, StringConstraints(pattern=r"^\d{4}-\d{2}-\d{2}$")] | None = None
+
+
+@router.get("")
+def analyse(
+    days: int = Query(30, ge=1, le=90),
+    sample: Sample = "workspace",
+    t: str = Depends(tenant),
+):
+    return enrich(
+        discover(store.dataset(t) if sample == "workspace" else {}, days, sample)
+    )
+
+
+def history(c, t, key):
+    r = store.records.c
+    result = c.scalar(
+        select(r.payload).where(r.tenant == t, r.kind == "solution", r.id == key)
+    )
+    return json.loads(result) if result else []
+
+
+@router.get("/{signal}")
+def versions(signal: Key, t: str = Depends(tenant)):
+    with store.engine.connect() as c:
+        return history(c, t, signal)
+
+
+def checked(c, t, req):
+    named()
+    rows = history(c, t, req.signal)
+    if req.revision != len(rows):
+        raise HTTPException(409, "The record changed. Reload its history.")
+    return rows
+
+
+def append(c, t, req, rows, kind, **extra):
+    item = dict(
+        kind=kind,
+        at=datetime.now(timezone.utc).isoformat(),
+        actor=current_principal().actor,
+        revision=len(rows) + 1,
+        note=req.note,
+        **extra,
+    )
+    rows.append(item)
+    store.put(c, t, "solution", req.signal, rows)
+    store.log(c, t, "Solution " + kind, req.signal + " r" + str(len(rows)))
+    return rows
+
+
+@router.post("/propose")
+def propose(req: Proposal, t: str = Depends(tenant)):
+    with store.locked(t) as c:
+        rows = checked(c, t, req)
+        report = discover(store.dataset(t, c), req.days)
+        signal = next((x for x in report["signals"] if x["id"] == req.signal), None)
+        if not signal or report["fingerprint"] != req.fingerprint:
+            raise HTTPException(
+                409, "Evidence changed. Refresh discovery and reassess."
+            )
+        if current_principal().role == "demo" and (
+            not report["synthetic"] or report["mixed"]
+        ):
+            raise HTTPException(
+                403, "Demo proposals require exclusively fictional records."
+            )
+        plan = options(signal)[req.option]
+        return append(
+            c,
+            t,
+            req,
+            rows,
+            "proposed",
+            version=1 + sum(r["kind"] == "proposed" for r in rows),
+            signal=signal,
+            days=req.days,
+            asof=report["asof"],
+            fingerprint=req.fingerprint,
+            synthetic=report["synthetic"],
+            mixed=report["mixed"],
+            owner=req.owner,
+            inputs=req.inputs.model_dump(),
+            forecast=forecast(req.inputs),
+            option=req.option,
+            plan=plan,
+            controls=[
+                "Read only the scoped tenant and case. Validate source ID, timestamp and version. Keep sensitive fields out of logs.",
+                "Persist a tenant-scoped unique event key, case ID, decision, actor, policy version and review time. Enforce least privilege and retention.",
+                f"Require a human decision before {signal['end']}. Route missing evidence to {req.owner}. Never infer consent from silence.",
+                "Shadow the current process first. Test duplicates, missing keys, unauthorised reads and failures. Require zero duplicate actions and full traceability before pilot.",
+                "Pause on drift or failed reconciliation. Return outstanding work to the manual queue. Verify source state before retrying.",
+                "Compare active minutes on matched cases and review exception rates with finance before scaling.",
+            ],
+        )
+
+
+@router.post("/review")
+def review(req: Review, t: str = Depends(tenant)):
+    with store.locked(t) as c:
+        rows = checked(c, t, req)
+        if not rows or rows[-1]["kind"] != "proposed":
+            raise HTTPException(409, "Review the current pending version.")
+        p = rows[-1]
+        if (
+            req.decision == "approved"
+            and discover(store.dataset(t, c), p["days"])["fingerprint"]
+            != p["fingerprint"]
+        ):
+            raise HTTPException(409, "Evidence changed. Propose a new version.")
+        return append(c, t, req, rows, req.decision, version=p["version"])
+
+
+@router.post("/progress")
+def progress(req: Progress, t: str = Depends(tenant)):
+    with store.locked(t) as c:
+        rows = checked(c, t, req)
+        if (
+            not rows
+            or rows[-1]["kind"] != {"pilot": "approved", "measured": "pilot"}[req.stage]
+        ):
+            raise HTTPException(409, "Complete the preceding review or pilot first.")
+        fields = {}
+        if req.stage == "measured":
+            try:
+                begin, finish = [
+                    datetime.strptime(d, "%Y-%m-%d").date()
+                    for d in (req.start, req.end)
+                ]
+                if not begin <= finish <= datetime.now(timezone.utc).date() or None in (
+                    req.volume,
+                    req.before,
+                    req.after,
+                ):
+                    raise ValueError
+            except (TypeError, ValueError):
+                raise HTTPException(
+                    422,
+                    "Enter a completed period, volume and comparable active minutes per case.",
+                )
+            p = next(r for r in reversed(rows) if r["kind"] == "proposed")
+            fields = dict(
+                start=req.start,
+                end=req.end,
+                volume=req.volume,
+                before=req.before,
+                after=req.after,
+                hours=(req.before - req.after) * req.volume / 60,
+                expected=p["forecast"]["hours"] * req.volume / p["inputs"]["volume"],
+            )
+        return append(c, t, req, rows, req.stage, version=rows[-1]["version"], **fields)
+
+
+@router.get("/{signal}/blueprint")
+def blueprint(signal: Key, revision: int, t: str = Depends(tenant)):
+    rows = versions(signal, t)
+    if (
+        not rows
+        or revision != len(rows)
+        or rows[-1]["kind"] not in ("approved", "pilot", "measured")
+    ):
+        raise HTTPException(409, "A current approved version is required.")
+    p = next(r for r in reversed(rows) if r["kind"] == "proposed")
+    return dict(
+        scope="Fictional or mixed exercise"
+        if p["synthetic"]
+        else "Proposed implementation",
+        warning="Simulated economics. Approval covers the blueprint only. No release or verified savings.",
+        tenant=t,
+        proposal=p,
+        history=rows[p["revision"] :],
+    )

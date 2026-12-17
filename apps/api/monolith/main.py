@@ -12,6 +12,7 @@ from starlette.concurrency import run_in_threadpool
 
 from . import (
     agency_model,
+    solutions,
     store,
     team_api,
     team_studio,
@@ -83,6 +84,7 @@ app.add_middleware(
 )
 
 
+app.include_router(solutions.router)
 app.include_router(team_api.router)
 app.include_router(team_studio.router)
 app.include_router(team_demo.router)

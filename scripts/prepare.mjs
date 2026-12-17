@@ -15,6 +15,7 @@ for (const name of readdirSync(py).filter((n) =>
   cpSync(path.join(py, name), path.join(dest, name));
 for (const module of [
   "core",
+  "discovery",
   "flagship",
   "evaluation",
   "portable_investigation",

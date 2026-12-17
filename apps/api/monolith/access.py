@@ -49,6 +49,9 @@ ROUTES = {
             "team/projects/{pid}/site",
             "team/projects/{pid}/files/{key}",
             "workspace",
+            "solutions",
+            "solutions/{signal}",
+            "solutions/{signal}/blueprint",
             "records",
             "jobs/{id}",
             "investigations",
@@ -87,6 +90,8 @@ ROUTES = {
     "sources:write": {
         "POST": [
             "team/projects",
+            "solutions/propose",
+            "solutions/progress",
             "team/projects/{pid}/sources",
             "team/projects/{pid}/run",
             "team/projects/{pid}/edit",
@@ -111,6 +116,7 @@ ROUTES = {
             "team/projects/{pid}/close",
             "team/projects/{pid}/proposals/{key}",
             "review",
+            "solutions/review",
             "investigations/{id}/approve",
         ]
     },
