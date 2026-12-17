@@ -6,7 +6,7 @@ The [90-second owner tour](docs/agency-usability/delivery/README.md#90-second-ow
 
 The final build passed the directed draft browser mock, specialist journey through the signed ZIP, QA remediation, four roles, cross-project handoffs and scoped return. The independent batch release passed at 1440, 768 and 390. Guest authentication, revocation, expert guidance, re-review and propagation passed. So did the 2D and software WebGL delivery checks down to 320 px, the separate fictional agency workflow in 2D, and the local session gateway including reload and expiry. Direct HTTP checks confirmed the service on port 3000. Access through the hosted owner's session remains unverified.
 
-The original Studio timed out twice on the first walkthrough when run concurrently with other jobs. A sequential compatibility pass using Chromium with GPU and WebGL disabled passed desktop and mobile, including the guided investigation, replay, approvals, blueprint export and reload. The original timeout limits and application behaviour were preserved. Run browser regressions sequentially on small machines.
+The original Studio timed out twice on the first walkthrough when run concurrently with other jobs. A sequential compatibility pass using Chromium with GPU and WebGL disabled passed desktop and mobile, including the guided investigation, replay, approvals, blueprint export and reload. The isolated rerun with default Chromium graphics also passed the full desktop and mobile suite, including the fresh walkthrough. The original timeout limits and application behaviour were preserved. Run browser regressions sequentially on small machines.
 
 ## Brand, Copy and specialist direction after eeb3cb5
 
