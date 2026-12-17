@@ -93,3 +93,17 @@ def require_model_calls():
 
 def openai_configured():
     return model_calls_enabled() and credential_status()["configured"]
+
+
+def provider_warnings():
+    """Configuration names only. Never return credentials or custom URLs."""
+    issues = []
+    if os.getenv("OPENAI_API_KEY_FILE") and os.getenv("OPENAI_API_KEY"):
+        issues.append("Mounted credential takes precedence over inline key.")
+    if bool(os.getenv(REPLIT_KEY)) != bool(os.getenv(REPLIT_BASE_URL)):
+        issues.append("Incomplete Replit credential pair.")
+    if _explicit_credential() and (os.getenv(REPLIT_KEY) or os.getenv(REPLIT_BASE_URL)):
+        issues.append("Explicit OpenAI configuration overrides Replit.")
+    if replit_managed() and os.getenv("OPENAI_BASE_URL"):
+        issues.append("Replit uses only its paired endpoint.")
+    return issues

@@ -30,6 +30,9 @@ def model_available():
 
 
 class AgentProvider:
+    def __init__(self, workflow="draft"):
+        self.workflow = workflow
+
     creative_brief: dict | None = None
 
     async def draft(self, step, inputs):
@@ -66,7 +69,7 @@ class AgentProvider:
             ),
         )
         provider, _ = connection()
-        async with bounded_provider(provider, budget) as bounded, asyncio.timeout(60):
+        async with bounded_provider(provider, budget, self.workflow) as bounded, asyncio.timeout(60):
             result = await Runner.run(
                 agent,
                 json.dumps(inputs),

@@ -95,7 +95,22 @@ def message(body, text, n):
 
 
 @pytest.fixture
-def managed(monkeypatch):
+def managed(monkeypatch, tmp_path, request):
+    from monolith import inference
+
+    if "client" not in request.fixturenames:
+        engine = create_engine(f"sqlite:///{tmp_path}/transport.db")
+        monkeypatch.setattr(store, "engine", engine)
+        store.init()
+        request.addfinalizer(engine.dispose)
+    # This HTTP fixture replays an entire investigation (>20 requests).
+    # No production setting can increase the historical validation limit.
+    monkeypatch.setattr(inference, "VALIDATION_LIMIT", 128)
+    monkeypatch.setenv("MONOLITH_VALIDATION_CALL_LIMIT", "128")
+    monkeypatch.setenv("MONOLITH_VALIDATION_PRIOR_CALLS", "0")
+    monkeypatch.setenv("MONOLITH_INFERENCE_BUDGET_USD", "500")
+    monkeypatch.setenv("MONOLITH_INPUT_TOKENS_PER_CALL", "500000")
+    monkeypatch.setenv("MONOLITH_INFERENCE_WORKFLOWS", ",".join(inference.WORKFLOWS))
     for name in (
         "OPENAI_API_KEY",
         "OPENAI_API_KEY_FILE",
@@ -112,6 +127,9 @@ def managed(monkeypatch):
     monkeypatch.setenv("AI_INTEGRATIONS_OPENAI_API_KEY", MANAGED_KEY)
     monkeypatch.setenv("AI_INTEGRATIONS_OPENAI_BASE_URL", MANAGED_BASE)
     monkeypatch.setenv("OPENAI_MODEL", MODEL)
+    monkeypatch.setenv("OPENAI_MODEL_PRICING_JSON", json.dumps({
+        MODEL: {"input_per_million_usd": 1, "output_per_million_usd": 4}
+    }))
     endpoint = ManagedEndpoint()
     # Replace only the socket layer; connection(), the bounded provider and the SDK stay real.
     monkeypatch.setattr(
@@ -392,3 +410,38 @@ def test_operations_advice_is_bounded_and_aggregate_only(client,managed,monkeypa
     refs[0]="not-a-source"
     assert ask().status_code==502
     assert len(managed.requests)==2
+
+
+def test_http_denial_and_malformed_usage_keep_attempts(client, managed, monkeypatch):
+    from monolith import inference
+
+    header = as_role("admin")
+    report = client.get("/api/solutions", headers=header).json()
+    payload = dict(days=30, fingerprint=report["fingerprint"],
+                   signal=report["signals"][0]["id"], lens="Engineering", confirm=True)
+    def ask():
+        return client.post("/api/solutions/advice", headers=header, json=payload)
+
+    enable(monkeypatch, team=True)
+    monkeypatch.setenv("MONOLITH_INFERENCE_WORKFLOWS", "draft,expert")
+    assert ask().status_code == 502 and not managed.requests
+    monkeypatch.setenv("MONOLITH_INFERENCE_WORKFLOWS", "operations")
+    async def timeout(request, body):
+        raise httpx.ReadTimeout("private provider details", request=request)
+
+    managed.reply = timeout
+    assert ask().status_code == 502
+    assert len(managed.requests) == 1
+    row, = inference.status()["receipts"].values()
+    assert row["workflow"] == "operations" and row["status"] == "held"
+    assert row["calls"] == 1 and row["micro_usd"] > 0
+    assert "private" not in json.dumps(row)
+
+    async def broken(request, body):
+        return message(body, "not json", 1)
+    managed.reply = broken
+    assert ask().status_code == 502
+    assert len(managed.requests)==2
+    measured = list(inference.status()["receipts"].values())[-1]
+    assert measured["status"]=="reconciled" and measured["micro_usd"]==60
+    assert not any(x in json.dumps(measured) for x in (MANAGED_KEY, "not json", "Engineering"))

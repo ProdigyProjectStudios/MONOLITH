@@ -56,7 +56,7 @@ async def suggest(req: Suggestion):
         ),
     )
     provider, _ = connection()
-    async with bounded_provider(provider, budget) as bounded, asyncio.timeout(60):
+    async with bounded_provider(provider, budget, "rehearsal") as bounded, asyncio.timeout(60):
         result = await Runner.run(
             agent,
             req.model_dump_json(),

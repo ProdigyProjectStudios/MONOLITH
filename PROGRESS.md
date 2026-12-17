@@ -1,5 +1,9 @@
 # Implementation progress
 
+## Shared inference controls after 5f9767a
+
+84 targeted API tests passed with synthetic provider responses. Shared SQL allowance, workflow switches, uncertain holds, pause and redacted status implemented. Requires verified global prior usage and operator rates before later authorised tests. Platform spend controls remain external.
+
 ## Opportunities · independent stacks after d13309e
 
 Clean install, typecheck, build, six-dashboard browser regression, offline discovery and the new scripts/test-opportunities.mjs passed. Rebuilt and repeated the focused checks after tightening phone headroom. Covered keyboard and touch, long names, filters, empty results, overlap, deep link, reload and browser Back. Captures in docs/operations-intelligence.

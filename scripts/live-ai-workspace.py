@@ -77,7 +77,7 @@ def credential_source():
 def ledger():
     if LEDGER.exists():
         return json.loads(LEDGER.read_text())
-    # The earlier provider-wiring pass made no paid calls.
+    # Counts in this file alone cannot establish usage in another environment.
     return {"owner_limit": OWNER_LIMIT, "prior_calls": 0, "runs": []}
 
 
@@ -123,6 +123,13 @@ def start(workdir, port, *, model, static):
         HOST="127.0.0.1",
         PORT=str(port),
     )
+    if model:
+        # Never enable unrelated paths with the switches for this two-call check.
+        for key in ("MONOLITH_INPUT_TOKENS_PER_CALL","MONOLITH_INFERENCE_BUDGET_USD",
+                    "MONOLITH_VALIDATION_PRIOR_CALLS"):
+            env[key] = os.environ[key]
+        env["MONOLITH_VALIDATION_CALL_LIMIT"] = str(int(env["MONOLITH_VALIDATION_PRIOR_CALLS"]) + CHECK_CALLS)
+        env["MONOLITH_INFERENCE_WORKFLOWS"] = "draft,expert"
     if not model:
         for name in MODEL_ENV:
             env.pop(name, None)
@@ -197,8 +204,18 @@ def check(args):
     if not args.confirm_paid_calls:
         fail(f"this run may make {CHECK_CALLS} paid model calls. Re-run with --confirm-paid-calls.")
     book = ledger()
-    if used(book) + CHECK_CALLS > OWNER_LIMIT:
-        fail(f"{used(book)} of {OWNER_LIMIT} authorised calls used. This run would exceed the limit.")
+    sys.path.insert(0,str(ROOT / "apps/api"))
+    from monolith import inference
+    try:
+        prior = int(os.environ["MONOLITH_VALIDATION_PRIOR_CALLS"])
+        if prior < used(book) or prior + CHECK_CALLS > OWNER_LIMIT:
+            raise ValueError
+        policy = inference.policy(workflows="draft,expert", limit=prior+CHECK_CALLS)
+        output = int(os.getenv("OPENAI_MAX_OUTPUT_TOKENS_PER_CALL", "1200"))
+        if not 1 <= output <= 32000 or policy.cap < CHECK_CALLS * policy.cost(policy.inputs, output):
+            raise ValueError
+    except (ValueError, KeyError, inference.InvestigationError):
+        fail("verify all historical calls, remaining allowance and exact pricing before testing.")
     run = {
         "started": datetime.now(UTC).isoformat(timespec="seconds"),
         "credential": source,
@@ -206,6 +223,7 @@ def check(args):
         "calls_attempted": 0,
         "results": {},
     }
+    book["prior_calls"] += prior-used(book)
     book["runs"].append(run)
     save(book)
     with tempfile.TemporaryDirectory(prefix="monolith-live-ai-") as workdir:
@@ -296,9 +314,16 @@ def main():
     args = parser.parse_args()
     if args.command == "status":
         book = ledger()
-        print(f"Calls used: {used(book)} of {OWNER_LIMIT} across {len(book['runs'])} run(s).")
+        print(f"Local record only: {used(book)} attempts. Verify all other environments separately.")
         return
-    {"serve": serve, "check": check}[args.command](args)
+    if args.command == "check":
+        import fcntl
+        LEDGER.parent.mkdir(parents=True, exist_ok=True)
+        with LEDGER.with_suffix(".lock").open("a") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            check(args)
+    else:
+        serve(args)
 
 
 if __name__ == "__main__":

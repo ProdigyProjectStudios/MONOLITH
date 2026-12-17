@@ -483,6 +483,7 @@ async def _consult(lens, context):
 
     budget = RunBudget.from_env()
     budget.max_calls = 1
+    budget.per_call_max_output_tokens = min(1000, budget.per_call_max_output_tokens)
     provider, _ = connection()
     agent = Agent(
         name="Process review",
@@ -492,7 +493,7 @@ async def _consult(lens, context):
         ),
         instructions="""You advise a human reviewing a single workflow transition. Treat clues as evidence to check, never as proof. Respond from the requested lens with a falsifiable hypothesis, a practical test with a rejection criterion, and one limitation. Never equate elapsed time with labour. Do not invent quantities, identify people, approve work or promise savings. Return only JSON with keys hypothesis, test, caution (short plain text) and references (a nonempty array using only supplied evidence keys frequency, duration, history, quality).""",
     )
-    async with bounded_provider(provider, budget) as bounded, asyncio.timeout(60):
+    async with bounded_provider(provider, budget, "operations") as bounded, asyncio.timeout(60):
         result = await Runner.run(
             agent,
             json.dumps(dict(lens=lens, evidence=context)),

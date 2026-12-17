@@ -1,5 +1,9 @@
 # MONOLITH · operations intelligence
 
+## Shared inference controls after 5f9767a
+
+See docs/AI-BOUNDARY.md for configuration and limits. Model selection stays unchanged. Next extend evidence-backed interventions, creative and expert checks, then Replit launch preflight. No live calls.
+
 ## Opportunities · independent stacks after d13309e
 
 Verified d13309e at origin. Restored Relief selectively from 2133f88 inside the current investigation desk. Use ?stage=Opportunities#operations-intelligence. Continue with the shared inference boundary, decision intelligence and no-Agent launch verification. Leave model selection unchanged. No paid calls, real data or deployment.

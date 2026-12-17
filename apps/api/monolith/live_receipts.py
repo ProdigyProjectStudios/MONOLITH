@@ -12,6 +12,7 @@ from agents import AgentHooks, Model, ModelProvider, OpenAIProvider
 from openai import AsyncOpenAI, DefaultAsyncHttpxClient
 
 from .portable_investigation import InvestigationError
+from . import inference
 from .runtime_config import (
     openai_base_url,
     openai_secret,
@@ -77,7 +78,10 @@ def connection():
             base_url=base,
             max_retries=0,
             timeout=60,
-            http_client=DefaultAsyncHttpxClient(follow_redirects=False),
+            http_client=DefaultAsyncHttpxClient(
+                follow_redirects=False,
+                event_hooks={"request": [inference.request_guard], "response": [inference.response_usage]},
+            ),
         )
     )
     return provider, {
@@ -203,9 +207,11 @@ class BoundedProvider(ModelProvider):
 
 
 @asynccontextmanager
-async def bounded_provider(provider, budget):
+async def bounded_provider(provider, budget, workflow="investigation"):
     try:
-        yield BoundedProvider(provider, budget)
+        with inference.allocation(workflow, budget.max_calls, budget.per_call_max_output_tokens,
+                                  budget.max_output_tokens):
+            yield BoundedProvider(provider, budget)
     finally:
         if isinstance(provider, OwnedProvider):
             await provider.aclose()

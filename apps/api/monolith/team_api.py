@@ -443,7 +443,16 @@ async def run(pid: str, req: Run, t: str = Depends(tenant)):
         if any(len(brief[k].splitlines()) > 1 for k in ("include", "exclude")):
             raise HTTPException(422, "Use a single line for each phrase.")
     if req.provider == "agent":
+        from .live_receipts import RunBudget
+        from .inference import allocation
+        from .portable_investigation import InvestigationError
+
         require_capability("models:run")
+        try:
+            limits = RunBudget.from_env()
+            maximum = min(limits.per_call_max_output_tokens, limits.max_output_tokens)
+        except InvestigationError:
+            raise HTTPException(409, "Check model limits before starting a draft.") from None
         if not agents.model_available():
             raise HTTPException(409, "Operator has disabled provider drafts.")
     with store.locked(t) as c:
@@ -532,7 +541,16 @@ async def run(pid: str, req: Run, t: str = Depends(tenant)):
                     artifact["text"] += "\nSite SHA-256 · " + artifact["sha256"]
             record(c, t, latest, node["state"], f"{k} · attempt {node['attempts']}")
 
-    await asyncio.gather(*(execute(k, claim) for k, claim in jobs.items()))
+    from contextlib import nullcontext
+
+    batch = nullcontext()
+    if req.provider == "agent":
+        count = sum(k in agents.INSTRUCTIONS for k in jobs)
+        # Each ready draft has its own one-turn budget. Hold the full batch
+        # on its first outbound request, before any parallel job leaves.
+        batch = allocation("draft", count, maximum, count * maximum)
+    with batch:
+        await asyncio.gather(*(execute(k, claim) for k, claim in jobs.items()))
     return {"steps": list(jobs)}
 
 

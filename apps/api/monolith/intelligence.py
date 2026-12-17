@@ -56,9 +56,10 @@ async def assess(data, report):
         return report
     resolved_model = os.getenv("OPENAI_MODEL") or "gpt-4.1-mini"
     budget = RunBudget.from_env()
+    budget.max_calls = min(budget.max_calls, len(tasks) * 6)
     provider, _ = connection()
     async with (
-        bounded_provider(provider, budget) as bounded,
+        bounded_provider(provider, budget, "analysis") as bounded,
         asyncio.timeout(ASSESS_SECONDS),
     ):
         config = RunConfig(

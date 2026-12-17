@@ -148,7 +148,7 @@ async def alternatives(pid: str, req: Alternative, t: str = Depends(tenant)):
     else:
         task += "Three single-line strings for this page. " + agents.INSTRUCTIONS[req.step]
     try:
-        raw = await agents.AgentProvider().complete(req.step, inputs, task)
+        raw = await agents.AgentProvider("alternatives").complete(req.step, inputs, task)
         values = candidates(raw, visual, req, line)
     except Exception:  # Provider output and details stay out of error messages.
         values = []

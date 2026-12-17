@@ -211,7 +211,7 @@ async def model_answer(p, req, ranked, previous):
         raise HTTPException(
             409, "Add evidence or approved inputs before asking the model."
         )
-    result = await agents.AgentProvider().complete(
+    result = await agents.AgentProvider("expert").complete(
         req.step,
         {
             "question": req.question,

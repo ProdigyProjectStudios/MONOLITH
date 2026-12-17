@@ -1,6 +1,8 @@
 """Authenticated operator diagnostics. Reading readiness never dispatches a provider call."""
 
 import json
+from .runtime_config import provider_warnings
+from .inference import readiness as inference_readiness
 import os
 from datetime import UTC, datetime
 from typing import Annotated
@@ -129,6 +131,8 @@ def readiness_router(tenant_dependency):
                 "last_response": observed,
             },
             "budget": limits,
+            "provider_warnings": provider_warnings(),
+            "inference": inference_readiness(),
         }
 
     return router

@@ -279,7 +279,7 @@ def require_capability(permission, who=None):
             "A configured workspace access token is required",
             headers={"WWW-Authenticate": "Bearer"},
         )
-    if permission not in who.permissions:
+    if permission not in who.permissions or (permission == "models:run" and who.legacy):
         raise HTTPException(403, "Your workspace role does not permit this action")
 
 
