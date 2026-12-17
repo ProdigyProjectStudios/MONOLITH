@@ -419,6 +419,70 @@ def local_answer(p, step, question, ranked):
     }
 
 
+def first_reviews(projects, step):
+    """Compare equally sized groups by first human decision, never by draft date."""
+    decisions = []
+    for project in projects:
+        first = next(
+            (v for v in project["nodes"][step]["versions"]
+             if v.get("decision") in {"approved", "rejected"}),
+            None,
+        )
+        if first:
+            decisions.append(first)
+    dated = sorted(
+        (v for v in decisions if v.get("until")), key=lambda v: v["until"]
+    )
+    size = min(5, len(dated) // 2)
+
+    def approved(group):
+        return sum(v["decision"] == "approved" for v in group)
+
+    # Aggregates only. Exclude an unmatched older record from the paired groups.
+    trend = None
+    if size >= 3:
+        trend = {
+            "size": size,
+            "earlier": approved(dated[-2 * size:-size]),
+            "recent": approved(dated[-size:]),
+        }
+    return {
+        "first_pass": approved(decisions),
+        "reviewed": len(decisions),
+        "dated": len(dated),
+        "trend": trend,
+    }
+
+
+def correction_trace(p, step):
+    """Trace recorded context, without assuming that feedback was followed."""
+    trails = []
+    for item in active(p, step):
+        source = item.get("feedback_version")
+        if item["kind"] != "correction" or not source:
+            continue
+        origin = p["nodes"][item["step"]]["versions"][source - 1]
+        targets = []
+        for key in item["targets"]:
+            node = p["nodes"][key]
+            versions = node["versions"]
+            draft = versions[-1] if versions and node["state"] in {
+                "approved", "review", "rejected", "blocked"
+            } else None
+            linked = draft and item["id"] in draft.get("guidance", [])
+            targets.append({
+                "step": key,
+                "version": draft["version"] if linked else None,
+                "state": node["state"] if linked else "waiting",
+                "unchanged": bool(linked and key == item["step"]
+                                  and draft["text"] == origin["text"]),
+            })
+        trails.append({
+            "id": item["id"], "step": item["step"], "source": source, "targets": targets
+        })
+    return trails
+
+
 def review_signals(p, step, rows, projects):
     """Report observable coverage and outcomes. Never infer a probability of success."""
     node = p["nodes"][step]
@@ -454,12 +518,6 @@ def review_signals(p, step, rows, projects):
         for key,label in sorted(shared, key=lambda x:x[1])
         if latest[key,label] != previous[key,label]
     ]
-    decisions = []
-    for candidate in projects:
-        first = next((v for v in candidate["nodes"][step]["versions"]
-                      if v.get("decision") in {"approved","rejected"}), None)
-        if first:
-            decisions.append(first["decision"])
     support = [row for row in rows if row["kind"] in {"source","decision","memory"}]
     if any(not x["signed"] for x in inputs):
         basis = "Awaiting signed inputs"
@@ -477,5 +535,5 @@ def review_signals(p, step, rows, projects):
         ][:12],
         version=current["version"] if current else None,
         comparable=len(shared), changes=checks,
-        first_pass=decisions.count("approved"), reviewed=len(decisions),
+        corrections=correction_trace(p, step), **first_reviews(projects, step),
     )

@@ -417,3 +417,58 @@ def test_review_signals_and_correction_lineage(client):
     pos = signals("position")
     assert any(r["kind"]=="memory" and r["step"]=="brand" for r in pos["records"])
     assert any(d["step"]=="brand" and d["signed"] for d in pos["inputs"])
+
+
+def test_correction_trace_requires_active_guidance_and_current_versions(client):
+    pid = create(client)
+    post(client, pid, "run")
+    post(client, pid, "review", role="approver", step="brand", decision="reject",
+         version=1, note="Address first time visitors.")
+    post(client, pid, "expert/propose", step="brand", kind="correction",
+         feedback_version=1, share=True, text="Use a direct invitation.")
+
+    def trail(step="brand"):
+        url = f"{ROOT}/projects/{pid}/expert/{step}?revision={load(client, pid)['revision']}"
+        return client.get(url, headers=ADMIN).json()["signals"]["corrections"]
+
+    assert trail() == []
+    post(client, pid, "expert/decide", role="approver", id=1, action="approve")
+    item, = trail()
+    assert item["source"] == 1
+    assert item["targets"][0] == {
+        "step": "brand", "version": 2, "state": "review", "unchanged": True
+    }
+    assert not trail("scope")
+    assert trail("position")[0]["targets"][1]["state"] == "waiting"
+    post(client, pid, "edit", step="brand", text="Voice · Meet your local team.")
+    approve(client, pid, "brand")
+    assert trail()[0]["targets"][0] == {
+        "step": "brand", "version": 3, "state": "approved", "unchanged": False
+    }
+    advance(client, pid, "position")
+    assert trail("position")[0]["targets"][1]["version"] == 1
+    post(client, pid, "edit", step="brand", text="Voice · Come and meet the team.")
+    assert trail("position")[0]["targets"][1]["version"] is None
+    post(client, pid, "expert/decide", role="approver", id=1, action="retire")
+    assert trail("position") == []
+
+
+def test_decision_trend_is_chronological_aggregate_and_ignores_rereview():
+    from monolith.team_expertise import first_reviews
+
+    def project(i, decision):
+        versions = [
+            {"text": "Draft", "decision": "superseded"},
+            {"text": "Private text", "decision": decision, "until": f"2026-03-{i:02}"},
+            {"decision": "approved", "until": "2026-04-01"},
+        ]
+        return {"nodes": {"copy": {"versions": versions}}}
+
+    projects = [project(i, "rejected" if i <= 4 else "approved") for i in range(7, 0, -1)]
+    assert first_reviews(projects[:5], "copy")["trend"] is None
+    projects.append({"nodes": {"copy": {"versions": [{"decision": "approved"}]}}})
+    projects.append({"nodes": {"copy": {"versions": [{"decision": "superseded"}]}}})
+    assert first_reviews(projects, "copy") == {
+        "first_pass": 4, "reviewed": 8, "dated": 7,
+        "trend": {"size": 3, "earlier": 0, "recent": 3},
+    }

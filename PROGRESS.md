@@ -1,5 +1,11 @@
 # Implementation progress
 
+## Expert decisions and departmental handoffs after c67298d
+
+Approved corrections now show the reviewer, originating feedback version, links to current departmental versions and an unchanged-text warning. Invalidation removes stale links. Retirement removes the active trace. The workspace summary compares two equally sized groups of three to five dated first decisions for the same specialist. It skips re-reviews, does not share other projects’ text and makes no claim that guidance caused an improvement.
+
+254 API tests and 31 Node checks passed. TypeScript, production build, four-role handoffs, the signed ZIP, Executive forecasts at five widths, 2D delivery review and gateway session recovery passed. The browser test checked the warning before changing and approving Page copy and continuing through website QA, repair and release. A screenshot taken before the website frame had painted is excluded from delivery. Recheck captures after allowing the embedded frame to render.
+
 ## Studio comparison and editorial work after 906794e
 
 Rebuilt the verified checkpoint using npm ci and frozen API dependencies. Its 252 API tests and 29 Node checks passed. Added comparison of current and saved directions on website, stationery and moodboard proofs. New editor checks cover repeated sentences, exact replacement offsets, change previews, undo, voice comparisons and keyboard selection. The first signed-package run caught loss of a typed headline on a new direction. Preserving that headline until the direction gets its own edit fixed the regression. The four-role test passed including cross-project return, stale edits, QA repair and ZIP integrity. The updated logic suite passed 31 checks. Mocked three-option generation covers cancellation, selected passage, returned options and explicit application. No provider, external delivery, paid services or deployment.

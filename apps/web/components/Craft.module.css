@@ -514,3 +514,72 @@
     transition: width 0.25s ease;
   }
 }
+.lineage,
+.comparison {
+  padding: 15px;
+  min-width: 0;
+  background: linear-gradient(130deg, #a1fbd80d, #05151377);
+  border: 1px solid #a1f5cc26;
+  border-radius: 12px;
+}
+.review .lineage p {
+  font:
+    400 23px/1.2 "Instrument Serif",
+    Georgia,
+    serif;
+  letter-spacing: -0.01em;
+  color: #edfff8;
+  margin: 12px 0;
+}
+.lineage strong,
+.comparison span {
+  display: block;
+  font-size: 14px;
+  font-weight: 500;
+  margin-bottom: 9px;
+}
+.lineage details {
+  margin-top: 12px;
+}
+.lineage summary {
+  min-height: 40px;
+  color: #a6f9d5;
+}
+.lineage button {
+  margin: 3px 0;
+}
+.lineage button:disabled {
+  background: transparent;
+  color: #e4ffef;
+  cursor: default;
+}
+.chain {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 17px 0 12px;
+}
+.chain i {
+  height: 7px;
+  flex: 1;
+  background: #779f993d;
+  border-radius: 4px;
+}
+.chain i[data-state="approved"] {
+  background: #96efce;
+  box-shadow: 0 0 9px #96efce68;
+}
+.chain i[data-state="review"] {
+  background: #ffbf7f;
+}
+.chain i:is([data-state="blocked"], [data-state="rejected"]) {
+  background: #ef9076;
+}
+.comparison {
+  display: grid;
+  gap: 13px;
+}
+.comparison > div:first-child i {
+  background: #9eafbf;
+  box-shadow: none;
+}

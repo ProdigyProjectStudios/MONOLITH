@@ -1,6 +1,12 @@
 # Executive Intelligence and Agency Operations
 
-## Resume here · creative studios after 906794e
+## Resume here · review evidence after c67298d
+
+Stay on feature/executive-agency-v96. Read the latest PROGRESS.md, AGENTS.md, ROADMAP.md and docs/agency-usability/BRIEF.md. Keep all existing v9.6 work. The owner demo uses fictional Birch & Reed Law, Eastmere Arts and Moss & Field. Never seed approvals or put preview links in Git. Run signed-package and correction tests on disposable databases.
+
+The Expert correction trace is in Expert guidance → Review signals. In the four-role test, reject Page copy v1 with a note, propose a shared correction, have a reviewer approve the guidance and examine the unchanged warning on v2. Save corrected wording for v3, then review the saved version. The website, QA, communication and launch steps keep their own gates. For a transfer before the next checkpoint, finish the fresh seeded library, proof contrast and passage preview checks, refresh the offline owner captures and record the full browser results. Older notes below are historical.
+
+## Earlier · creative studios after 906794e
 
 Verify the tip of `feature/executive-agency-v96` and preserve newer work. The studio pass extends the existing proof renderer into a multi-format comparison. Each edited direction can keep its own headline. A fresh direction auditions the current headline. Select a saved option above any comparison column to inspect its artwork, voice, positioning and contrast. In Page copy, select a sentence bar or highlight wording. Preview the replacement in context and undo it. Voice & evidence compares the page or site with a local sample. Provider tests intercept all team writes and simulate responses. Never connect real accounts or enable a paid provider for these checks.
 

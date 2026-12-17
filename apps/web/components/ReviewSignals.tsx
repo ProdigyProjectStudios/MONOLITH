@@ -14,6 +14,19 @@ export type Signals = {
   changes: { label: string; passed: boolean }[];
   first_pass: number;
   reviewed: number;
+  dated?: number;
+  trend?: { size: number; earlier: number; recent: number } | null;
+  corrections?: {
+    id: number;
+    step: string;
+    source: number;
+    targets: {
+      step: string;
+      version: number | null;
+      state: string;
+      unchanged: boolean;
+    }[];
+  }[];
 };
 export function ReviewSignals({
   desk,
@@ -46,6 +59,7 @@ export function ReviewSignals({
   const [share, setShare] = useState(false);
   const suggestion = proposal ?? previous?.note?.slice(0, 600) ?? "";
   const signed = signals.inputs.filter((d) => d.signed).length;
+  const { trend, corrections = [] } = signals;
   const fixed = signals.changes.filter((x) => x.passed).length;
   return (
     <details className={s.review}>
@@ -54,6 +68,71 @@ export function ReviewSignals({
         <small>{signals.basis}</small>
       </summary>
       <div className={s.reveal}>
+        {corrections.map((record) => {
+          const guidance = p.knowledge?.find(
+            (k) => k.id === record.id && k.status === "approved",
+          );
+          if (!guidance) return null;
+          const linked = record.targets.filter((t) => t.version !== null);
+          const first = record.targets.find((t) => t.step === record.step);
+          return (
+            <section
+              key={record.id}
+              className={s.lineage}
+              aria-label={"Correction " + record.id + " history"}
+            >
+              <small>
+                {team.steps[record.step][0]} · Feedback on v{record.source}
+              </small>
+              <p>{guidance.text}</p>
+              <small>
+                Approved guidance #{record.id} · {guidance.reviewer}
+              </small>
+              <div className={s.chain} aria-hidden="true">
+                {record.targets.map((t) => (
+                  <i key={t.step} data-state={t.state} />
+                ))}
+              </div>
+              <strong>
+                {linked.length} of {record.targets.length} current versions
+                reference this correction
+              </strong>
+              {first?.unchanged && (
+                <small data-alert="true">
+                  The original wording is unchanged. Check the feedback against
+                  the saved work.
+                </small>
+              )}
+              <details>
+                <summary>Trace through departments</summary>
+                {record.targets.map((t) => {
+                  const detail = t.version
+                    ? "v" +
+                      t.version +
+                      " · " +
+                      (t.state === "review" ? "For review" : t.state)
+                    : "No current version linked";
+                  return (
+                    <button
+                      key={t.step}
+                      type="button"
+                      disabled={t.step === step}
+                      onClick={() => link(t.step)}
+                    >
+                      {team.steps[t.step][1]} / {team.steps[t.step][0]}{" "}
+                      {t.step !== step && <ArrowUpRight size={13} />}
+                      <small>{detail}</small>
+                    </button>
+                  );
+                })}
+                <small>
+                  A reference records guidance available to the author. A
+                  reviewer still checks how it was used.
+                </small>
+              </details>
+            </section>
+          );
+        })}
         <b>Decision evidence</b>
         <p>
           {signals.inputs.length
@@ -133,6 +212,40 @@ export function ReviewSignals({
           </>
         ) : (
           <small>No review decisions yet.</small>
+        )}
+        {trend ? (
+          <div
+            className={s.comparison}
+            aria-label="First review outcomes"
+            role="group"
+          >
+            {(
+              [
+                ["Earlier", trend.earlier],
+                ["Latest", trend.recent],
+              ] as const
+            ).map(([label, count]) => (
+              <div key={label}>
+                <span>
+                  {label} · {count} of {trend.size} approved
+                </span>
+                <div className={s.meter}>
+                  <i style={{ width: (100 * count) / trend.size + "%" }} />
+                </div>
+              </div>
+            ))}
+            <small>
+              Two consecutive groups by date of first decision. Changes in
+              project mix can affect these counts. No cause is inferred.
+            </small>
+          </div>
+        ) : (
+          signals.dated !== undefined && (
+            <small>
+              {signals.dated} of 6 dated first decisions needed to compare two
+              groups.
+            </small>
+          )
         )}
         {previous && canWrite && p.nodes.launch.state !== "approved" && (
           <form

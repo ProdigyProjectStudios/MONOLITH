@@ -468,16 +468,34 @@ try {
   await ops
     .getByLabel("Proposed correction")
     .fill("Lead with an invitation to get in touch.");
+  await ops.getByLabel("Share with all dependent stages if approved").check();
   await click(ops, "Propose correction");
   await notice(ops, "Guidance submitted");
   await click(ops, "Expert memory");
   await ops.getByText(/reviewer feedback v1/).waitFor();
+  ops.once("dialog", (dialog) => dialog.accept());
+  await click(ops, "Approve guidance #1");
+  await notice(ops, "Guidance decision saved");
+  await ops
+    .locator("summary")
+    .filter({ hasText: /^Expert guidance/ })
+    .click();
+  await ops
+    .locator("summary")
+    .filter({ hasText: /Review signals/ })
+    .click();
+  const trail = ops.getByRole("region", { name: "Correction 1 history" });
+  await trail.getByText(/original wording is unchanged/).waitFor();
+  await trail.getByText("Trace through departments").click();
+  await trail.getByRole("button", { name: /Website production/ }).waitFor();
+  await trail.evaluate((el) => el.scrollIntoView({ block: "center" }));
+  await check(ops, "correction");
   await save(ops, "Find local advice today.\nGet in touch today.");
-  await approve(ops, "Page copy", 2);
+  await approve(ops, "Page copy", 3);
   await inbox(ops, "Website development", "Website production");
   await brief(ops, [
     "Creative direction v2",
-    "Page copy v2",
+    "Page copy v3",
     "Search strategy v2",
   ]);
   await click(ops, "Build preview ZIP");
@@ -494,6 +512,16 @@ try {
   await ops
     .getByRole("region", { name: "Website proof" })
     .evaluate((el) => window.scrollBy(0, el.getBoundingClientRect().top - 135));
+  if (out) {
+    // The isolated document can finish layout before Chromium composites it.
+    await proof.locator("h1").evaluate(async () => {
+      await document.fonts.ready;
+      await new Promise((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(resolve)),
+      );
+    });
+    await ops.waitForTimeout(500);
+  }
   await check(ops, "saved-website");
   await approve(ops, "Website production");
   await inbox(ops, "Quality assurance", "Automated QA");
@@ -515,7 +543,7 @@ try {
   );
   await approve(ops, "Search strategy", 3);
   await prepare(ops, "Page copy");
-  await approve(ops, "Page copy", 3);
+  await approve(ops, "Page copy", 4);
   await click(ops, "Build preview ZIP");
   await notice(ops, "Run finished");
   const approvedHtml = await download(ops, "preview");
@@ -523,7 +551,7 @@ try {
   await click(ops, "Run website checks");
   await approve(ops, "Automated QA", 2);
   await inbox(ops, "Client communications", "Client communication");
-  await brief(ops, ["Automated QA v2", "Page copy v3"]);
+  await brief(ops, ["Automated QA v2", "Page copy v4"]);
   await prepare(ops, "Client communication");
   await approve(ops, "Client communication");
   await inbox(ops, "Project & resource management", "Launch authorisation");
