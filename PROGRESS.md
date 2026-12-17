@@ -1,5 +1,13 @@
 # Implementation progress
 
+## Owner review and integrated verification after 370f9c4
+
+The [90-second owner tour](docs/agency-usability/delivery/README.md#90-second-owner-tour) uses nine real product captures from separate fictional fixtures. It runs independently of the app and makes no service calls. The Chromium harness loads the exact generated HTML in memory because this environment blocks direct file navigation. All nine scenes, keyboard navigation, enlargement and closing passed at 1440, 1024, 768, 390 and 320 px. Timed progression, restart and image decoding passed. A silent 1920 × 1080 H.264 presentation was encoded locally and checked for 90 seconds and 2,160 frames. Rebuild the HTML and the optional video from source. Generated media stays outside the product export.
+
+The final build passed the directed draft browser mock, specialist journey through the signed ZIP, QA remediation, four roles, cross-project handoffs and scoped return. The independent batch release passed at 1440, 768 and 390. Guest authentication, revocation, expert guidance, re-review and propagation passed. So did the 2D and software WebGL delivery checks down to 320 px, the separate fictional agency workflow in 2D, and the local session gateway including reload and expiry. Direct HTTP checks confirmed the service on port 3000. Access through the hosted owner's session remains unverified.
+
+The original Studio timed out twice on the first walkthrough when run concurrently with other jobs. A sequential compatibility pass using Chromium with GPU and WebGL disabled passed desktop and mobile, including the guided investigation, replay, approvals, blueprint export and reload. The original timeout limits and application behaviour were preserved. Run browser regressions sequentially on small machines.
+
 ## Brand, Copy and specialist direction after eeb3cb5
 
 Each concept now keeps separate ink, background and accent settings. Check the contrast ratio, adjust ink to the 4.5 threshold, reset the palette or download JSON. Only an applied specification enters the draft. Load the reviewed brand into Creative direction to carry custom colours to the approved website. Photography remains a study. Copy and SEO offer up to three in-memory variants per page and a reversible literal replacement preview. Leaving the studio or saving a version clears the options. Undo is available while the replaced text is unchanged.

@@ -2,6 +2,20 @@
 
 These Chromium captures show the running production export on fictional data. Dates and approval ages depend on when you seed the database. [Run the seeded workspace and browser checks](../../../HANDOVER.md).
 
+## 90-second owner tour
+
+Run `node scripts/build-owner-tour.mjs /tmp/MONOLITH-tour.html` from the repository root. Open the resulting file in a browser. Choose Play or use the arrow keys to step through the nine scenes. Click a capture to enlarge it, then use Escape to return. The HTML embeds the screenshots, wordmark and typeface. There is no backend, sign-in or model connection. These are captured states of the demo and test fixtures. The live private preview is a separate application.
+
+The tour starts with a late project. Ask which decision would unblock the team. Pause at the calendar to compare the saved forecast and a same-day review scenario. Show how the studio carries approved colours into web production and how a writer can challenge a promise. Before revealing the final frame, ask how many extra hours of copy the quoted fee covers. The twentieth hour turns the forecast negative. Hours and money in the story are fictional.
+
+For a silent 1080p cut or a fresh set of frames for an editor, run the following in a new output directory. FFmpeg is optional for video encoding.
+
+```sh
+out=$(mktemp -d)
+MONOLITH_TOUR_FRAMES="$out" node scripts/test-owner-tour.mjs
+ffmpeg -framerate 1/10 -start_number 1 -i "$out/%02d.png" -vf "fps=24,format=yuv420p" -c:v libx264 -preset veryfast -crf 15 -threads 2 -tune stillimage -movflags +faststart -t 90 "$out/MONOLITH-90s.mp4"
+```
+
 ## Creative studios
 
 1. Choose Eastmere Arts in Execution and open [Brand system](palette-tools.webp). Try a headline and change the three swatches independently. Put pale ink on a light background to reveal **Adjust ink to AA**. The ratio checks normal text against that background only. Compare directions or switch to stationery. **Export concept** downloads a JSON specification with no approval or artwork.
