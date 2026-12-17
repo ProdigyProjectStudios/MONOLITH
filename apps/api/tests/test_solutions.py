@@ -261,3 +261,54 @@ b,Close,2026-03-08T12:00:00Z,Desk
     s = result["signals"][0]
     assert s["priorCount"] == 1 and s["priorMedian"] == 2
     assert s["ties"] == 1 and s["median"] == 0 and result["cases"] == 1
+
+
+def test_compared_costs_and_independent_pilot_review(service):
+    _, call, p = service
+    comparison = {"option": 1, "inputs": dict(inputs, build=1200, model=0)}
+    assert (
+        call("/propose", dict(p, comparisons=[comparison, comparison])).status_code
+        == 422
+    )
+    proposal = call("/propose", dict(p, comparisons=[comparison])).json()[0]
+    assert proposal["comparisons"][0]["forecast"]["years"][0] == -1200
+    base = dict(signal=p["signal"], note="Human review of sample")
+    assert (
+        call(
+            "/review", dict(base, revision=1, decision="approved"), "approver"
+        ).status_code
+        == 200
+    )
+    assert call("/progress", dict(base, stage="pilot", revision=2)).status_code == 200
+    assert (
+        call(
+            "/progress",
+            dict(
+                base,
+                stage="measured",
+                revision=3,
+                before=15,
+                after=5,
+                volume=120,
+                start="2025-01-01",
+                end="2025-01-31",
+            ),
+        ).status_code
+        == 200
+    )
+    evidence = dict(
+        base,
+        revision=4,
+        reference="Synthetic ledger A",
+        baseline=3600,
+        actual=2900,
+        implementation=800,
+    )
+    assert call("/reconcile", evidence).status_code == 403
+    result = call("/reconcile", evidence, "approver").json()[-1]
+    assert result["hours"] == 20 and result["net"] == -100 and result["synthetic"]
+    assert call("/reconcile", evidence, "approver").status_code == 409
+    assert (
+        call("/" + p["signal"] + "/blueprint?revision=5").json()["history"][-1]
+        == result
+    )

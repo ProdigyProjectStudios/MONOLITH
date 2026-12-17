@@ -2,6 +2,8 @@
 import { useEffect, useState } from "react";
 import {
   ArrowRight,
+  CheckCircle2,
+  CircleDashed,
   Database,
   Download,
   GitBranch,
@@ -252,11 +254,15 @@ export function Design({
   s,
   option,
   choose,
+  a,
+  back,
   next,
 }: {
   s: Signal;
   option: number;
   choose: (i: number) => void;
+  a: Inputs;
+  back: () => void;
   next: () => void;
 }) {
   const [node, inspect] = useState(1);
@@ -312,6 +318,19 @@ export function Design({
           </button>
         ))}
       </div>
+      <button className={c.financial} onClick={back}>
+        <span>{plan.title} · Simulation</span>
+        <span>
+          Build <b>{money(a.build)}</b>
+        </span>
+        <span>
+          Capacity <b>{fmt(forecast(a).hours, 1)}h / yr</b>
+        </span>
+        <span>
+          Five-year net <b>{money(forecast(a).years[5])}</b>
+        </span>
+        <span>Edit costs →</span>
+      </button>
       <div className={c.hero}>
         <div className={c.field}>
           <div className={c.kicker}>
@@ -389,17 +408,23 @@ export function Decisions({
   a,
   option,
   workspace,
+  alternatives,
   edited,
   back,
   updated,
   restore,
 }: Case & {
   workspace: State;
+  alternatives: Record<number, Inputs>;
   option: number;
   edited: boolean;
   back: () => void;
   updated: () => void;
-  restore: (a: Inputs, option: number) => void;
+  restore: (
+    a: Inputs,
+    option: number,
+    others?: Proposal["comparisons"],
+  ) => void;
 }) {
   const [history, show] = useState<Entry[]>([]),
     [busy, wait] = useState(false),
@@ -456,16 +481,23 @@ export function Decisions({
       wait(false);
     }
   }
-  async function download() {
+  async function download(readable = false) {
     wait(true);
     fail("");
     try {
       const doc = await request(url + "/blueprint?revision=" + revision);
       const link = document.createElement("a");
       link.href = URL.createObjectURL(
-        new Blob([JSON.stringify(doc, null, 2)], { type: "application/json" }),
+        new Blob([readable ? brief(doc) : JSON.stringify(doc, null, 2)], {
+          type: readable ? "text/plain;charset=utf-8" : "application/json",
+        }),
       );
-      link.download = "MONOLITH-" + s.id + "-v" + latest?.version + ".json";
+      link.download =
+        "MONOLITH-" +
+        s.id +
+        "-v" +
+        latest?.version +
+        (readable ? ".txt" : ".json");
       link.click();
       setTimeout(() => URL.revokeObjectURL(link.href), 1000);
     } catch (e) {
@@ -475,266 +507,446 @@ export function Decisions({
     }
   }
   const blocked = busy || !loaded || note.trim().length < 4;
+  const steps = ["proposed", "approved", "pilot", "measured", "reconciled"];
+  const pos = latest ? steps.indexOf(latest.kind) : -1;
   return (
-    <div className={c.grid}>
-      <section className={c.panel}>
-        <div className={c.kicker}>
-          Working proposal · {r.synthetic ? "Fictional or mixed" : "Workspace"}
-        </div>
-        <h2>{selected.title}</h2>
-        <p>{selected.action}</p>
-        <code>{selected.contract}</code>
-        <div className={c.facts}>
-          <span>
-            Build<b>{money(a.build)}</b>
-          </span>
-          <span>
-            Net / year<b>{money(forecast(a).net)}</b>
-          </span>
-        </div>
-        <button className={c.link} onClick={back}>
-          Check financial inputs <ArrowRight size={15} />
-        </button>
-        {!access ? (
-          <p>
-            Practice only. To save and review a proposal, use the current
-            workspace with a named server identity. Isolated examples stay
-            separate.
-          </p>
-        ) : (
-          <>
-            {propose && (
-              <label>
-                Accountable owner
-                <input
-                  value={owner}
-                  onChange={(e) => assign(e.target.value)}
-                  maxLength={100}
-                />
-              </label>
-            )}
-            {(propose || review) && (
-              <label>
-                Reason or evidence for your next action
-                <textarea
-                  value={note}
-                  onChange={(e) => write(e.target.value)}
-                  placeholder="Reference an observation, decision or pilot record"
-                  maxLength={1500}
-                />
-              </label>
-            )}
-            {propose && (
-              <>
-                {(!r.synthetic || r.mixed) && !edited && (
-                  <small>
-                    Set the economic assumptions before proposing a version.
-                  </small>
-                )}
-                <button
-                  className={c.cta}
-                  disabled={
-                    blocked ||
-                    owner.trim().length < 2 ||
-                    ((!r.synthetic || r.mixed) && !edited)
-                  }
-                  onClick={() =>
-                    send("propose", {
-                      days: r.days,
-                      fingerprint: r.fingerprint,
-                      inputs: a,
-                      option,
-                      owner,
-                    })
-                  }
-                >
-                  Propose version {(proposed?.version || 0) + 1}
-                  <ArrowRight size={16} />
-                </button>
-                <small>
-                  A new proposal supersedes the current decision. Earlier
-                  versions remain in history.
-                </small>
-              </>
-            )}
-            {error && <p role="alert">{error}</p>}
-            <button
-              className={c.link}
-              disabled={busy}
-              onClick={() => reload(seq + 1)}
+    <>
+      <div className={c.tracker} aria-label="Implementation status">
+        {["Proposal", "Approval", "Pilot", "Outcomes", "Reconciliation"].map(
+          (text, i) => (
+            <div
+              key={i}
+              data-done={pos >= i}
+              aria-current={i === pos ? "step" : undefined}
             >
-              Refresh history
-            </button>
-          </>
-        )}
-      </section>
-      <section className={c.panel}>
-        <div className={c.kicker}>
-          <ShieldCheck size={16} /> Human decision
-        </div>
-        {!proposed || !latest ? (
-          <>
-            <h2>
-              {access && !loaded ? "Loading decisions…" : "No saved version"}
-            </h2>
-            <p>
-              Review and export unlock on a saved workspace proposal. Approval
-              covers the blueprint only. Implementation and release require
-              separate authorisation.
-            </p>
-          </>
-        ) : (
-          <>
-            <h2>
-              Version {latest.version} · {latest.kind}
-            </h2>
-            <h3>
-              {proposed.plan.title} · {proposed.owner}
-            </h3>
-            <p>{proposed.plan.action}</p>
-            <p>{proposed.note}</p>
-            <button
-              className={c.link}
-              onClick={() => restore(proposed.inputs, proposed.option)}
-            >
-              Use saved assumptions & design <ArrowRight size={14} />
-            </button>
-            <div className={c.facts}>
-              <span>
-                Projected capacity / year
-                <b>{fmt(proposed.forecast.hours, 1)}h</b>
-              </span>
-              <span>
-                Projected net / year<b>{money(proposed.forecast.net)}</b>
-              </span>
+              <i />
+              {text}
+              <small>
+                {latest?.kind === "rejected" && i === 1
+                  ? "Rejected"
+                  : pos >= i
+                    ? history
+                        .find(
+                          (v) =>
+                            v.version === latest?.version &&
+                            v.kind === steps[i],
+                        )
+                        ?.at.slice(0, 10)
+                    : "Pending"}
+              </small>
             </div>
-            <details open={latest.kind === "proposed"}>
-              <summary>Saved blueprint & assumptions</summary>
-              <Snapshot p={proposed} />
-            </details>
-            {latest.kind === "proposed" && review && (
-              <>
-                <small>
-                  Enter your reason in the action field. Review applies to this
-                  saved version only.
-                </small>
+          ),
+        )}
+      </div>
+      <div className={c.grid}>
+        <section className={c.panel}>
+          <div className={c.kicker}>
+            Working proposal ·{" "}
+            {r.synthetic ? "Fictional or mixed" : "Workspace"}
+          </div>
+          <h2>{selected.title}</h2>
+          <p>{selected.action}</p>
+          <code>{selected.contract}</code>
+          <div className={c.facts}>
+            <span>
+              Build<b>{money(a.build)}</b>
+            </span>
+            <span>
+              Net / year<b>{money(forecast(a).net)}</b>
+            </span>
+          </div>
+          <button className={c.link} onClick={back}>
+            Check financial inputs <ArrowRight size={15} />
+          </button>
+          {!access ? (
+            <p>
+              Practice only. To save and review a proposal, use the current
+              workspace with a named server identity. Isolated examples stay
+              separate.
+            </p>
+          ) : (
+            <>
+              {propose && (
+                <label>
+                  Accountable owner
+                  <input
+                    value={owner}
+                    onChange={(e) => assign(e.target.value)}
+                    maxLength={100}
+                  />
+                </label>
+              )}
+              {(propose || review) && (
+                <label>
+                  Reason or evidence for your next action
+                  <textarea
+                    value={note}
+                    onChange={(e) => write(e.target.value)}
+                    placeholder="Reference an observation, decision or pilot record"
+                    maxLength={1500}
+                  />
+                </label>
+              )}
+              {propose && (
+                <>
+                  {(!r.synthetic || r.mixed) && !edited && (
+                    <small>
+                      Set the economic assumptions before proposing a version.
+                    </small>
+                  )}
+                  <button
+                    className={c.cta}
+                    disabled={
+                      blocked ||
+                      owner.trim().length < 2 ||
+                      ((!r.synthetic || r.mixed) && !edited)
+                    }
+                    onClick={() =>
+                      send("propose", {
+                        days: r.days,
+                        fingerprint: r.fingerprint,
+                        inputs: a,
+                        comparisons: Object.entries(alternatives)
+                          .filter(([id]) => +id !== option)
+                          .map(([id, inputs]) => ({ option: +id, inputs })),
+                        option,
+                        owner,
+                      })
+                    }
+                  >
+                    Propose version {(proposed?.version || 0) + 1}
+                    <ArrowRight size={16} />
+                  </button>
+                  <small>
+                    A new proposal supersedes the current decision. Earlier
+                    versions remain in history.
+                  </small>
+                </>
+              )}
+              {error && <p role="alert">{error}</p>}
+              <button
+                className={c.link}
+                disabled={busy}
+                onClick={() => reload(seq + 1)}
+              >
+                Refresh history
+              </button>
+            </>
+          )}
+        </section>
+        <section className={c.panel}>
+          <div className={c.kicker}>
+            <ShieldCheck size={16} /> Human decision
+          </div>
+          {!proposed || !latest ? (
+            <>
+              <h2>
+                {access && !loaded ? "Loading decisions…" : "Ready for review?"}
+              </h2>
+              <p>
+                Save a proposal to request a decision. A reviewer can approve
+                the blueprint. Implementation and release require separate
+                authorisation.
+              </p>
+              <div className={c.preflight}>
+                {[
+                  [
+                    true,
+                    "Source evidence",
+                    fmt(s.count) +
+                      " transitions · " +
+                      fmt(s.cases) +
+                      " cases in " +
+                      r.days +
+                      " days",
+                  ],
+                  [
+                    edited,
+                    "Economics",
+                    edited
+                      ? "Edited scenario · " +
+                        money(forecast(a).net) +
+                        " annual net"
+                      : "Review the starting assumptions before saving.",
+                  ],
+                  [
+                    Object.keys(alternatives).some((k) => +k !== option),
+                    "Alternative designs",
+                    Object.keys(alternatives).filter((k) => +k !== option)
+                      .length + " other options modelled · optional",
+                  ],
+                  [
+                    owner.trim().length >= 2,
+                    "Accountable owner",
+                    owner || "Assign the person responsible for the pilot.",
+                  ],
+                  [
+                    note.trim().length >= 4,
+                    "Decision rationale",
+                    note.trim().length >= 4
+                      ? "Included with your proposal."
+                      : "Explain the operational change and how to test it.",
+                  ],
+                ].map(([ok, title, description]) => (
+                  <div key={String(title)}>
+                    {ok ? (
+                      <CheckCircle2 size={18} />
+                    ) : (
+                      <CircleDashed size={18} />
+                    )}
+                    <span>
+                      {title}
+                      <small>{description}</small>
+                    </span>
+                  </div>
+                ))}
+              </div>
+              <h3>Risk to test</h3>
+              <p>{selected.risk}</p>
+            </>
+          ) : (
+            <>
+              <h2>
+                Version {latest.version} · {latest.kind}
+              </h2>
+              <h3>
+                {proposed.plan.title} · {proposed.owner}
+              </h3>
+              <p>{proposed.plan.action}</p>
+              <p>{proposed.note}</p>
+              <button
+                className={c.link}
+                onClick={() =>
+                  restore(
+                    proposed.inputs,
+                    proposed.option,
+                    proposed.comparisons,
+                  )
+                }
+              >
+                Use saved assumptions & design <ArrowRight size={14} />
+              </button>
+              <div className={c.facts}>
+                <span>
+                  Projected capacity / year
+                  <b>{fmt(proposed.forecast.hours, 1)}h</b>
+                </span>
+                <span>
+                  Projected net / year<b>{money(proposed.forecast.net)}</b>
+                </span>
+              </div>
+              <details open={latest.kind === "proposed"}>
+                <summary>Saved blueprint & assumptions</summary>
+                <Snapshot p={proposed} />
+              </details>
+              {latest.kind === "proposed" && review && (
+                <>
+                  <small>
+                    Enter your reason in the action field. Review applies to
+                    this saved version only.
+                  </small>
+                  <div className={c.row}>
+                    <button
+                      className={c.cta}
+                      disabled={
+                        blocked || r.fingerprint !== proposed.fingerprint
+                      }
+                      onClick={() => send("review", { decision: "approved" })}
+                    >
+                      Approve blueprint v{latest.version}
+                    </button>
+                    <button
+                      className="btn"
+                      disabled={blocked}
+                      onClick={() => send("review", { decision: "rejected" })}
+                    >
+                      Reject
+                    </button>
+                  </div>
+                  {r.fingerprint !== proposed.fingerprint && (
+                    <p>
+                      Evidence differs. Check the {proposed.days}-day window or
+                      propose a new version.
+                    </p>
+                  )}
+                </>
+              )}
+              {["approved", "pilot", "measured", "reconciled"].includes(
+                latest.kind,
+              ) && (
                 <div className={c.row}>
                   <button
                     className={c.cta}
-                    disabled={blocked || r.fingerprint !== proposed.fingerprint}
-                    onClick={() => send("review", { decision: "approved" })}
+                    disabled={busy || !loaded}
+                    onClick={() => download()}
                   >
-                    Approve blueprint v{latest.version}
+                    <Download size={15} /> Export approved blueprint
                   </button>
                   <button
                     className="btn"
-                    disabled={blocked}
-                    onClick={() => send("review", { decision: "rejected" })}
+                    disabled={busy || !loaded}
+                    onClick={() => download(true)}
                   >
-                    Reject
+                    Download readable brief
                   </button>
                 </div>
-                {r.fingerprint !== proposed.fingerprint && (
-                  <p>
-                    Evidence differs. Check the {proposed.days}-day window or
-                    propose a new version.
-                  </p>
-                )}
-              </>
-            )}
-            {["approved", "pilot", "measured"].includes(latest.kind) && (
-              <button
-                className={c.cta}
-                disabled={busy || !loaded}
-                onClick={download}
-              >
-                <Download size={15} /> Export approved blueprint
-              </button>
-            )}
-            {latest.kind === "approved" && propose && (
-              <button
-                className={c.link}
-                disabled={blocked}
-                onClick={() => send("progress", { stage: "pilot" })}
-              >
-                Record pilot start
-              </button>
-            )}
-            {latest.kind === "pilot" && propose && (
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  const f = new FormData(e.currentTarget);
-                  send("progress", {
-                    stage: "measured",
-                    volume: Number(f.get("volume")),
-                    before: Number(f.get("before")),
-                    after: Number(f.get("after")),
-                    start: f.get("start"),
-                    end: f.get("end"),
-                  });
-                }}
-              >
-                <h3>Matched pilot observations</h3>
-                <small>
-                  Enter active minutes per occurrence. Reference the underlying
-                  records in your action note.
-                </small>
-                <div className={c.inputs}>
-                  {["start", "end"].map((k) => (
-                    <label key={k}>
-                      Period {k}
-                      <input type="date" name={k} required />
-                    </label>
-                  ))}
-                  {[
-                    ["volume", "Occurrences"],
-                    ["before", "Minutes before"],
-                    ["after", "Minutes after"],
-                  ].map(([k, label]) => (
-                    <label key={k}>
-                      {label}
+              )}
+              {latest.kind === "approved" && propose && (
+                <button
+                  className={c.link}
+                  disabled={blocked}
+                  onClick={() => send("progress", { stage: "pilot" })}
+                >
+                  Record pilot start
+                </button>
+              )}
+              {latest.kind === "pilot" && propose && (
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const f = new FormData(e.currentTarget);
+                    send("progress", {
+                      stage: "measured",
+                      volume: Number(f.get("volume")),
+                      before: Number(f.get("before")),
+                      after: Number(f.get("after")),
+                      start: f.get("start"),
+                      end: f.get("end"),
+                    });
+                  }}
+                >
+                  <h3>Matched pilot observations</h3>
+                  <small>
+                    Enter active minutes per occurrence. Reference the
+                    underlying records in your action note.
+                  </small>
+                  <div className={c.inputs}>
+                    {["start", "end"].map((k) => (
+                      <label key={k}>
+                        Period {k}
+                        <input type="date" name={k} required />
+                      </label>
+                    ))}
+                    {[
+                      ["volume", "Occurrences"],
+                      ["before", "Minutes before"],
+                      ["after", "Minutes after"],
+                    ].map(([k, label]) => (
+                      <label key={k}>
+                        {label}
+                        <input
+                          type="number"
+                          min={k === "volume" ? 1 : 0}
+                          step={k === "volume" ? 1 : "any"}
+                          name={k}
+                          required
+                        />
+                      </label>
+                    ))}
+                  </div>
+                  <button disabled={blocked} className={c.cta}>
+                    Record outcome
+                  </button>
+                </form>
+              )}
+              {latest.kind === "measured" &&
+                review &&
+                (workspace.identity?.actor === latest.actor ? (
+                  <p>A different reviewer must check the pilot ledger.</p>
+                ) : (
+                  <form
+                    onSubmit={(ev) => {
+                      ev.preventDefault();
+                      const f = new FormData(ev.currentTarget);
+                      send("reconcile", {
+                        baseline: Number(f.get("baseline")),
+                        actual: Number(f.get("actual")),
+                        implementation: Number(f.get("implementation")),
+                        reference: f.get("reference"),
+                      });
+                    }}
+                  >
+                    <h3>Reconcile matched spend</h3>
+                    <p>
+                      Use documented payments for the same volume and period.
+                      Exclude released capacity. Record implementation once,
+                      outside ongoing spend. Enter your decision reason in the
+                      action field.
+                    </p>
+                    <div className={c.inputs}>
+                      {[
+                        ["baseline", "Comparable baseline (£)"],
+                        ["actual", "Pilot running costs (£)"],
+                        ["implementation", "Implementation paid (£)"],
+                      ].map(([k, label]) => (
+                        <label key={k}>
+                          {label}
+                          <input
+                            required
+                            type="number"
+                            step=".01"
+                            min="0"
+                            max="1000000000"
+                            name={k}
+                          />
+                        </label>
+                      ))}
+                    </div>
+                    <label>
+                      Ledger reference
                       <input
-                        type="number"
-                        min={k === "volume" ? 1 : 0}
-                        step={k === "volume" ? 1 : "any"}
-                        name={k}
+                        name="reference"
                         required
+                        minLength={4}
+                        maxLength={1500}
                       />
                     </label>
-                  ))}
-                </div>
-                <button disabled={blocked} className={c.cta}>
-                  Record outcome
-                </button>
-              </form>
-            )}
-            {latest.kind === "measured" && (
-              <p>
-                Reported {fmt(latest.hours!, 1)}h released vs{" "}
-                {fmt(latest.expected!, 1)}h projected for {latest.volume}{" "}
-                occurrences · {latest.start} to {latest.end}.{" "}
-                {proposed.synthetic
-                  ? "Fictional or mixed exercise."
-                  : "Self-reported."}{" "}
-                No verified cash savings.
-              </p>
-            )}
-            <h3>Version history</h3>
-            {history.toReversed().map((e) => (
-              <details key={e.revision}>
-                <summary>
-                  v{e.version} · {e.kind} · {e.actor}
-                </summary>
-                <small>{e.at}</small>
-                <p>{e.note}</p>
-                {e.kind === "proposed" && <Snapshot p={e as Proposal} />}
-              </details>
-            ))}
-          </>
-        )}
-      </section>
-    </div>
+                    <button className={c.cta} disabled={blocked}>
+                      Record finance review
+                    </button>
+                  </form>
+                ))}
+              {latest.kind === "reconciled" && (
+                <>
+                  <h3>Reviewed pilot net · {money(latest.net!)}</h3>
+                  <p>
+                    {money(latest.baseline!)} baseline less{" "}
+                    {money(latest.actual!)} running costs and{" "}
+                    {money(latest.implementation!)} implementation. Reviewed by{" "}
+                    {latest.actor} against {latest.reference}.{" "}
+                    {proposed.synthetic
+                      ? "Fictional exercise."
+                      : "Operator-entered ledger figures."}
+                  </p>
+                </>
+              )}
+              {["measured", "reconciled"].includes(latest.kind) && (
+                <p>
+                  Reported {fmt(latest.hours!, 1)}h released vs{" "}
+                  {fmt(latest.expected!, 1)}h projected for {latest.volume}{" "}
+                  occurrences · {latest.start} to {latest.end}.{" "}
+                  {proposed.synthetic
+                    ? "Fictional or mixed exercise."
+                    : "Self-reported."}{" "}
+                  No verified cash savings.
+                </p>
+              )}
+              <h3>Version history</h3>
+              {history.toReversed().map((e) => (
+                <details key={e.revision}>
+                  <summary>
+                    v{e.version} · {e.kind} · {e.actor}
+                  </summary>
+                  <small>{e.at}</small>
+                  <p>{e.note}</p>
+                  {e.kind === "proposed" && <Snapshot p={e as Proposal} />}
+                </details>
+              ))}
+            </>
+          )}
+        </section>
+      </div>
+    </>
   );
 }
 function Snapshot({ p }: { p: Proposal }) {
@@ -750,6 +962,24 @@ function Snapshot({ p }: { p: Proposal }) {
       </h3>
       <p>{p.plan.action}</p>
       <code>{p.plan.contract}</code>
+      {!!p.comparisons?.length && (
+        <>
+          <h3>Alternatives considered</h3>
+          {p.comparisons.map((x) => (
+            <details key={x.option}>
+              <summary>
+                {x.title} · {money(x.forecast.years[5])} over five years
+              </summary>
+              {keys.map((k) => (
+                <div key={k} className={c.line}>
+                  <span>{fields[k][0]}</span>
+                  <b>{x.inputs[k]}</b>
+                </div>
+              ))}
+            </details>
+          ))}
+        </>
+      )}
       {p.acceptance?.map((m) => (
         <p key={m.phase}>
           <b>
@@ -828,11 +1058,16 @@ export function Register({
           onChange={(e) => filter(e.target.value)}
         >
           <option value="">All decisions</option>
-          {["proposed", "approved", "rejected", "pilot", "measured"].map(
-            (k) => (
-              <option key={k}>{k}</option>
-            ),
-          )}
+          {[
+            "proposed",
+            "approved",
+            "rejected",
+            "pilot",
+            "measured",
+            "reconciled",
+          ].map((k) => (
+            <option key={k}>{k}</option>
+          ))}
         </select>
       </div>
       <h2>Decision register</h2>
@@ -878,4 +1113,161 @@ export function Register({
       )}
     </section>
   );
+}
+
+export function Alternatives({
+  s,
+  option,
+  choose,
+  inputs,
+  alternatives,
+}: {
+  s: Signal;
+  option: number;
+  choose: (n: number) => void;
+  inputs: Inputs;
+  alternatives: Record<number, Inputs>;
+}) {
+  const rows = s.options.map((x, i) => ({
+    name: x.title,
+    a: i === option ? inputs : alternatives[i],
+  }));
+  const scale = Math.max(
+    1,
+    ...rows.map((x) => (x.a ? Math.abs(forecast(x.a).years[5]) : 0)),
+  );
+  return (
+    <section className={c.scenarios}>
+      <div className={c.row}>
+        <span className={c.kicker}>Five-year net by intervention</span>
+        <small>
+          Select an option to model it. New options copy the current inputs,
+          then retain separate edits.
+        </small>
+      </div>
+      <div className={c.values}>
+        {rows.map(({ a, name }, i) => {
+          const net = a ? forecast(a).years[5] : undefined;
+          return (
+            <button
+              key={i}
+              aria-label={"Model " + name}
+              aria-pressed={i === option}
+              onClick={() => choose(i)}
+            >
+              <small>{name}</small>
+              {net === undefined ? (
+                <span className={c.estimate}>
+                  Add estimate <ArrowRight size={13} />
+                </span>
+              ) : (
+                <b data-loss={net < 0}>{money(net)}</b>
+              )}
+              <span>
+                <i
+                  style={{
+                    width:
+                      net === undefined
+                        ? 0
+                        : (Math.abs(net) / scale) * 100 + "%",
+                    background:
+                      net !== undefined && net < 0 ? "#ffa66e" : undefined,
+                  }}
+                />
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+function brief({
+  proposal: p,
+  scope,
+  warning,
+  history,
+}: {
+  proposal: Proposal;
+  scope: string;
+  warning: string;
+  history: Entry[];
+}) {
+  return [
+    "MONOLITH   /   IMPLEMENTATION BRIEF   /   V" + p.version,
+    scope,
+    warning,
+    "",
+    p.signal.start + " → " + p.signal.end,
+    p.plan.title + " · Owner " + p.owner,
+    "Proposed by " + p.actor + " · " + p.at,
+    p.note,
+    "",
+    "01   OBSERVED WORKFLOW",
+    p.signal.systems.join(" → "),
+    "Evidence window · " + p.days + " days through " + p.asof,
+    p.signal.count +
+      " occurrences in " +
+      p.signal.cases +
+      " cases. Median " +
+      fmt(p.signal.median, 2) +
+      " elapsed hours. This includes waiting.",
+    ...p.signal.proof.map(
+      (x) =>
+        x.start.case +
+        " · " +
+        x.start.file +
+        " row " +
+        x.start.row +
+        " → " +
+        x.end.file +
+        " row " +
+        x.end.row +
+        " · " +
+        x.start.id +
+        " → " +
+        x.end.id,
+    ),
+    "",
+    "02   PROPOSED DESIGN",
+    p.plan.action,
+    p.plan.contract,
+    p.plan.risk,
+    "",
+    "03   ASSUMPTIONS AND RETURNS",
+    ...keys.map((k) => fields[k][0] + " · " + p.inputs[k]),
+    "Annual capacity · " + fmt(p.forecast.hours, 1) + " hours",
+    "Annual net cash · " + money(p.forecast.net),
+    "Five-year net · " + money(p.forecast.years[5]),
+    ...(p.comparisons ?? []).map(
+      (x) =>
+        "Alternative · " +
+        x.title +
+        " · five-year net " +
+        money(x.forecast.years[5]),
+    ),
+    "",
+    "04   CONTROLS",
+    ...p.controls,
+    "",
+    "05   ACCEPTANCE",
+    ...(p.acceptance ?? []).map(
+      (x) => x.phase + " · " + x.owner + " · " + x.check,
+    ),
+    "",
+    "06   REVIEW HISTORY",
+    ...history.map((x) =>
+      [
+        x.kind,
+        x.actor,
+        x.at,
+        x.note,
+        x.hours !== undefined ? fmt(x.hours, 1) + " reported hours" : "",
+        x.net !== undefined ? money(x.net) + " reviewed pilot net" : "",
+      ]
+        .filter(Boolean)
+        .join(" · "),
+    ),
+  ].join("\n");
 }

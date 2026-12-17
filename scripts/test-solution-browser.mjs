@@ -64,6 +64,24 @@ try {
     console.log("Passed", width);
   }
   await page.setViewportSize({ width: 1280, height: 920 });
+  await nav("Opportunities");
+  await click(/^Typical delay/);
+  await click("Next eight");
+  await click("Previous eight");
+  await click("Effort matrix");
+  await click("Ranked view");
+  await page.getByLabel("Find a transition").fill("Refund");
+  await click("Clear filters");
+  await click("Compare links");
+  await page.getByText(/cases overlap/).waitFor();
+  await click("Investigate");
+  await page.getByRole("heading", { name: "Case explorer" }).waitFor();
+  await page.getByLabel("Case ID").fill("non-existent-case");
+  await click("Search cases");
+  await page.getByText("No case matches this ID.").waitFor();
+  await click("Clear case search");
+  await click("Engineering");
+  await click("Finance");
   await nav("Pulse");
   for (const sample of ["production", "finance", "logistics", "services"]) {
     await page.getByLabel("Evidence set").selectOption(sample);
@@ -73,8 +91,14 @@ try {
   }
   await page.getByLabel("Evidence set").selectOption("workspace");
   await click("Trace evidence");
+  await click("Next cases");
+  await click("Previous cases");
   await click("Model the economics");
   await page.getByLabel(/Active min removed/).fill("14");
+  await click("Model Integration");
+  await page.getByLabel(/Active min removed/).fill("23");
+  await click("Model Rules");
+  assert.equal(await page.getByLabel(/Active min removed/).inputValue(), "14");
   await click("Compare solutions");
   await click(/Custom software/);
   await click("Prepare review");
@@ -94,6 +118,16 @@ try {
   assert.equal(blueprint.proposal.inputs.minutes, 14);
   assert.equal(blueprint.proposal.plan.title, "Custom software");
   assert.equal(blueprint.history[0].kind, "approved");
+  assert.equal(
+    blueprint.proposal.comparisons.find((x) => x.title === "Integration").inputs
+      .minutes,
+    23,
+  );
+  const readable = page.waitForEvent("download");
+  await click("Download readable brief");
+  const text = await readFile(await (await readable).path(), "utf8");
+  assert.match(text, /IMPLEMENTATION BRIEF/);
+  assert.match(text, /Custom software/);
   await note.fill("Shadow pilot only");
   await click("Record pilot start");
   await page.getByLabel("Period start").fill("2025-01-01");

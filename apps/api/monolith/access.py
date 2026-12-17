@@ -118,6 +118,7 @@ ROUTES = {
             "team/projects/{pid}/proposals/{key}",
             "review",
             "solutions/review",
+            "solutions/reconcile",
             "investigations/{id}/approve",
         ]
     },

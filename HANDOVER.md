@@ -1,6 +1,20 @@
 # MONOLITH · operations intelligence
 
-## Resume here · process discovery and solution design
+## Resume here · review the general operations dashboards
+
+Use the verified tip of `feature/executive-agency-v96` on ProdigyProjectStudios/MONOLITH. Preserve all existing changes including the agency work through `3774bcc`, the general operations release through `861c0e8`, the provider and trace support in `5ee3668` and all following changes. Read AGENTS.md, PROGRESS.md, ROADMAP.md, docs/agency-usability/BRIEF.md and [the operations guide](docs/operations-intelligence/README.md) before editing. Work only on this feature branch. No merge to main, deployment, video production, paid model calls or live accounts.
+
+### Suggested next design pass
+
+The owner considers the earlier agency dashboards the quality benchmark. Compare the actual running application with the [agency captures](docs/agency-usability/delivery/README.md). Open `?stage=Opportunities#operations-intelligence` first. Review all six views at desktop, tablet and phone widths before editing. Preserve direct links, menus, visual field, reduced motion, permissions, source isolation, approval controls and the specialist agency screens. Focus the next visual review on how quickly the owner can understand the intervention, identify what is uncertain, and make the next decision. The owner has not signed off on visual parity. Preserve the existing functionality while refining the presentation.
+
+- In Opportunities select a metric, click a stack, compare two links, inspect shared cases, switch to the effort matrix and filter by department. The first 100 links carry full inspection data. Later links have summary entries with on-demand detail.
+- In Evidence select a case and inspect neighbouring events. Check previous-window coverage and tied timestamps. Use Process, Engineering and Finance guidance. Optional provider review sends only aggregate evidence and requires an explicitly enabled named administrator. Use the mocked transport test for development.
+- In Economics model Rules, change the build cost for Integration, and switch back. The two estimates must remain independent. Check the selected cost in Solution. The interim estimates are in memory until a proposal is saved.
+- In Decisions use a separate disposable test instance for submissions. Check saved assumptions, alternative costs, controls and version before approval. Export both the JSON packet and the readable brief. Record the matched pilot. A different actor with approval permission must check actual spend. Never seed a decision or count waiting time as paid effort. The single-actor demo intentionally stops before reconciliation.
+- Source files include `apps/web/components/InvestigationDesk.tsx`, `Operations.tsx`, `SolutionStudio.tsx`, `Discovery.module.css`, `InvestigationDesk.module.css`, `apps/web/lib/solutions.ts` and `apps/api/monolith/{discovery,solutions}.py`. The two browser entry points are `scripts/test-solution-browser.mjs` and `scripts/test-discovery-offline.mjs`. See the operations guide for isolated setup.
+
+## Earlier · process discovery and solution design
 
 Continue only on `feature/executive-agency-v96` from its latest verified GitHub tip. Preserve the agency work through `3774bcc`, portable discovery and governance in `63a83d8`, the integrated flow in `a07736a`, the decision register in `dc47d09` and subsequent verification changes. See PROGRESS.md for the completed reruns. Read AGENTS.md, PROGRESS.md, ROADMAP.md, docs/agency-usability/BRIEF.md and [the new workflow guide](docs/operations-intelligence/README.md). No main merge, live accounts, paid model calls or deployment.
 

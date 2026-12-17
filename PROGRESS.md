@@ -1,5 +1,20 @@
 # Implementation progress
 
+## Investigation depth and financial review after 861c0e8
+
+The [operations walkthrough and fresh captures](docs/operations-intelligence/README.md) show the current feature branch. Commit `5ee3668` added the case trace, prior period comparison, shared cohorts and aggregate-only specialist advice. The integrated workspace now has selectable ranked stacks, a matrix, search, department and signal filters, paged case inspection and neighbouring source events. The first 100 links receive detailed data immediately. Later links are inspectable on demand.
+
+Economics retains separate estimates for each intervention. The server recomputes the selected scenario and saved alternatives. The review tracker shows the latest version, engineering JSON and readable brief exports, matched pilot observations and independent spend review. A second named reviewer must supply a ledger reference. Entered amounts are not independently verified. No paid labour is inferred from elapsed time.
+
+Verification on this pass:
+
+- 263 API tests passed, including mock-provider privacy and evidence checks, prior windows, ties, long registers, shared cohorts, reconciliation permissions and negative financial outcomes. All 33 Node checks passed. TypeScript, the production build and the offline worker passed.
+- Chromium exercised all six stages at 1440, 1280, 1024, 768, 390 and 320 px on a fresh isolated database. After correcting a selector for the metric button, the full journey passed ranking, filters, comparison, case search, paging, independent estimates, approval, both exports and pilot history across reload and window changes. The single-actor demo does not perform second-person finance review. This boundary was exercised in API tests.
+- The separate team and expert browser suites passed, including guest restrictions and revocation. A desktop axe smoke check found no violations in the six main content areas under its WCAG 2 A/AA and 2.1 A/AA rules. Chromium reached the preview server over its network address and exercised mobile navigation. The hosted gateway still requires the owner's session.
+
+Outstanding review includes the owner's visual assessment against the agency workspace, real operator testing, physical devices, representative benchmarks, independently reconciled savings, live model quality, OAuth and production infrastructure. No external delivery, paid model call, deployment or main merge was performed.
+
+
 ## Operations intelligence after 3774bcc
 
 The general operations workflow is available in Discover → Operations intelligence. See the [walkthrough, scope and six synthetic captures](docs/operations-intelligence/README.md). Portable discovery and decision controls shipped in `63a83d8`. The workspace, flow visualisation, economics, architecture and review interaction followed in `a07736a`. The next changes grouped overlapping chart points, added the decision register and expanded the engineering packet. Existing Northstar, agency and guest routes remain available.

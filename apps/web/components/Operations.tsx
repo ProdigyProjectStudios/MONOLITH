@@ -4,10 +4,8 @@ import {
   ArrowRight,
   ChevronRight,
   Database,
-  GitFork,
   Network,
   ScanLine,
-  ShieldCheck,
   SlidersHorizontal,
 } from "lucide-react";
 import { request, server } from "../lib/client";
@@ -27,8 +25,16 @@ import {
   scenario,
   forecast,
 } from "../lib/solutions";
-import { Economics, Design, Decisions, Register } from "./SolutionStudio";
+import {
+  Economics,
+  Design,
+  Decisions,
+  Register,
+  Alternatives,
+} from "./SolutionStudio";
 import c from "./Discovery.module.css";
+import { Landscape, Evidence } from "./InvestigationDesk";
+import { links } from "../lib/solutions";
 
 function route(fallback: number) {
   const q = new URLSearchParams(location.search);
@@ -54,6 +60,10 @@ export function Operations({
     [error, fail] = useState(""),
     [attempt, retry] = useState(0);
   const { sample, signal, stage, days } = state;
+  const [detail, showDetail] = useState<Signal>();
+  const [detailError, setDetailError] = useState("");
+  const [pin, pinLink] = useState<{ scope: string; id: string }>();
+
   useEffect(() => {
     const sync = () => set(route(s.report.days));
     window.addEventListener("popstate", sync);
@@ -91,7 +101,59 @@ export function Operations({
     if (next.stage !== stage) window.scrollTo({ top: 0 });
   }
   const r = data?.sample === sample && data.days === days ? data : undefined;
-  const item = r?.signals.find((x) => x.id === signal) || r?.signals[0];
+  const beyond = !!r?.catalog?.some((x) => x.id === signal);
+  useEffect(() => {
+    let live = true;
+    showDetail(undefined);
+    setDetailError("");
+    if (!beyond || !r) return;
+    const task: Promise<Discovery> = server
+      ? request(
+          "solutions?days=" +
+            days +
+            "&sample=" +
+            sample +
+            "&selected=" +
+            signal,
+        )
+      : runtimeTask("discovery", {
+          data: sample === "workspace" ? s.data : {},
+          sample,
+          days,
+          selected: signal,
+        });
+    task
+      .then((d) => {
+        if (!live) return;
+        const x = d.signals.find((x) => x.id === signal);
+        if (!x || d.fingerprint !== r.fingerprint)
+          throw Error("Evidence changed. Refresh discovery.");
+        showDetail(x);
+      })
+      .catch((e) => {
+        if (live) setDetailError(e.message);
+      });
+    return () => {
+      live = false;
+    };
+  }, [r, signal, beyond, sample, days, s.data]);
+  const summary = beyond ? r?.catalog.find((x) => x.id === signal) : undefined;
+  const item = beyond
+    ? detail?.id === signal
+      ? detail
+      : summary && stage === "Opportunities"
+        ? { ...summary, options: [], proof: [] }
+        : undefined
+    : r?.signals.find((x) => x.id === signal) || r?.signals[0];
+  const compare =
+    pin && pin.scope === r?.fingerprint && pin.id !== item?.id
+      ? links(r).find((x) => x.id === pin.id)
+      : undefined;
+
+  const [changed, mark] = useState<Record<string, boolean>>({});
+  const [estimates, remember] = useState<
+    Record<string, Record<number, Inputs>>
+  >({});
   const [drafts, save] = useState<
     Record<string, { a: Inputs; option: number; edited: boolean }>
   >({});
@@ -105,13 +167,30 @@ export function Operations({
           edited: false,
         }
       : undefined);
+  const alternatives = estimates[key] ?? {};
+  function choose(option: number) {
+    if (!draft || draft.option === option) return;
+    mark({ ...changed, [key + "/" + draft.option]: draft.edited });
+    remember({
+      ...estimates,
+      [key]: { ...alternatives, [draft.option]: draft.a },
+    });
+    save({
+      ...drafts,
+      [key]: {
+        option,
+        a: alternatives[option] ?? draft.a,
+        edited: changed[key + "/" + option] ?? false,
+      },
+    });
+  }
   function go(next: Stage, id = item?.id || "") {
     change({ ...state, stage: next, signal: id }, next === stage);
   }
   const [updates, bump] = useState(0);
   const invalid = !!signal && !!item && item.id !== signal;
   return (
-    <div className={c.root}>
+    <div className={c.root} data-stage={stage}>
       <div className={c.bar}>
         <nav aria-label="Process investigation">
           {stages.map((x) => (
@@ -178,6 +257,15 @@ export function Operations({
         </div>
       ) : !r ? (
         <div role="status">Tracing cases and comparing observed sequences…</div>
+      ) : beyond && !item ? (
+        <div role="status">
+          {detailError || "Retrieving source records…"}
+          {detailError && (
+            <button className="btn" onClick={() => retry(attempt + 1)}>
+              Refresh
+            </button>
+          )}
+        </div>
       ) : !item || !draft || invalid ? (
         <section className={c.panel}>
           <h2>
@@ -222,12 +310,38 @@ export function Operations({
               </span>
             )}
           </div>
+          {stage === "Economics" && (
+            <Alternatives
+              s={item}
+              option={draft.option}
+              choose={choose}
+              inputs={draft.a}
+              alternatives={alternatives}
+            />
+          )}
           {stage === "Pulse" ? (
             <Pulse r={r} s={item} go={go} a={draft.a} navigate={navigate} />
           ) : stage === "Opportunities" ? (
-            <Landscape r={r} s={item} go={go} />
+            <Landscape
+              key={r.fingerprint}
+              r={r}
+              s={item}
+              go={go}
+              workspace={s}
+              compare={compare}
+              pin={(id) =>
+                pinLink(id ? { scope: r.fingerprint, id } : undefined)
+              }
+            />
           ) : stage === "Evidence" ? (
-            <Evidence key={key} r={r} s={item} go={go} />
+            <Evidence
+              key={key}
+              r={r}
+              s={item}
+              go={go}
+              workspace={s}
+              compare={compare}
+            />
           ) : stage === "Economics" ? (
             <Economics
               s={item}
@@ -243,9 +357,9 @@ export function Operations({
               key={key}
               s={item}
               option={draft.option}
-              choose={(option) =>
-                save({ ...drafts, [key]: { ...draft, option } })
-              }
+              choose={choose}
+              a={draft.a}
+              back={() => go("Economics")}
               next={() => go("Decisions")}
             />
           ) : (
@@ -255,8 +369,15 @@ export function Operations({
               s={item}
               r={r}
               {...draft}
+              alternatives={alternatives}
               updated={() => bump((n) => n + 1)}
-              restore={(inputs, option) => {
+              restore={(inputs, option, other) => {
+                remember({
+                  ...estimates,
+                  [key]: Object.fromEntries(
+                    (other ?? []).map((x) => [x.option, x.inputs]),
+                  ),
+                });
                 save({ ...drafts, [key]: { a: inputs, option, edited: true } });
                 go("Economics");
               }}
@@ -297,7 +418,7 @@ function Pulse({
   const result = forecast(a);
   const [unit, filter] = useState("");
   const units = Object.entries(r.units).sort((a, b) => b[1] - a[1]);
-  const related = r.signals.filter(
+  const related = links(r).filter(
     (x) =>
       !unit ||
       x.systems.some((system, i) => (x.departments[i] || system) === unit),
@@ -418,12 +539,9 @@ function Pulse({
               <ChevronRight size={15} />
             </button>
           ))}
-          {!related.length && (
-            <p>No links in the top {r.signals.length} for this selection.</p>
-          )}
+          {!related.length && <p>No consecutive events for this selection.</p>}
           <button className={c.link} onClick={() => go("Opportunities")}>
-            Explore all {r.signals.length} opportunities{" "}
-            <ArrowRight size={15} />
+            Explore all {r.total} opportunities <ArrowRight size={15} />
           </button>
         </section>
       </div>
@@ -528,249 +646,5 @@ function Current({
         </button>
       ))}
     </div>
-  );
-}
-function Landscape({ r, s, go }: Props) {
-  const [tag, filter] = useState(""),
-    [sort, rank] = useState<"count" | "elapsed" | "repeats" | "median">(
-      "elapsed",
-    );
-  const list = r.signals
-    .filter((x) => !tag || x.tags.includes(tag))
-    .sort((a, b) => b[sort] - a[sort]);
-  const active = list.includes(s) ? s : list[0];
-  const high = Math.max(...list.map((x) => x.elapsed));
-  const limits = [0.5, 0.2, 0.08, 0.02, 0].map((n) => n * high);
-  const bands = limits.map((limit, i) => ({
-    label: i === 4 ? "Rest" : "≥ " + duration(limit),
-    items: list.filter(
-      (x) => x.elapsed >= limit && (i === 0 || x.elapsed < limits[i - 1]),
-    ),
-  }));
-  return (
-    <div className={c.grid}>
-      <section className={c.panel}>
-        <div className={c.row}>
-          <div className={c.kicker}>Opportunity landscape</div>
-          <select
-            aria-label="Signal filter"
-            value={tag}
-            onChange={(e) => {
-              const t = e.target.value;
-              filter(t);
-              go(
-                "Opportunities",
-                r.signals.find((x) => !t || x.tags.includes(t))?.id,
-              );
-            }}
-          >
-            <option value="">All signals</option>
-            {Array.from(new Set(r.signals.flatMap((x) => x.tags))).map((t) => (
-              <option key={t}>{t}</option>
-            ))}
-          </select>
-        </div>
-        <h2>Elapsed time vs complexity</h2>
-        <small>
-          Each circle counts transitions. Select it again to cycle through the
-          group.
-        </small>
-        <div className={c.plot}>
-          {bands.map(({ label, items }, band) => (
-            <div className={c.band} key={band}>
-              <small>{label}</small>
-              {[1, 2, 3, 4, 5].map((level) => {
-                const group = items.filter((x) => x.complexity === level);
-                if (!group.length)
-                  return (
-                    <span key={level} aria-hidden="true">
-                      ·
-                    </span>
-                  );
-                const pos = group.indexOf(active);
-                const next = group[(pos + 1) % group.length];
-                return (
-                  <button
-                    key={level}
-                    aria-label={
-                      label +
-                      " elapsed, complexity " +
-                      level +
-                      ", " +
-                      group.length +
-                      " links, show " +
-                      next.start +
-                      " to " +
-                      next.end
-                    }
-                    title={next.start + " → " + next.end}
-                    aria-pressed={pos >= 0}
-                    style={{ width: Math.min(46, 27 + group.length * 3) }}
-                    onClick={() => go("Opportunities", next.id)}
-                  >
-                    {group.length}
-                  </button>
-                );
-              })}
-            </div>
-          ))}
-          <div className={c.band}>
-            <small>Score</small>
-            {[1, 2, 3, 4, 5].map((n) => (
-              <small key={n}>{n}</small>
-            ))}
-          </div>
-        </div>
-        <h3>
-          {active.start} → {active.end}
-        </h3>
-        <p>
-          {duration(active.elapsed)} · {active.cases} cases · Complexity{" "}
-          {active.complexity}/5
-        </p>
-        <p>{recommendation(active).why}</p>
-        <button className={c.cta} onClick={() => go("Evidence", active.id)}>
-          Investigate <ArrowRight size={16} />
-        </button>
-        <details>
-          <summary>How to read this chart</summary>
-          <p>
-            Rows group total elapsed hours by descending thresholds. Columns
-            show a screening score. Start at one and add one each for a system
-            change, department change, possible review or repeat. Confirm
-            complexity with engineering. Elapsed hours include waits and can
-            overlap across cases.
-          </p>
-        </details>
-      </section>
-      <section className={c.panel}>
-        <div className={c.row}>
-          <h2>
-            {list.length} of {r.total} links
-          </h2>
-          <select
-            aria-label="Rank opportunities"
-            value={sort}
-            onChange={(e) => rank(e.target.value as typeof sort)}
-          >
-            <option value="elapsed">Total time</option>
-            <option value="median">Typical time</option>
-            <option value="count">Frequency</option>
-            <option value="repeats">Revisits</option>
-          </select>
-        </div>
-        {r.total > 100 && <p>Showing the top 100 by elapsed time.</p>}
-        <div className={c.list}>
-          {list.map((x) => (
-            <button
-              key={x.id}
-              className={c.line}
-              aria-pressed={active === x}
-              onClick={() => go("Opportunities", x.id)}
-            >
-              <span>
-                {x.start} → {x.end}
-                <small>
-                  {x.tags.join(" · ")} · {x.cases} cases
-                </small>
-              </span>
-              <b>
-                {sort === "count" || sort === "repeats"
-                  ? fmt(x[sort])
-                  : duration(x[sort])}
-              </b>
-            </button>
-          ))}
-        </div>
-      </section>
-    </div>
-  );
-}
-function Evidence({ r, s, go }: Props) {
-  const [index, pick] = useState(0);
-  const pair = s.proof[index];
-  return (
-    <>
-      <div className={c.grid}>
-        <section className={c.panel}>
-          <div className={c.kicker}>
-            <GitFork size={15} /> Observed transition
-          </div>
-          <h2>
-            {s.start} → {s.end}
-          </h2>
-          <p>
-            {s.count} occurrences · {s.cases} of {r.cases} cases · {s.repeats}{" "}
-            revisits
-          </p>
-          <div className={c.row}>
-            {s.proof.map((v, i) => (
-              <button
-                className={c.chip}
-                key={i}
-                aria-pressed={index === i}
-                onClick={() => pick(i)}
-              >
-                {duration(v.hours)} {v.repeat ? "· repeat" : ""}
-              </button>
-            ))}
-          </div>
-          <h3>Case {pair.start.case}</h3>
-          {[pair.start, pair.end].map((e, i) => (
-            <div className={c.ref} key={i}>
-              <b>{e.activity}</b>
-              <p>
-                {[e.department, e.system].filter(Boolean).join(" · ")} ·{" "}
-                {e.timestamp}
-              </p>
-              <small>
-                {e.file} · row {e.row} · {e.id}
-              </small>
-            </div>
-          ))}
-          <small>
-            Up to four examples across long, repeated, typical and short
-            intervals. Equal timestamps use event ID order.
-          </small>
-        </section>
-        <section className={c.panel}>
-          <div className={c.kicker}>
-            <ShieldCheck size={16} /> Evidence review
-          </div>
-          <h2>{s.support} case support</h2>
-          <p>
-            Under 5 cases is limited, 5–29 moderate and 30+ broad. This
-            describes sample size only.
-          </p>
-          <h3>Process analyst</h3>
-          <p>
-            Half the observed intervals were at most {duration(s.median)}. The
-            90th percentile was {duration(s.p90)}.{" "}
-            {s.repeats
-              ? "A repeat can be intentional. Check the reason for each return."
-              : "Check the working calendar and queue policy before inferring a delay."}
-          </p>
-          <h3>Solution architect</h3>
-          <p>{recommendation(s).why}</p>
-          <h3>Finance reviewer</h3>
-          <p>
-            Time a matched sample of active work. Confirm annual volume,
-            adoption and which costs actually disappear.
-          </p>
-          <button className={c.cta} onClick={() => go("Economics")}>
-            Model the economics <ArrowRight size={16} />
-          </button>
-        </section>
-      </div>
-      <section className={c.panel}>
-        <div className={c.kicker}>Most frequent paths · whole evidence set</div>
-        {r.paths.map((x, i) => (
-          <div className={c.line} key={i}>
-            <span>{x.steps.join(" → ")}</span>
-            <b>{x.count} cases</b>
-          </div>
-        ))}
-      </section>
-    </>
   );
 }

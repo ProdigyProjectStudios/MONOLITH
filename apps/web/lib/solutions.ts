@@ -34,6 +34,9 @@ export type Signal = {
   count: number;
   median: number;
   p90: number;
+  priorCount: number;
+  priorMedian: number | null;
+  ties: number;
   repeats: number;
   complexity: number;
   tags: string[];
@@ -50,6 +53,9 @@ export type Discovery = {
   events: number;
   systems: number;
   sources: number;
+  priorCases: number;
+  singletons: number;
+  catalog: Summary[];
   total: number;
   variants: number;
   units: Record<string, number>;
@@ -135,7 +141,7 @@ export function sensitivity(a: Inputs, delta: number) {
     adoption: Math.max(0, Math.min(100, a.adoption + delta)),
   });
 }
-export function recommendation(s: Signal) {
+export function recommendation(s: Summary) {
   if (s.cases < 5)
     return {
       index: 0,
@@ -167,12 +173,18 @@ export type Entry = {
   at: string;
   actor: string;
   note: string;
-  kind: "proposed" | "approved" | "rejected" | "pilot" | "measured";
+  kind:
+    "proposed" | "approved" | "rejected" | "pilot" | "measured" | "reconciled";
   hours?: number;
   expected?: number;
   start?: string;
   end?: string;
   volume?: number;
+  net?: number;
+  baseline?: number;
+  actual?: number;
+  implementation?: number;
+  reference?: string;
   before?: number;
   after?: number;
 };
@@ -183,6 +195,12 @@ export type Proposal = Entry & {
   forecast: ReturnType<typeof forecast>;
   option: number;
   plan: Plan;
+  comparisons?: {
+    option: number;
+    title: string;
+    inputs: Inputs;
+    forecast: ReturnType<typeof forecast>;
+  }[];
   controls: string[];
   acceptance?: { phase: string; owner: string; check: string }[];
   days: number;
@@ -196,3 +214,19 @@ export const fmt = (n: number, digits = 0) =>
 export const money = (n: number) => (n < 0 ? "−" : "") + "£" + fmt(Math.abs(n));
 export const duration = (n: number) =>
   n < 1 ? fmt(n * 60, 1) + "m" : fmt(n, 1) + "h";
+
+export type Summary = Omit<Signal, "proof" | "options">;
+export function links(r: Discovery): Summary[] {
+  return [...r.signals.slice(0, 100), ...(r.catalog || [])];
+}
+export function changeLabel(s: Summary) {
+  if (
+    s.priorMedian === null ||
+    s.priorMedian === 0 ||
+    s.priorCount < 5 ||
+    s.count < 5
+  )
+    return "No reliable comparison";
+  const change = (s.median / s.priorMedian - 1) * 100;
+  return (change > 0 ? "+" : "") + fmt(change, 1) + "% vs prior";
+}

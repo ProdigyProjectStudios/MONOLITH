@@ -68,7 +68,15 @@ class Change(Strict):
     note: Note
 
 
+class Alternative(Strict):
+    option: Annotated[int, Field(ge=0, le=4)]
+    inputs: Inputs
+
+
 class Proposal(Change):
+    comparisons: Annotated[list[Alternative], Field(max_length=4)] = Field(
+        default_factory=list
+    )
     days: Days
     fingerprint: Key
     inputs: Inputs
@@ -209,7 +217,22 @@ def propose(req: Proposal, t: str = Depends(tenant)):
             raise HTTPException(
                 403, "Demo proposals require exclusively fictional records."
             )
-        plan = options(signal)[req.option]
+        plans = options(signal)
+        plan = plans[req.option]
+        if (
+            len(set([req.option] + [a.option for a in req.comparisons]))
+            != len(req.comparisons) + 1
+        ):
+            raise HTTPException(422, "Each intervention needs a distinct scenario.")
+        comparisons = [
+            dict(
+                option=v.option,
+                title=plans[v.option]["title"],
+                inputs=v.inputs.model_dump(),
+                forecast=forecast(v.inputs),
+            )
+            for v in req.comparisons
+        ]
         return append(
             c,
             t,
@@ -228,6 +251,7 @@ def propose(req: Proposal, t: str = Depends(tenant)):
             forecast=forecast(req.inputs),
             option=req.option,
             plan=plan,
+            comparisons=comparisons,
             alternatives=[o for i, o in enumerate(options(signal)) if i != req.option],
             architecture=[
                 dict(
@@ -351,13 +375,49 @@ def progress(req: Progress, t: str = Depends(tenant)):
         return append(c, t, req, rows, req.stage, version=rows[-1]["version"], **fields)
 
 
+class Reconciliation(Change):
+    baseline: Cost
+    actual: Cost
+    implementation: Cost
+    reference: Note
+
+
+@router.post("/reconcile")
+def reconcile(req: Reconciliation, t: str = Depends(tenant)):
+    with store.locked(t) as c:
+        rows = checked(c, t, req)
+        if not rows or rows[-1]["kind"] != "measured":
+            raise HTTPException(409, "Record the matched pilot sample first.")
+        sample = rows[-1]
+        if current_principal().actor == sample["actor"]:
+            raise HTTPException(
+                403, "A different reviewer must check the pilot evidence."
+            )
+        plan = next(r for r in reversed(rows) if r["kind"] == "proposed")
+        return append(
+            c,
+            t,
+            req,
+            rows,
+            "reconciled",
+            version=sample["version"],
+            baseline=req.baseline,
+            actual=req.actual,
+            implementation=req.implementation,
+            reference=req.reference,
+            net=req.baseline - req.actual - req.implementation,
+            synthetic=plan["synthetic"],
+            **{k: sample[k] for k in ("start", "end", "volume", "hours", "expected")},
+        )
+
+
 @router.get("/{signal}/blueprint")
 def blueprint(signal: Key, revision: int, t: str = Depends(tenant)):
     rows = versions(signal, t)
     if (
         not rows
         or revision != len(rows)
-        or rows[-1]["kind"] not in ("approved", "pilot", "measured")
+        or rows[-1]["kind"] not in ("approved", "pilot", "measured", "reconciled")
     ):
         raise HTTPException(409, "A current approved version is required.")
     p = next(r for r in reversed(rows) if r["kind"] == "proposed")
