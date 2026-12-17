@@ -297,14 +297,14 @@
   min-height: 340px;
   margin: 2px 0 12px;
 }
-.current svg {
+.current > svg {
   position: absolute;
   height: 100%;
   width: 51%;
   left: 17%;
   overflow: visible;
 }
-.current button,
+.current .destination,
 .origin {
   position: absolute;
   transform: translateY(-50%);
@@ -322,7 +322,7 @@
   border-right: 3px solid #7fdab0;
   padding-right: 6px;
 }
-.current button {
+.current .destination {
   left: 68%;
   width: 32%;
   padding: 8px 10px 8px 14px;
@@ -331,19 +331,19 @@
   border: 1px solid transparent;
   min-height: 42px;
 }
-.current button[aria-pressed="true"],
-.current button:hover {
+.current .destination[aria-pressed="true"],
+.current .destination:hover {
   background: linear-gradient(90deg, #63e6c729, transparent);
   border-color: #6bfdd830;
 }
-.current button b {
+.current .destination b {
   font: 12px var(--mono);
   color: var(--mint);
 }
-.current button:first-of-type b {
-  color: var(--amber);
+.current .destination[aria-pressed="true"] b {
+  color: #ffd4a6;
 }
-.current button:first-of-type[aria-pressed="true"] {
+.current .destination[aria-pressed="true"] {
   background: linear-gradient(90deg, #fda36729, transparent);
   border-color: #ffa56140;
 }
@@ -583,10 +583,10 @@
   .hero {
     grid-template-columns: minmax(0, 1.6fr) minmax(294px, 1fr);
   }
-  .current svg {
+  .current > svg {
     width: 43%;
   }
-  .current button {
+  .current .destination {
     width: 40%;
     left: 60%;
   }
@@ -644,11 +644,11 @@
   .ribbon {
     padding: 17px;
   }
-  .current svg {
+  .current > svg {
     left: 24%;
     width: 23%;
   }
-  .current button {
+  .current .destination {
     left: 47%;
     width: 53%;
     padding: 5px 2px 5px 8px;
@@ -665,7 +665,7 @@
     width: 24%;
     font-size: 11px;
   }
-  .current button b {
+  .current .destination b {
     font-size: 11px;
   }
   .ribbon,
@@ -721,14 +721,14 @@
   }
 }
 
-.origin,
-.current button span {
+.origin span,
+.current .destination span {
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
-.current button span {
+.current .destination span {
   max-width: 100%;
 }
 .register {
@@ -1051,5 +1051,199 @@
 @media (max-width: 385px) {
   .bar nav button svg {
     display: none;
+  }
+}
+.segment {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  background: #02131198;
+  border: 1px solid #33564c;
+  border-radius: 10px;
+  padding: 3px;
+}
+.segment button {
+  font-weight: 550;
+  color: #a6c8bd;
+  font-size: 12px;
+  border-radius: 6px;
+  padding: 7px 12px;
+}
+.segment button[aria-pressed="true"] {
+  color: #ceffea;
+  background: linear-gradient(180deg, #285445, #173a30);
+  box-shadow:
+    0 1px 5px #0006,
+    inset 0 1px #befde838;
+}
+.segment button:hover {
+  color: white;
+}
+.current .origin {
+  background: linear-gradient(90deg, transparent, #58ffc00b);
+  padding: 10px 6px;
+  text-align: left;
+  border-radius: 7px 0 0 7px;
+  min-height: 44px;
+}
+.current .origin:hover {
+  background: #356e5755;
+}
+.current .origin[aria-pressed="true"] {
+  border-color: #ffcc90;
+  color: #ffdcab;
+  background: linear-gradient(90deg, transparent, #ff934129);
+}
+.gauge {
+  position: absolute;
+  left: 42.5%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 24%;
+  max-width: 225px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  isolation: isolate;
+  pointer-events: none;
+  background: radial-gradient(
+    circle,
+    #051914 45%,
+    #021310ed 65%,
+    transparent 71%
+  );
+  box-shadow: 0 0 30px #071410ad;
+  container-type: inline-size;
+}
+.gauge svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+}
+.gauge strong {
+  font-size: clamp(16px, 20cqi, 50px);
+  font-weight: 445;
+  letter-spacing: -0.07em;
+  color: #ffdaab;
+  text-shadow: 0 0 24px #ff8e4f68;
+}
+.gauge span {
+  color: #c3dfd3;
+  font-size: clamp(10px, 6.6cqi, 14px);
+}
+.arc {
+  filter: drop-shadow(0 0 6px #ff9559ad);
+  transition: stroke-dasharray 0.48s;
+}
+.root[data-stage="Pulse"] .ribbon {
+  background:
+    radial-gradient(ellipse at 68% 0%, #1d4a3f77, transparent 58%),
+    linear-gradient(120deg, #102f27, #061613);
+  border-color: #345d4f;
+}
+.root[data-stage="Pulse"] .ribbon b[data-loss="false"] {
+  color: var(--mint);
+}
+.root[data-stage="Pulse"] .ribbon b[data-loss="true"] {
+  color: var(--amber);
+}
+.root[data-stage="Pulse"] .ribbon:hover {
+  border-color: var(--mint);
+}
+.root[data-stage="Pulse"] .facts {
+  margin-bottom: 8px;
+}
+.root[data-stage="Pulse"] .readout .row button {
+  margin-top: 0;
+}
+@media (max-width: 1120px) {
+  .gauge {
+    left: 38.5%;
+  }
+}
+@media (max-width: 940px) {
+  .root[data-stage="Pulse"] .readout .big {
+    margin: 0;
+    font-size: 40px;
+  }
+  .root[data-stage="Pulse"] .readout h2 {
+    margin-bottom: 4px;
+  }
+  .root[data-stage="Pulse"] .readout p {
+    margin: 5px 0 10px;
+  }
+  .root[data-stage="Pulse"] .facts {
+    margin: 7px 0;
+    padding: 10px 0;
+  }
+  .root[data-stage="Pulse"] .readout {
+    padding-block: 16px;
+  }
+}
+@media (max-width: 620px) {
+  .current {
+    min-height: 335px;
+    margin: 0 0 10px;
+  }
+  .current > svg {
+    left: 22%;
+    width: 35%;
+  }
+  .current .destination {
+    width: 43%;
+    left: 57%;
+  }
+  .current .origin {
+    width: 22%;
+    padding-left: 0;
+  }
+  .gauge {
+    left: 39.5%;
+    width: 29%;
+  }
+  .gauge span {
+    display: none;
+  }
+  .segment button {
+    padding: 7px 9px;
+  }
+  .root[data-stage="Pulse"] .field h2 {
+    font-size: 24px;
+  }
+  .root[data-stage="Pulse"] .field .context span {
+    display: flex;
+  }
+  .root[data-stage="Pulse"] .field .kicker {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .arc {
+    transition: none;
+  }
+}
+@media (max-width: 365px) {
+  .root[data-stage="Pulse"] .field {
+    padding-inline: 10px;
+  }
+  .root[data-stage="Pulse"] .field h2 {
+    font-size: 21px;
+  }
+  .current .destination {
+    font-size: 11px;
+    gap: 2px;
+    letter-spacing: -0.02em;
+  }
+  .current .origin {
+    font-size: 10px;
+    padding-right: 2px;
+    letter-spacing: -0.03em;
+  }
+  .current {
+    min-height: 364px;
   }
 }
