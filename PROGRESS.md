@@ -1,5 +1,9 @@
 # Implementation progress
 
+## Opportunities · independent stacks after d13309e
+
+Clean install, typecheck, build, six-dashboard browser regression, offline discovery and the new scripts/test-opportunities.mjs passed. Rebuilt and repeated the focused checks after tightening phone headroom. Covered keyboard and touch, long names, filters, empty results, overlap, deep link, reload and browser Back. Captures in docs/operations-intelligence.
+
 ## Six operations dashboards after 2133f88
 
 The [operations walkthrough](docs/operations-intelligence/README.md) includes the refreshed desktop and phone captures. The branch now has separate views for diagnosing frequent or slow work, ranking and comparing transitions, reading original records, modelling costs, inspecting a proposed design and recording its review. Dashboard work runs through `476938e`. No agency or backend contracts changed.

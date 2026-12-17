@@ -1,6 +1,10 @@
 # MONOLITH · operations intelligence
 
-## Resume here · review the general operations dashboards
+## Opportunities · independent stacks after d13309e
+
+Verified d13309e at origin. Restored Relief selectively from 2133f88 inside the current investigation desk. Use ?stage=Opportunities#operations-intelligence. Continue with the shared inference boundary, decision intelligence and no-Agent launch verification. Leave model selection unchanged. No paid calls, real data or deployment.
+
+## Earlier · review the general operations dashboards
 
 Use the verified tip of `feature/executive-agency-v96` on ProdigyProjectStudios/MONOLITH. Preserve all existing changes including the agency work through `3774bcc`, the general operations release through `861c0e8`, the provider and trace support in `5ee3668` and all following changes. Read AGENTS.md, PROGRESS.md, ROADMAP.md, docs/agency-usability/BRIEF.md and [the operations guide](docs/operations-intelligence/README.md) before editing. Work only on this feature branch. No merge to main, deployment, video production, paid model calls or live accounts.
 
