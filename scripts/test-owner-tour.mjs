@@ -54,11 +54,38 @@ try {
     console.log("Offline tour · 9 screens ·", width);
   }
   await page.locator("#play").click();
-  for (let i = 0; i < 9; i++) await page.clock.fastForward(10000);
+  await page.clock.fastForward(3000);
+  await page.locator("#screen").click();
+  await page.clock.fastForward(12000);
+  await page.keyboard.press("Escape");
+  assert.equal(await page.locator("h1").innerText(), "Ten days late.");
+  await page.getByRole("button", { name: "Resume" }).click();
+  await page.clock.fastForward(8000);
+  assert.equal(
+    await page.locator("h1").innerText(),
+    "One decision, three handoffs.",
+  );
+  for (let i = 1; i < 9; i++) await page.clock.fastForward(10000);
+  assert.equal(await page.locator("#play").innerText(), "Replay");
   assert.equal(await page.locator("h1").innerText(), "The twentieth hour.");
   assert.equal(await page.locator("#next").innerText(), "Restart");
   await page.locator("#next").click();
   assert.equal(await page.locator("h1").innerText(), "Ten days late.");
+  await page.getByRole("button", { name: "Brand studio" }).click();
+  assert.equal(
+    await page.locator("h1").innerText(),
+    "One brief, three identities.",
+  );
+  await page.getByRole("button", { name: "Copy studio · Practice" }).click();
+  assert.match(
+    await page.locator("#screen img:visible").getAttribute("alt"),
+    /Willow Advisory/,
+  );
+  await page.keyboard.press("ArrowLeft");
+  assert.equal(
+    await page.locator("h1").innerText(),
+    "One brief, three identities.",
+  );
   assert.deepEqual(errors, []);
   // Optional 16:9 presentation frames. Show only the chapter markers in the footer.
   if (process.env.MONOLITH_TOUR_FRAMES) {
@@ -72,7 +99,7 @@ try {
     await deck.setContent(await readFile(file, "utf8"));
     await deck.addStyleTag({
       content:
-        "footer>button{display:none} footer{justify-content:center} nav{max-width:none} nav button[aria-current]{background:none}",
+        "footer>button,#screen.zoom:after{display:none} #screen{outline:none;border-color:#2f5449} #screen.zoom{background:#04110f;border-radius:0} footer{justify-content:center} nav{max-width:none} nav button[aria-current]{background:none}",
     });
     await deck.evaluate(async () => {
       await document.fonts.ready;
@@ -85,6 +112,9 @@ try {
         ),
       );
       await deck.screenshot({ path: join(out, "0" + i + ".png") });
+      await deck.locator("#screen").click();
+      await deck.screenshot({ path: join(out, "0" + i + "-detail.png") });
+      await deck.keyboard.press("Escape");
       await deck.keyboard.press("ArrowRight");
     }
   }

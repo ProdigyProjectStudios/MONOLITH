@@ -165,6 +165,13 @@ export default function WebGLTopology({
     el.addEventListener("webglcontextlost", lost);
     const size = () => {
       try {
+        // A collapsed agency handoff has no projection. Publishing 1 × 1
+        // anchors here stacks the touch labels when the map reopens.
+        if (overviewLayout && (!box.clientWidth || !box.clientHeight)) {
+          setMeasured(false);
+          setAnchors(null);
+          return;
+        }
         const width = Math.max(1, box.clientWidth);
         const height = Math.max(1, box.clientHeight);
         fx.resize(width, height);
@@ -199,7 +206,7 @@ export default function WebGLTopology({
       fx.dispose();
       engine.current = null;
     };
-  }, [composition]);
+  }, [composition, overviewLayout]);
 
   useEffect(() => {
     if (!measured) return;
@@ -288,6 +295,7 @@ export default function WebGLTopology({
       />
 
       {labels &&
+        (!overviewLayout || (measured && anchors?.width === stageSize.width && anchors?.height === stageSize.height)) &&
         anchors?.systems.map((a, index) => {
           const s = byKey.get(a.name);
           if (!s) return null;

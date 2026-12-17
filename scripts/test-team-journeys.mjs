@@ -401,6 +401,14 @@ try {
   await check(ops, "copy-brief");
   await prepare(ops, "Page copy");
   const originalCopy = await draft(ops).inputValue();
+  const costs = ops.getByText("Cost of a revision", { exact: true });
+  await costs.click();
+  const scenario = ops.getByRole("region", { name: "Studio costs" });
+  await scenario.getByText(/Content across the project/).waitFor();
+  await scenario.getByRole("slider").press("ArrowRight");
+  await scenario.getByText(/extra cost at the same fee/).waitFor();
+  await costs.click();
+  assert.equal(await draft(ops).inputValue(), originalCopy);
   const sitemap = ops.getByRole("group", { name: "Sitemap pages" });
   await button(sitemap, "Contact").click();
   await click(ops, "Phone preview");
@@ -513,14 +521,10 @@ try {
     .getByRole("region", { name: "Website proof" })
     .evaluate((el) => window.scrollBy(0, el.getBoundingClientRect().top - 135));
   if (out) {
-    // The isolated document can finish layout before Chromium composites it.
-    await proof.locator("h1").evaluate(async () => {
-      await document.fonts.ready;
-      await new Promise((resolve) =>
-        requestAnimationFrame(() => requestAnimationFrame(resolve)),
-      );
-    });
-    await ops.waitForTimeout(500);
+    // The sandboxed proof may be throttled while another role's tab is
+    // foregrounded. Composite it before capturing the parent page.
+    await ops.bringToFront();
+    await ops.waitForTimeout(750);
   }
   await check(ops, "saved-website");
   await approve(ops, "Website production");

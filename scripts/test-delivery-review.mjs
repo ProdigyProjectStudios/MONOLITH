@@ -152,7 +152,15 @@ try {
   await tab("Execution");
   for (const width of [1024, 768, 390, 320]) {
     await page.setViewportSize({ width, height: 920 });
-    if (width === 768) await button(/^Explore handoffs/).press("Enter");
+    if (width === 768) {
+      // The hidden map must not publish zero-size label positions.
+      if (gl)
+        await page
+          .locator('button[aria-label$=". Inspect"]')
+          .first()
+          .waitFor({ state: "detached" });
+      await button(/^Explore handoffs/).press("Enter");
+    }
     if (gl) {
       const labels = page.locator('button[aria-label$=". Inspect"]');
       await labels.first().waitFor();

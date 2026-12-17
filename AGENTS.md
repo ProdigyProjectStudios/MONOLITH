@@ -26,3 +26,9 @@
 - Build the expert context on the server from the selected project. Keep uploaded sources, saved work, review feedback and current approved decisions distinct. Check both the revision and the discussion cursor after provider work. Keep model use explicit and validate returned references.
 - Require a human decision before activating guidance. Preserve prior versions, invalidate affected work and enforce specialist checks on the server. Never turn a discussion answer into an approval.
 - Keep guest tenants isolated in the reserved `guest:` namespace. Never log invitation codes or credentials. Test expiry, revocation, simultaneous redemption, tenant boundaries and the guest UI with disposable data.
+
+## Creative studios and demonstrations
+
+- Keep Willow practice copy separate from project drafts, commercial records and approval controls. Preserve the difference between session pins, project alternatives and reviewed versions.
+- Reuse the project forecast and departmental rates in revision simulations. A correction reference shows the guidance available to a draft. Human review determines whether the author acted on it.
+- Rebuild the offline tour from synthetic captures using scripts/build-owner-tour.mjs. Use separate MONOLITH_QA_OUTPUT directories for the browser suites to prevent unrelated screenshots with matching names from replacing one another. Keep generated HTML, video, test databases and preview URLs outside the repository.

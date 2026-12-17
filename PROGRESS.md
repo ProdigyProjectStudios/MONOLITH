@@ -1,5 +1,11 @@
 # Implementation progress
 
+## Owner review and handoff verification after 280f8bf
+
+The WebGL test caught overlapping labels when the tablet handoff map reopened. Collapsed maps now discard their label positions until the visible dimensions match the projection. Desktop, tablet and phone checks passed in WebGL and 2D. The four-role repeat verified the Content simulation, recovery, feedback, QA repair and signed ZIP. Bringing the proof tab forward fixed the blank capture and avoided a stalled wait inside the sandbox. Updated the nine-scene tour with product captures, pause and resume, timed narration and a local MP4 encoder.
+
+Across the pass, 254 API tests, 31 Node checks, TypeScript, production build, original Studio, agency, field, planning, operations, expert, guest, role, session, mock provider, studio, executive and offline tour suites passed. Chromium ran at widths down to 320 px. The final export loaded Executive and five team destinations from the preview server on its network address. No approval was seeded. The owner-only gateway requires a signed-in browser. The hosted owner session, physical devices, live providers, production infrastructure and actual commercial savings remain unverified. No deployment, live accounts or paid AI calls.
+
 ## Studio economics and fresh demo after 80b952b
 
 Three hand-written, unapproved Birch & Reed studies now seed through the normal alternatives endpoint. A single control compares the latest saved option per style. Increased moodboard text contrast and previewed exact edits in the page layout before changing the draft. The Executive simulator now shows each studio’s own department, hourly rate, project margin and baseline difference. The closed ledger uses logged hours and the reconciled comparison when available. The Willow exercise never displays the host project’s commercial inputs.

@@ -1,6 +1,19 @@
 # Executive Intelligence and Agency Operations
 
-## Resume here · creative review and revision costs after 80b952b
+## Resume here · creative studios, expert decisions and owner review
+
+Continue on `feature/executive-agency-v96`. Verify the remote tip and preserve newer work. The previous account checkpoint `906794e` is an ancestor. Read AGENTS.md, PROGRESS.md, ROADMAP.md and docs/agency-usability/BRIEF.md. Keep the v9.6 workspaces, approval gates, tenant boundaries and existing data contracts. No merge to main, deployment, paid calls or live accounts during this work.
+
+Start a fresh isolated demo using the commands under [Shared workspace and temporary preview](#shared-workspace-and-temporary-preview) below. Use the current owner-only cloud URL. The open browser must be signed into the owning account. The hosted gateway and MONOLITH workspace authentication are independent. Never copy a session or keep the URL in Git.
+
+- Start at `#executive-intelligence`. Ask why a project below its cost baseline is ten days late. Follow the discovery brief to its handoff map, then try changing the approval window.
+- Open `?agency=team&view=Execution&step=brand#agency-operations` and choose Birch & Reed Law. Try Compare directions → Latest saved per style → Moodboard. Inspect the cost of a revision. The three stored options are hand-written demonstrations. No seed grants approval.
+- In Page copy, choose About and Review all pages. Select the first sentence, close the review and try “We can talk through your choices.” in Refine selection. Apply and undo. This Willow exercise is independent of the selected project. The signed project and guidance demonstration uses disposable identities in scripts/test-team-journeys.mjs.
+- See the [walkthrough and export commands](docs/agency-usability/delivery/README.md) for the offline presentation, timed narration, and optional FFmpeg video. Rebuild from the checked-in WebP captures. The interactive app remains separate.
+
+Next validate with agency staff on physical touch devices and assistive technology. Prioritise observed time to choose a creative direction, review a flagged claim and find the cost of an extra revision. A controlled pilot needs credible baselines and reconciled work logs. Live model quality, OAuth accounts and deployed infrastructure require separate authorised validation. Earlier checkpoints below are historical.
+
+## Earlier · creative review and revision costs after 80b952b
 
 Use the latest feature/executive-agency-v96 and the fresh demo instructions below. In Execution → Birch & Reed Law → Brand system choose Compare directions → Latest saved per style → Moodboard. The library contains three hand-written concepts and no approvals. Cost of a revision reuses the Executive simulator with Design selected. Three extra active hours take the scenario one hour over the department baseline. Reset and switch to Page copy → About. Select a sentence in Review all pages and enter replacement text. The proposed edit appears in the proof before applying it. Willow practice is isolated and has no cost or save controls.
 
@@ -170,7 +183,7 @@ npm run build
 MONOLITH_TEAM_DEMO=1 DATABASE_URL=sqlite:///./team-demo.db apps/api/.venv/bin/python scripts/preview-team.py
 ```
 
-In a second terminal, optionally run `apps/api/.venv/bin/python scripts/seed-team-demo.py` on an empty local demo. It creates three fictional projects and two initial drafts. No sign-offs or actual savings are seeded. The preview serves the static export with the same runtime flag as the existing production gateway. Open the root with the fragment `#executive-intelligence`. Use `?agency=team#agency-operations` for direct access. This helper is for temporary testing. Keep demo databases separate from authenticated data.
+In a second terminal, optionally run `apps/api/.venv/bin/python scripts/seed-team-demo.py` on an empty local demo. It creates three fictional projects, two initial drafts and three hand-written Brand alternatives. No sign-offs or actual savings are seeded. The preview serves the static export with the same runtime flag as the existing production gateway. Open the root with the fragment `#executive-intelligence`. Use `?agency=team#agency-operations` for direct access. This helper is for temporary testing. Keep demo databases separate from authenticated data.
 
 ### Checking a private preview
 

@@ -6,22 +6,34 @@ These Chromium captures show the running production export on fictional data. Da
 
 Run `node scripts/build-owner-tour.mjs /tmp/MONOLITH-tour.html` from the repository root. Open the resulting file in a browser. Choose Play or use the arrow keys to step through the nine scenes. Click a capture to enlarge it, then use Escape to return. The HTML embeds the screenshots, wordmark and typeface. There is no backend, sign-in or model connection. These are captured states of the demo and test fixtures. The live private preview is a separate application.
 
-The tour starts with a late project. Ask which decision would unblock the team. Pause at the calendar to compare the saved forecast and a same-day review scenario. Show how the studio carries approved colours into web production and how a writer can challenge a promise. Before revealing the final frame, ask how many extra hours of copy the quoted fee covers. The twentieth hour turns the forecast negative. Hours and money in the story are fictional.
+The tour starts with a late project. Ask which decision would unblock the team. Pause at the calendar to compare the saved forecast with a same-day review scenario. Use the three saved identities to ask how a law firm should introduce itself. Show the proposed copy in context and the separately approved website proof. Before revealing the final frame, ask how many extra hours of copy the quoted fee covers. The twentieth hour turns the forecast negative. Hours and money in the story are fictional.
 
-For a silent 1080p cut or a fresh set of frames for an editor, run the following in a new output directory. FFmpeg is optional for video encoding.
+Choosing a scene pauses playback. Zooming or hiding the tab also pauses playback. Resume continues with the remaining time on that scene. Reduced-motion mode skips the animated transitions. The offline tour contains no editable project or live service.
+
+The [timed narration](owner-tour.srt) provides two cues per scene. It can be used as a voiceover script or an optional subtitle track in a video editor. The MP4 has no audio or embedded captions.
+
+Generate 1080p title and detail frames for each scene with Chromium. The optional last command uses local FFmpeg to make a silent, 90-second MP4. Use a fresh directory on each run.
 
 ```sh
 out=$(mktemp -d)
 MONOLITH_TOUR_FRAMES="$out" node scripts/test-owner-tour.mjs
-ffmpeg -framerate 1/10 -start_number 1 -i "$out/%02d.png" -vf "fps=24,format=yuv420p" -c:v libx264 -preset veryfast -crf 15 -threads 2 -tune stillimage -movflags +faststart -t 90 "$out/MONOLITH-90s.mp4"
+node scripts/render-owner-tour.mjs "$out"
 ```
 
 ## Creative studios
 
-1. Choose Eastmere Arts in Execution and open [Brand system](palette-tools.webp). Try a headline and change the three swatches independently. Put pale ink on a light background to reveal **Adjust ink to AA**. The ratio checks normal text against that background only. Compare directions or switch to stationery. **Export concept** downloads a JSON specification with no approval or artwork.
-2. On a disposable working project, **Use direction in draft** inserts the specification. Save and review the new version. In Creative direction, load the approved brand, apply it and follow the same review path. The approved Creative direction determines the website colours. Choosing a sample photograph never adds that photograph to a website.
-3. In [Page copy](editorial-variants.webp), the Willow practice exercise opens when demo copy is locked and has no versions. Choose About and **Pin variant**. Try “Speak to an adviser about the choices ahead.” The proof updates as you type. Restore option 1, open **Replace across pages**, find “always” and try “can”. Inspect the before and after text, apply and undo. Up to three options per page stay in the current editor until save or exit. In a working project only the chosen draft goes to review. Search strategy protects the title separator.
-4. For a separate, model-enabled administrator, **Direct one model draft** appears on a ready or retryable Brand, Creative, Search or Copy stage. Tone and creative freedom guide generation. Required and excluded phrases are checked case-insensitively across the draft. The word cap applies to each page for Search and Copy and the full draft otherwise. These checks are repeated on saved edits and block approval until passed. No provider is needed for the owner tour.
+1. In Execution, choose Birch & Reed Law → Brand system → Compare directions → Latest saved per style → [Moodboard](brand-comparison.webp). The three hand-written examples lead with a question, cost transparency or a personal invitation. Try the same studies on stationery and a website. Change any source dropdown to mix saved and working options. The terms underneath compare exact wording, with the intake brief as the fallback when there is no approved positioning.
+2. Select a direction to inspect it. Try a headline and change the three swatches independently. Put pale ink on a light background to reveal **Adjust ink to AA**. The ratio checks normal text against that background only. **Export concept** downloads a JSON specification. **Brand guidelines** downloads an HTML guide. Both remain concepts until a human reviews a saved draft.
+3. Open [Cost of a revision](revision-cost.webp). In this example Design has seven projected hours across the project against nine baseline hours. Two more hours at £60 reach the baseline. A third takes simulated project profit from £3,380 to £3,200 for all three hours. Reset hours. The simulation changes no approval, timesheet, fee or schedule. Actual comparisons require reconciliation and a measured baseline.
+4. Choose Page copy → About. With no saved copy and missing approvals, the demo opens the isolated Willow Advisory exercise. In **Review all pages**, select the sentence containing “always”. Close the page review and type “We can talk through your choices.” in **Refine selection**. Check [the proposed edit and layout](passage-edit.webp). Apply it to the draft, then undo. Compare the page or site with a voice sample and inspect the phrases in context. The language checks flag wording for editorial judgement. They cannot establish accuracy or conversion uplift.
+5. On a disposable working project, use **Use direction in draft** to insert the specification. Save and review the new version. In Creative direction, load the approved brand, apply it and follow the same review path. The approved Creative direction determines website colours. Choosing a sample photograph never adds that photograph to a website. In Copy, pin up to three options per page for the editing session or use the shared library to keep alternatives on the project. Only a saved version can go to review.
+6. In a separately configured workspace an administrator can request a directed model draft or explicitly confirm one request for three options. Brand, Creative, Search and Copy support specialist briefs. Exclusions, required phrases and length checks also apply to saved edits and block approval until passed. No provider is needed for this tour.
+
+## Follow a correction
+
+Use a disposable named test project for the [correction trace](expert-correction.webp). In the four-role browser journey the reviewer rejects Page copy v1 with a note. The author proposes a correction and shares it with dependent stages. Once a reviewer approves the guidance, open **Expert guidance → Review signals → Trace through departments**. Version 2 references the feedback with the original wording intact. The warning prompts a reviewer to check the text. A saved edit makes v3. Dependent stages still need their own signed inputs. A recorded reference alone cannot prove that the feedback helped.
+
+The trend uses the most recent two equally sized groups of three to five dated first decisions for that specialist across the current workspace. Re-reviews do not count as new projects. The sample size is displayed and fewer than six decisions show no trend. A change in the project mix can change the result.
 
 ## Shared capacity and delivery costs
 
@@ -44,10 +56,10 @@ These are fictional forecasts. The slider adds up to 40 whole hours at one depar
 ## From the portfolio to an approval
 
 1. Open Team workspace, then [Portfolio](operations-portfolio.webp). Each row compares the release forecast with its own deadline. Order by Cost overrun to see Eastmere rise above Birch. Select the row to inspect the project below.
-2. Select Birch’s review count to open [My Work](operations-queue.webp). The spotlight links the Discovery brief to the cost limit, positioning and sitemap. Inspect the remaining prerequisites before deciding whether work can start. Follow Positioning and use browser Back to return to the queue.
+2. Select Birch’s review count to open [My Work](operations-queue.webp). The spotlight links the [Discovery brief](specialist-handoffs.webp) to the cost limit, positioning and sitemap. Inspect the remaining prerequisites before deciding whether work can start. Follow Positioning and use browser Back to return to the queue.
 3. Switch to All projects or select another project in the header. The active queue stays in place. Compare Reviews and Blocked to see the direction of dependencies change.
 
-The captures use the existing fictional demo with Birch’s brand already approved. A freshly seeded demo can show an additional pending review. Nothing in this walkthrough requires approval.
+The refreshed queue and portfolio captures show the discovery brief and brand waiting for separate decisions. Nothing in this walkthrough requires approval.
 
 ## From a blocked deliverable to a decision
 
@@ -68,7 +80,7 @@ The diagram uses direct project dependencies. The working brief cites signed ver
 
 ## Brand and content walkthrough
 
-In Team workspace, open the active view menu just below the main header. Choose Execution, select Birch & Reed Law, and open Brand system from All stages. [Compare directions](brand-directions.webp), try a headline, then change the primary ink and check the contrast against white. Use direction in draft to review the resulting text. Undo edits to leave the demo record unchanged. Saving creates a new review.
+In Team workspace, open the active view menu just below the main header. Choose Execution, select Birch & Reed Law, and open Brand system from All stages. [Compare directions](brand-comparison.webp), try a headline, then change the primary ink and check the contrast against white. Use direction in draft to review the resulting text. Undo edits to leave the demo record unchanged. Saving creates a new review.
 
 Page copy requires approved positioning and search strategy. A freshly seeded demo deliberately stops before these approvals. When the draft exists, select a page, compare its approved search description and brand voice where available, edit the copy, and switch between phone and desktop. Compare against the saved version and restore a single page. Check any flagged claims manually. The signed release remains behind the existing build, QA and human approvals.
 
