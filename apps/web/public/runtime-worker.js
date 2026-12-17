@@ -26,7 +26,7 @@ async function boot() {
   );
   py.runPython(`
 import json
-from monolith.discovery import discover, enrich
+from monolith.discovery import discover, enrich, trace
 from monolith.core import analyse,parse_csv,document,merge
 from monolith.flagship import build_package,simulate_scenario
 from monolith.evaluation import evaluate
@@ -37,7 +37,8 @@ from monolith.continuous_investigation import advance_investigation, finish_inve
 
 def dispatch(task,request,notify):
     data=request.get("data")
-    if task=="discovery": return enrich(discover(data, request["days"], request["sample"]))
+    if task=="discovery": return enrich(discover(data, request["days"], request["sample"],request.get("selected","")))
+    if task=="discoveryTrace": return trace(data,**request["query"])
     if task=="continuousAnalysis": return analyze_stream(data,request.get("memory"))
     if task=="continuousStage": return advance_investigation(data,request["signal"],request["memory"],request["checkpoints"])
     if task=="continuousFinish": return finish_investigation(request["signal"],request["checkpoints"])

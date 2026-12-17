@@ -212,3 +212,52 @@ G-2,Frame specified,2026-03-02T12:00:00Z,Workbench,Conservation
         call("/" + s["id"] + "/blueprint?revision=2", tenant="separate").status_code
         == 409
     )
+
+
+def test_trace_search_overlap_and_long_register():
+    from monolith.discovery import trace, example
+
+    report = discover({}, 30, "logistics")
+    a, b = report["signals"][:2]
+    query = dict(data={}, days=30, sample="logistics", signal=a["id"], compare=b["id"])
+    page = trace(**query)
+    assert page["matches"] == sum(page["buckets"]) == a["count"]
+    assert page["shared"] + page["unique"] == a["cases"] + b["cases"]
+    assert page["shared"] > 0
+    assert len(page["rows"]) == 12 and trace(**query, offset=12)["rows"] != page["rows"]
+    row = page["rows"][0]
+    assert row["events"][row["index"]]["activity"] == a["end"]
+    assert {x["case"] for x in trace(**query, search=row["case"].lower())["rows"]} == {
+        row["case"]
+    }
+    rows = example("logistics")
+    for x in rows:
+        x["activity"] = x["id"]
+    data = dict(events=rows, sources=[])
+    big = discover(data, 30)
+    assert big["total"] > 100 and len(big["signals"]) == 100
+    selected = big["catalog"][-1]
+    assert (
+        discover(data, 30, selected=selected["id"])["signals"][-1]["end"]
+        == selected["end"]
+    )
+    assert not trace(data, 30, "workspace", "0" * 16)["rows"]
+
+
+def test_prior_window_boundary():
+    from monolith.core import parse_csv
+
+    src, rows = parse_csv(
+        """case_id,activity,timestamp,system
+a,Open,2026-03-01T10:00:00Z,Desk
+a,Close,2026-03-01T12:00:00Z,Desk
+b,Open,2026-03-08T12:00:00Z,Desk
+b,Close,2026-03-08T12:00:00Z,Desk
+""",
+        "desk.csv",
+        True,
+    )
+    result = discover(dict(events=rows, sources=[src]), 7)
+    s = result["signals"][0]
+    assert s["priorCount"] == 1 and s["priorMedian"] == 2
+    assert s["ties"] == 1 and s["median"] == 0 and result["cases"] == 1

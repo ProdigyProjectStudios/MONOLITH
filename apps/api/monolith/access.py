@@ -37,7 +37,7 @@ PERMISSIONS = {
 }
 # New protected routes require a declared capability. POST by itself does not imply mutation.
 ROUTES = {
-    "models:run": {"POST": ["agency/suggestion"]},
+    "models:run": {"POST": ["agency/suggestion", "solutions/advice"]},
     "team:discuss": {"POST": ["team/projects/{pid}/expert/ask", "team/demo/leave"]},
     "workspace:read": {
         "GET": [
@@ -74,7 +74,7 @@ ROUTES = {
             "continuous/decisions",
             "continuous/investigations/{id}",
         ],
-        "POST": ["evidence/search"],
+        "POST": ["evidence/search", "solutions/trace"],
     },
     "reports:read": {
         "GET": ["report"],

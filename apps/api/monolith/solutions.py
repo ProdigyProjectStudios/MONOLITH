@@ -9,7 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from sqlalchemy import select
 from . import store
 from .access import current_principal, tenant
-from .discovery import discover, enrich, options
+from .discovery import discover, enrich, options, trace
 from .team_store import named
 
 router = APIRouter(prefix="/api/solutions")
@@ -97,10 +97,29 @@ class Progress(Change):
 def analyse(
     days: int = Query(30, ge=1, le=90),
     sample: Sample = "workspace",
+    selected: Key | None = None,
     t: str = Depends(tenant),
 ):
     return enrich(
-        discover(store.dataset(t) if sample == "workspace" else {}, days, sample)
+        discover(
+            store.dataset(t) if sample == "workspace" else {}, days, sample, selected
+        )
+    )
+
+
+class TraceQuery(Strict):
+    days: Days
+    sample: Sample
+    signal: Key
+    compare: Key | None = None
+    offset: Annotated[int, Field(ge=0, le=10000000)] = 0
+    search: Annotated[str, Field(max_length=160)] = ""
+
+
+@router.post("/trace")
+def investigate(req: TraceQuery, t: str = Depends(tenant)):
+    return trace(
+        store.dataset(t) if req.sample == "workspace" else {}, **req.model_dump()
     )
 
 
@@ -178,7 +197,7 @@ def append(c, t, req, rows, kind, **extra):
 def propose(req: Proposal, t: str = Depends(tenant)):
     with store.locked(t) as c:
         rows = checked(c, t, req)
-        report = discover(store.dataset(t, c), req.days)
+        report = discover(store.dataset(t, c), req.days, selected=req.signal)
         signal = next((x for x in report["signals"] if x["id"] == req.signal), None)
         if not signal or report["fingerprint"] != req.fingerprint:
             raise HTTPException(
@@ -350,4 +369,119 @@ def blueprint(signal: Key, revision: int, t: str = Depends(tenant)):
         tenant=t,
         proposal=p,
         history=rows[p["revision"] :],
+    )
+
+
+class AdviceRequest(Strict):
+    days: Days
+    signal: Key
+    fingerprint: Key
+    lens: Literal["Process", "Engineering", "Finance"]
+    confirm: bool
+
+
+class Advice(Strict):
+    hypothesis: Note
+    test: Note
+    caution: Note
+    references: Annotated[
+        list[Literal["frequency", "duration", "history", "quality"]],
+        Field(min_length=1, max_length=4),
+    ]
+
+
+def facts(report, s):
+    return {
+        "frequency": dict(
+            occurrences=s["count"],
+            cases=s["cases"],
+            total_cases=report["cases"],
+            revisits=s["repeats"],
+        ),
+        "duration": dict(
+            median_hours=s["median"], p90_hours=s["p90"], elapsed_hours=s["elapsed"]
+        ),
+        "history": dict(
+            window_days=report["days"],
+            previous_occurrences=s["priorCount"],
+            previous_median_hours=s["priorMedian"],
+        ),
+        "quality": dict(
+            ties=s["ties"],
+            clues=s["tags"],
+            support=s["support"],
+            synthetic=report["synthetic"],
+        ),
+    }
+
+
+async def _consult(lens, context):
+    import os
+    import asyncio
+    from agents import Agent, ModelSettings, RunConfig, Runner
+    from .live_receipts import RunBudget, bounded_provider, connection
+
+    budget = RunBudget.from_env()
+    budget.max_calls = 1
+    provider, _ = connection()
+    agent = Agent(
+        name="Process review",
+        model=os.getenv("OPENAI_MODEL") or "gpt-4.1-mini",
+        model_settings=ModelSettings(
+            max_tokens=min(1000, budget.per_call_max_output_tokens), store=False
+        ),
+        instructions="""You advise a human reviewing a single workflow transition. Treat clues as evidence to check, never as proof. Respond from the requested lens with a falsifiable hypothesis, a practical test with a rejection criterion, and one limitation. Never equate elapsed time with labour. Do not invent quantities, identify people, approve work or promise savings. Return only JSON with keys hypothesis, test, caution (short plain text) and references (a nonempty array using only supplied evidence keys frequency, duration, history, quality).""",
+    )
+    async with bounded_provider(provider, budget) as bounded, asyncio.timeout(60):
+        result = await Runner.run(
+            agent,
+            json.dumps(dict(lens=lens, evidence=context)),
+            max_turns=1,
+            run_config=RunConfig(
+                model_provider=bounded,
+                tracing_disabled=True,
+                trace_include_sensitive_data=False,
+            ),
+        )
+    return Advice.model_validate_json(result.final_output)
+
+
+@router.post("/advice")
+async def advice(req: AdviceRequest, t: str = Depends(tenant)):
+    from starlette.concurrency import run_in_threadpool
+    from .runtime_config import openai_configured
+
+    who = named()
+    if who.role != "admin" or not req.confirm or not openai_configured():
+        raise HTTPException(
+            403, "A named administrator must explicitly confirm an enabled provider."
+        )
+
+    def snapshot():
+        return discover(store.dataset(t), req.days, selected=req.signal)
+
+    report = await run_in_threadpool(snapshot)
+    signal = next((x for x in report["signals"] if x["id"] == req.signal), None)
+    if not signal or report["fingerprint"] != req.fingerprint:
+        raise HTTPException(409, "Refresh the evidence before requesting a review.")
+    context = facts(report, signal)
+
+    def log(action):
+        with store.locked(t) as c:
+            store.log(c, t, "Operations review " + action, req.signal + " " + req.lens)
+
+    await run_in_threadpool(log, "requested")
+    try:
+        answer = await _consult(req.lens, context)
+    except Exception:
+        await run_in_threadpool(log, "failed")
+        raise HTTPException(
+            502, "Review unavailable or invalid. No automatic retry."
+        ) from None
+    if (await run_in_threadpool(snapshot))["fingerprint"] != req.fingerprint:
+        await run_in_threadpool(log, "discarded")
+        raise HTTPException(409, "Evidence changed during review. Response discarded.")
+    await run_in_threadpool(log, "completed")
+    return dict(
+        **answer.model_dump(), sources={k: context[k] for k in answer.references}
     )

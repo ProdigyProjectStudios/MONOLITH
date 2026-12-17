@@ -68,7 +68,13 @@ def example(name):
     return rows
 
 
-def discover(data, days, sample="workspace"):
+def _edge(a, b):
+    return tuple(
+        (e["activity"], e["system"], e.get("department") or "") for e in (a, b)
+    )
+
+
+def _window(data, days, sample):
     rows = data["events"] if sample == "workspace" else example(sample)
     names = (
         {s["id"]: s["name"] for s in data["sources"]} if sample == "workspace" else {}
@@ -81,6 +87,21 @@ def discover(data, days, sample="workspace"):
         else ""
     )
     groups = {k: v for k, v in ordered.items() if v[-1]["timestamp"] > cutoff}
+    prior_cutoff = (
+        (datetime.fromisoformat(latest) - timedelta(days=2 * days)).isoformat()
+        if latest
+        else ""
+    )
+    prior = [v for v in ordered.values() if prior_cutoff < v[-1]["timestamp"] <= cutoff]
+    return latest, names, groups, prior
+
+
+def discover(data, days, sample="workspace", selected=""):
+    latest, names, groups, prior = _window(data, days, sample)
+    previous = defaultdict(list)
+    for seq in prior:
+        for a, b in zip(seq, seq[1:]):
+            previous[_edge(a, b)].append(elapsed(a, b))
     edges = defaultdict(list)
     paths = Counter()
     units = Counter()
@@ -97,10 +118,7 @@ def discover(data, days, sample="workspace"):
             units[b.get("department") or b["system"]] += 1
             if i:
                 a = seq[i - 1]
-                key = tuple(
-                    (e["activity"], e["system"], e.get("department") or "")
-                    for e in (a, b)
-                )
+                key = _edge(a, b)
                 edges[key].append((a, b, elapsed(a, b), b["activity"] in seen))
             seen.add(b["activity"])
 
@@ -163,6 +181,11 @@ def discover(data, days, sample="workspace"):
                 count=len(pairs),
                 cases=cases,
                 repeats=repeats,
+                priorCount=len(previous[a, b]),
+                priorMedian=round(median(previous[a, b]), 3)
+                if previous[a, b]
+                else None,
+                ties=hours.count(0),
                 median=round(centre, 3),
                 p90=round(hours[(len(hours) * 9 - 1) // 10], 3),
                 elapsed=round(sum(hours), 3),
@@ -192,7 +215,10 @@ def discover(data, days, sample="workspace"):
         variants=len(paths),
         paths=[dict(steps=p, count=c) for p, c in paths.most_common(5)],
         total=len(result),
-        signals=result[:100],
+        priorCases=len(prior),
+        singletons=sum(len(v) == 1 for v in groups.values()),
+        signals=result[:100] + [x for x in result[100:] if x["id"] == selected],
+        catalog=[{k: v for k, v in x.items() if k != "proof"} for x in result[100:]],
     )
 
 
@@ -244,3 +270,65 @@ def enrich(report):
     for signal in report["signals"]:
         signal["options"] = options(signal)
     return report
+
+
+def trace(data, days, sample, signal, compare="", offset=0, search=""):
+    """Read bounded full-case context without sending every source row to a chart."""
+    _, names, groups, _ = _window(data, days, sample)
+    hits = []
+    cohorts = [set(), set()]
+    buckets = [0] * 6
+    counts = Counter()
+    for case, seq in groups.items():
+        seen = set()
+        for i, b in enumerate(seq):
+            if i:
+                a = seq[i - 1]
+                key = digest(*_edge(a, b))
+                if key == compare:
+                    cohorts[1].add(case)
+                if key == signal:
+                    cohorts[0].add(case)
+                    h = elapsed(a, b)
+                    buckets[sum(h >= limit for limit in (1, 4, 12, 24, 48))] += 1
+                    revisit = b["activity"] in seen
+                    counts["revisit" if revisit else "first"] += 1
+                    if search.casefold() in case.casefold():
+                        hits.append((h, case, i, revisit))
+            seen.add(b["activity"])
+    hits.sort(key=lambda hit: (-hit[0], hit[1], hit[2]))
+    rows = []
+    for h, case, i, repeat in hits[offset : offset + 12]:
+        seq = groups[case]
+        lo = max(0, i - 5)
+        rows.append(
+            dict(
+                case=case,
+                hours=round(h, 3),
+                repeat=repeat,
+                shared=case in cohorts[1],
+                index=i - lo,
+                skipped=lo,
+                total=len(seq),
+                events=[
+                    dict(
+                        id=x["id"],
+                        activity=x["activity"],
+                        system=x["system"],
+                        timestamp=x["timestamp"],
+                        file=names.get(x["source"], x["source"]),
+                        row=x["row"],
+                    )
+                    for x in seq[lo : i + 5]
+                ],
+            )
+        )
+    return dict(
+        fingerprint=digest(sample, days, list(groups.values())),
+        rows=rows,
+        matches=len(hits),
+        buckets=buckets,
+        shared=len(cohorts[0] & cohorts[1]),
+        unique=len(cohorts[0] | cohorts[1]),
+        first=counts["first"],
+    )

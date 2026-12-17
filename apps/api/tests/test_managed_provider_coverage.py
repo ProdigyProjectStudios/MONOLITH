@@ -366,3 +366,29 @@ def test_server_demo_cannot_reach_the_model(tmp_path, managed, monkeypatch):
         assert c.post(url + "/run", json={"revision": rev}).is_success
     engine.dispose()
     assert not managed.requests
+
+
+def test_operations_advice_is_bounded_and_aggregate_only(client,managed,monkeypatch):
+    header=as_role("admin")
+    report=client.get("/api/solutions",headers=header).json()
+    signal=report["signals"][0]
+    payload=dict(days=30,fingerprint=report["fingerprint"],signal=signal["id"],lens="Engineering",confirm=True)
+    def ask(role="admin",**kwargs):
+        return client.post("/api/solutions/advice",headers=as_role(role),json={**payload,**kwargs})
+    assert ask().status_code==403
+    enable(monkeypatch)
+    assert ask("analyst").status_code==403 and ask(confirm=False).status_code==403
+    assert ask(fingerprint="0"*16).status_code==409
+    assert not managed.requests
+    refs=["duration"]
+    async def reply(request,body):
+        assert not body.get("tools")
+        for value in (signal["start"],signal["end"],signal["proof"][0]["start"]["case"],signal["proof"][0]["end"]["id"]):
+            assert value not in json.dumps(body)
+        return message(body,json.dumps(dict(hypothesis="Check batching",test="Compare daily windows",caution="Check holidays",references=refs)),1)
+    managed.reply=reply
+    result=ask()
+    assert result.status_code==200 and result.json()["sources"]["duration"]["median_hours"]==signal["median"]
+    refs[0]="not-a-source"
+    assert ask().status_code==502
+    assert len(managed.requests)==2
