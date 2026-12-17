@@ -501,8 +501,7 @@
 .slider strong {
   color: var(--mint);
 }
-.options,
-.arch {
+.options {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 10px;
@@ -518,66 +517,6 @@
   text-transform: uppercase;
   letter-spacing: 0.085em;
   margin-bottom: 6px;
-}
-.arch {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  margin: auto 0;
-  position: relative;
-  padding: 36px 0;
-}
-.arch button {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  position: relative;
-  font-size: 15px;
-  font-weight: 550;
-}
-.arch button span {
-  width: 70px;
-  max-width: 100%;
-  height: 70px;
-  display: grid;
-  place-items: center;
-  transform: rotate(45deg);
-  border: 1px solid #5ab89f;
-  border-radius: 19px;
-  color: var(--mint);
-  margin-bottom: 32px;
-  background: linear-gradient(145deg, #286254, #092620);
-  box-shadow:
-    4px 4px 0 #123a31,
-    5px 5px 0 #356758,
-    10px 10px 0 #0c2621,
-    11px 11px 0 #285044,
-    10px 10px 40px #2ce9b622;
-  transition: transform 0.3s ease;
-}
-.arch svg {
-  transform: rotate(-45deg);
-}
-.arch button[aria-pressed="true"] span,
-.arch button:hover span {
-  transform: translateY(-6px) rotate(45deg);
-  color: #102f26;
-  background: linear-gradient(145deg, #c0ffe8, #47c89b);
-  box-shadow:
-    6px 6px 0 #165242,
-    7px 7px 0 #72edc2,
-    14px 14px 0 #10372f,
-    15px 15px 0 #40866f,
-    10px 10px 50px #63ffc277;
-}
-.arch:before {
-  content: "";
-  position: absolute;
-  background: linear-gradient(90deg, #4db6a1, #a5ffe9, #47be9f);
-  height: 2px;
-  box-shadow: 0 0 14px #4affc7;
-  top: 72px;
-  left: 12%;
-  right: 12%;
 }
 @media (max-width: 1120px) {
   .hero {
@@ -669,15 +608,8 @@
     font-size: 11px;
   }
   .ribbon,
-  .options,
-  .arch {
+  .options {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .arch {
-    gap: 36px 12px;
-  }
-  .arch:before {
-    display: none;
   }
   .ribbon .kicker,
   .ribbon .link {
@@ -715,9 +647,6 @@
 @media (prefers-reduced-motion: reduce) {
   .particle {
     animation: none;
-  }
-  .arch button span {
-    transition: none;
   }
 }
 
@@ -1245,5 +1174,51 @@
   }
   .current {
     min-height: 364px;
+  }
+}
+.root[data-stage="Solution"] .field {
+  background:
+    radial-gradient(ellipse at 30% 54%, #194e42b5, transparent 58%),
+    linear-gradient(120deg, #0e2420, #03120f);
+}
+.root[data-stage="Solution"] .hero {
+  grid-template-columns: minmax(0, 1.65fr) minmax(365px, 1fr);
+}
+.root[data-stage="Solution"] .field h2 {
+  margin-bottom: 18px;
+}
+.root[data-stage="Solution"] .readout p {
+  font-size: 15px;
+}
+.root[data-stage="Solution"] .options button {
+  padding: 10px 15px;
+}
+.root[data-stage="Solution"] .options button small {
+  margin: 0 0 3px;
+}
+@media (max-width: 940px) {
+  .root[data-stage="Solution"] .hero {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 620px) {
+  .root[data-stage="Solution"] .options {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 5px;
+  }
+  .root[data-stage="Solution"] .options button {
+    font-size: 12px;
+    padding: 8px 6px;
+    border-radius: 8px;
+  }
+  .root[data-stage="Solution"] .options button small {
+    display: none;
+  }
+  .root[data-stage="Solution"] .options button:last-child {
+    grid-column: span 2;
+  }
+  .root[data-stage="Solution"] .field h2 {
+    margin-bottom: 8px;
+    font-size: 26px;
   }
 }

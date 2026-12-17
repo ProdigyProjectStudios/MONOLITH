@@ -29,6 +29,7 @@ import {
   fmt,
   money,
 } from "../lib/solutions";
+import { Architecture } from "./Architecture";
 import { CashProjection } from "./CashProjection";
 import styles from "./Investment.module.css";
 import c from "./Discovery.module.css";
@@ -243,6 +244,7 @@ export function Design({
   next: () => void;
 }) {
   const [node, inspect] = useState(1);
+  const [exception, test] = useState(false);
   const plan = s.options[option];
   const rec = recommendation(s);
   const nodes = [
@@ -250,6 +252,9 @@ export function Design({
       title: s.systems[0],
       label: "Intake",
       Icon: Database,
+      failure: "Duplicate source event",
+      response:
+        "Hold the incoming event. Check the original case ID, event ID and timestamp. Resume only once the source owner confirms a single authoritative record.",
       detail:
         "Read " +
         s.start +
@@ -259,12 +264,19 @@ export function Design({
       title: plan.component,
       label: "Intervention",
       Icon: Workflow,
+      failure: "Intervention blocked",
+      response:
+        plan.risk +
+        " Keep the original task in the manual queue until the owner clears the exception.",
       detail: plan.action,
     },
     {
       title: s.departments[1] || "Case owner",
       label: "Human review",
       Icon: UserCheck,
+      failure: "Review withheld",
+      response:
+        "Keep the proposal pending. Return the missing evidence to the case owner and request a new decision against the corrected version.",
       detail:
         "Show the source pair, unresolved exceptions and version to a named reviewer. Require an explicit recorded decision. Return incomplete work to the owner.",
     },
@@ -272,6 +284,11 @@ export function Design({
       title: s.systems[1],
       label: "Reconcile",
       Icon: ShieldCheck,
+      failure: "Records disagree",
+      response:
+        "Pause retries. Match case and event identifiers with the authoritative record in " +
+        s.systems[1] +
+        ". Escalate unresolved differences to the owner.",
       detail:
         "Confirm " +
         s.end +
@@ -295,6 +312,67 @@ export function Design({
           </button>
         ))}
       </div>
+      <div className={c.hero}>
+        <div className={c.field}>
+          <div className={c.row}>
+            <span className={c.kicker}>
+              <GitBranch size={16} /> Proposed architecture
+            </span>
+            <div className={c.segment} role="group" aria-label="Design path">
+              <button aria-pressed={!exception} onClick={() => test(false)}>
+                Normal flow
+              </button>
+              <button aria-pressed={exception} onClick={() => test(true)}>
+                Exception
+              </button>
+            </div>
+          </div>
+          <h2>{exception ? "Where work stops" : plan.title}</h2>
+          <Architecture
+            nodes={nodes}
+            inspect={inspect}
+            active={node}
+            exception={exception}
+          />
+        </div>
+        <aside aria-live="polite" className={c.readout} data-risk={exception}>
+          <div className={c.kicker}>
+            0{node + 1} / 04 · {nodes[node].label}
+          </div>
+          <h2>{exception ? nodes[node].failure : nodes[node].title}</h2>
+          <p>{exception ? nodes[node].response : nodes[node].detail}</p>
+          {exception ? (
+            <>
+              <h3>Rollback</h3>
+              <p>
+                Keep existing manual steps available. Record who paused the
+                change, which cases are affected and the checks required to
+                resume.
+              </p>
+              <small>Design exercise only. No action has run.</small>
+            </>
+          ) : (
+            <>
+              <h3>Proposed contract</h3>
+              <code>{plan.contract}</code>
+              <h3>Failure mode</h3>
+              <p>{plan.risk}</p>
+            </>
+          )}
+          <div className={c.row}>
+            <button className={c.cta} onClick={next}>
+              Prepare review <ArrowRight size={16} />
+            </button>
+            <button
+              className={c.link}
+              onClick={() => inspect((node + 1) % nodes.length)}
+            >
+              {node === 3 ? "Back to intake" : "Next step"}{" "}
+              <ArrowRight size={14} />
+            </button>
+          </div>
+        </aside>
+      </div>
       <button className={c.financial} onClick={back}>
         <span>{plan.title} · Simulation</span>
         <span>
@@ -308,50 +386,11 @@ export function Design({
         </span>
         <span>Edit costs →</span>
       </button>
-      <div className={c.hero}>
-        <div className={c.field}>
-          <div className={c.kicker}>
-            <GitBranch size={16} /> Proposed architecture
-          </div>
-          <h2>
-            {s.start} → {s.end}
-          </h2>
-          <p>{rec.why}</p>
-          <div className={c.arch}>
-            {nodes.map(({ Icon, label, title }, i) => (
-              <button
-                key={i}
-                aria-pressed={node === i}
-                onClick={() => inspect(i)}
-              >
-                <span>
-                  <Icon size={28} />
-                </span>
-                <small>{label}</small>
-                {title}
-              </button>
-            ))}
-          </div>
-          <div className={c.context}>
-            Select a component to inspect its responsibility.
-          </div>
-        </div>
-        <aside className={c.readout}>
-          <div className={c.kicker}>
-            0{node + 1} / 04 · {nodes[node].label}
-          </div>
-          <h2>{nodes[node].title}</h2>
-          <p>{nodes[node].detail}</p>
-          <h3>Proposed contract</h3>
-          <code>{plan.contract}</code>
-          <h3>Failure mode</h3>
-          <p>{plan.risk}</p>
-        </aside>
-      </div>
       <div className={c.grid}>
         <section className={c.panel}>
           <div className={c.kicker}>Operating change</div>
           <h3>Today</h3>
+          <p>{rec.why}</p>
           <p>
             {s.count} observed transitions from {s.systems[0]} to {s.systems[1]}
             . Confirm who carries out each step.
@@ -371,9 +410,6 @@ export function Design({
             Proposed design only. Verify costs for the selected approach before
             saving.
           </small>
-          <button className={c.cta} onClick={next}>
-            Prepare review <ArrowRight size={16} />
-          </button>
         </section>
       </div>
     </>

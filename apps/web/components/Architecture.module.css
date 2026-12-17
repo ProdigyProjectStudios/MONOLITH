@@ -1,0 +1,127 @@
+.scheme {
+  position: relative;
+  isolation: isolate;
+  --tone: #9affe0;
+  aspect-ratio: 760/455;
+  min-height: 346px;
+  margin: auto 0;
+  max-height: 540px;
+  width: 100%;
+}
+.scheme[data-exception="true"] {
+  --tone: #ffc28b;
+}
+.scheme > svg {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.plate {
+  transition:
+    filter 0.25s,
+    transform 0.28s;
+}
+.plate:hover,
+.plate[data-active="true"] {
+  transform: translateY(-7px);
+  filter: drop-shadow(0 0 13px #67ffcc60);
+}
+.scheme[data-exception="true"] .plate[data-active="true"] {
+  filter: drop-shadow(0 0 13px #ffa25470);
+}
+.scheme button {
+  position: absolute;
+  left: 64%;
+  width: 36%;
+  transform: translateY(-50%);
+  border: 1px solid transparent;
+  display: flex;
+  align-items: center;
+  text-align: left;
+  gap: 12px;
+  padding: 12px 14px;
+  font-weight: 550;
+  letter-spacing: -0.025em;
+  font-size: clamp(14px, 1.25vw, 22px);
+  border-radius: 11px;
+  color: #e3f7ef;
+}
+.scheme button svg {
+  color: var(--tone);
+  flex-shrink: 0;
+}
+.scheme button[aria-pressed="true"],
+.scheme button:hover {
+  border-color: color-mix(in srgb, var(--tone) 48%, transparent);
+  background: linear-gradient(
+    95deg,
+    color-mix(in srgb, var(--tone) 14%, transparent),
+    #13282366
+  );
+  color: var(--tone);
+}
+.scheme button small {
+  font: 11px/1.5 var(--mono);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  margin-bottom: 3px;
+}
+.scheme button[aria-pressed="true"] small {
+  color: var(--tone);
+}
+.pulse {
+  animation: move 2s linear infinite;
+}
+@keyframes move {
+  to {
+    stroke-dashoffset: -72;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .plate {
+    transition: none;
+  }
+  .pulse {
+    animation: none;
+  }
+}
+@media (max-width: 1120px) {
+  .scheme button {
+    padding: 10px 8px;
+    gap: 7px;
+  }
+  .scheme button small {
+    font-size: 10px;
+  }
+}
+@media (max-width: 630px) {
+  .scheme {
+    min-height: 300px;
+  }
+  .scheme > svg {
+    width: 88%;
+    left: -5%;
+  }
+  .scheme button {
+    font-size: 13px;
+    width: 48%;
+    left: 52%;
+  }
+  .scheme button svg {
+    display: none;
+  }
+  .scheme button small {
+    letter-spacing: 0;
+    font-size: 9px;
+  }
+}
+@media (max-width: 380px) {
+  .scheme button {
+    font-size: 12px;
+    line-height: 1.18;
+  }
+  .scheme {
+    min-height: 314px;
+  }
+}
