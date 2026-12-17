@@ -585,3 +585,82 @@ def test_creative_brief_is_scoped_and_rechecked_before_approval(client, monkeypa
     post(client, pid, "run", step="scope")
     assert "creative_brief" not in load(client, pid)["nodes"]["scope"]["versions"][0]
     assert len(seen) == 1
+
+
+def territory(style="Modern"):
+    return dict(style=style, typography="Italic", photo="tide", ink="#162744",
+                paper="#FFFFFF", accent="#B3D562", headline="Find your way",
+                positioning="Help people navigate the market.", voice="Warm and simple")
+
+
+def test_option_library_is_project_scoped_and_preserves_approval(client):
+    pid = create(client)
+    post(client, pid, "run")
+    approve(client, pid, "brand")
+    prior = load(client, pid)
+    data = dict(step="brand", concept=territory())
+    post(client, pid, "alternatives", 403, "viewer", **data)
+    post(client, pid, "alternatives", 409, step="copy", concept=territory())
+    post(client, pid, "alternatives", 422, step="brand", concept={**territory(), "ink":"url(x)"})
+    post(client, pid, "alternatives", **data)
+    post(client, pid, "alternatives", 409, revision=prior["revision"], **data)
+    post(client, pid, "alternatives", **data)
+    project = load(client, pid)
+    brand = project["nodes"]["brand"]
+    assert brand["versions"] == prior["nodes"]["brand"]["versions"]
+    assert brand["state"] == "approved"
+    assert [x["value"] for x in brand["alternatives"]] == [territory()]
+    assert "alternatives" not in load(client, create(client,"Other"))["nodes"]["brand"]
+    assert client.post(ROOT + "/projects/" + pid + "/alternatives",
+        headers={"Authorization":"Bearer unit-other-admin"},
+        json={**data,"revision":0}).status_code == 404
+
+
+def test_model_options_and_targeted_refinement(client, monkeypatch):
+    pid = create(client)
+    post(client, pid, "run")
+    calls = []
+
+    async def complete(self, step, inputs, task):
+        calls.append(inputs)
+        if step == "brand":
+            return json.dumps([territory(k) for k in ("Editorial","Modern","Organic")])
+        return json.dumps(["Talk to us", "Book a call", "Ask our team"])
+
+    monkeypatch.setattr(team_agents, "model_available", lambda: True)
+    monkeypatch.setattr(team_agents.AgentProvider, "complete", complete)
+    post(client, pid, "alternatives", 403, step="brand", explore="Distinctive")
+    post(client, pid, "alternatives", role="admin", step="brand", explore="Distinctive")
+    assert len(calls) == 1
+    assert len(load(client,pid)["nodes"]["brand"]["alternatives"]) == 3
+    advance(client, pid, "copy")
+    post(client,pid,"edit",step="copy", text="Hello there. Call us today.\nVisit the studio.")
+    settings = dict(step="copy",explore="More concise",role="admin")
+    post(client,pid,"alternatives",422,selection="unrelated", **settings)
+    post(client,pid,"alternatives",selection="Call us", **settings)
+    assert len(calls) == 2 and "brand" in calls[-1]["approved"]
+    node = load(client,pid)["nodes"]["copy"]
+    assert node["alternatives"][0]["value"] == "Hello there. Talk to us today."
+    assert node["versions"][-1]["text"].startswith("Hello there. Call us")
+    post(client,pid,"alternatives",step="copy",page=1,wording="Other line")
+    post(client,pid,"alternatives",422,step="copy",page=1,wording="Two\nlines")
+    post(client,pid,"alternatives",422,step="seo",wording="No separator")
+
+
+def test_options_reject_failed_and_stale_provider_results(client, monkeypatch):
+    pid = create(client)
+    post(client,pid,"run")
+    async def complete(self, step, inputs, task):
+        if inputs["focus"] == "Distinctive":
+            import asyncio
+            await asyncio.to_thread(post,client,pid,"alternatives",409,"admin",step="brand",explore="Closer to brief")
+            await asyncio.to_thread(post,client,pid,"edit",step="brand",text="A new brand voice")
+            return json.dumps([territory(k) for k in ("Editorial","Modern","Organic")])
+        return '["malformed"]'
+    monkeypatch.setattr(team_agents, "model_available", lambda: True)
+    monkeypatch.setattr(team_agents.AgentProvider, "complete", complete)
+    for focus in ("Closer to brief", "Distinctive"):
+        post(client,pid,"alternatives",409,"admin",step="brand",explore=focus)
+    p = load(client,pid)
+    assert "alternatives" not in p["nodes"]["brand"]
+    assert p["history"][-1]["event"] == "Exploration discarded"

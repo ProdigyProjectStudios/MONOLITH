@@ -68,6 +68,21 @@ try {
         });
       assert.deepEqual(errors, []);
     };
+    const map = page.getByRole("region", { name: "Portfolio review map" });
+    await map.getByRole("button", { name: /Inspect stage 1 · Birch/ }).click();
+    await map.getByRole("heading", { name: "Discovery brief" }).waitFor();
+    await map.evaluate((el) =>
+      window.scrollBy(0, el.getBoundingClientRect().top - 98),
+    );
+    assert.ok(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth + 1,
+      ),
+    );
+    if (out)
+      await page.screenshot({
+        path: path.join(out, width + "-review-map.png"),
+      });
     await press(/^Deadline risk/i);
     await board
       .getByRole("button", { name: "Test approval windows" })

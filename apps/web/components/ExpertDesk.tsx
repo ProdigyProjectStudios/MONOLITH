@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { ReviewSignals, type Signals } from "./ReviewSignals";
 import { FocusStream } from "./Overview";
 import s from "./Specialist.module.css";
 import {
@@ -35,6 +36,7 @@ type Turn = {
   target: string;
 };
 type Consultation = {
+  signals: Signals;
   cursor: string;
   turns: Turn[];
   references: number;
@@ -113,6 +115,8 @@ function Memory({
         <div key={m.id} className={s.note} data-status={m.status}>
           <span className={css.index}>
             #{m.id} · {m.kind} · {m.status}
+            {m.feedback_version &&
+              " · reviewer feedback v" + m.feedback_version}
           </span>
           <p>{m.text}</p>
           {m.rule && (
@@ -401,6 +405,16 @@ export function ExpertDesk(props: Props) {
                 </button>
               )}
             </div>
+            {data.signals && (
+              <ReviewSignals
+                key={step + ":" + p.id}
+                desk={desk}
+                step={step}
+                signals={data.signals}
+                dirty={props.dirty}
+                link={link}
+              />
+            )}
             <div className={s.modes}>
               <button
                 className="btn"

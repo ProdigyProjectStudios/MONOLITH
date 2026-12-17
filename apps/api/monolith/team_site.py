@@ -118,7 +118,19 @@ main{grid-template-columns:minmax(0,1fr);padding-block:38px 12px}
 """
 
 
-def render(name, pages, seo, copy, design):
+def typography(creative):
+    match = SPEC.search(creative)
+    return match[5].split(" · ")[0] if match else ""
+
+
+def render(name, pages, seo, copy, design, typeface=""):
+    # Only an explicit pairing can change a legacy template.
+    override = {
+        "Serif / Sans": "font-family:Georgia,serif;font-style:normal;font-weight:400",
+        "Italic / Sans": "font-family:Georgia,serif;font-style:italic;font-weight:400",
+        "Sans / Sans": "font-family:system-ui,sans-serif;font-style:normal;font-weight:550",
+    }.get(typeface)
+    type_css = ("body[class] :is(.brand,h1,h2){" + override + "}") if override else ""
     style, ink, paper, accent, headline = design
     files = ["index.html"] + [f"page-{n}.html" for n in range(2, len(pages) + 1)]
     labels = list(map(escape, pages))
@@ -143,7 +155,7 @@ def render(name, pages, seo, copy, design):
         result[file] = f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{title.strip()}</title><meta name="description" content="{desc.strip()}">
-<style>{variables}{CSS}</style></head>
+<style>{variables}{CSS}{type_css}</style></head>
 <body class="{style}"><header><div class="brand"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" aria-hidden="true">{mark}</svg>{escape(name)}</div>
 <nav aria-label="Main">{nav}</nav></header>
 <main><div><small>{i + 1:02}　/　{page}</small><h1>{heading}</h1><p>{escape(line)}</p>

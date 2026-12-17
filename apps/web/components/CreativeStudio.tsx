@@ -17,7 +17,19 @@ import {
   CircleAlert,
 } from "lucide-react";
 import { specialistContext } from "../lib/teamWork";
-import type { Desk } from "../lib/team";
+import type { Desk, Territory } from "../lib/team";
+import { VoiceLens } from "./VoiceLens";
+import { EditorialReview } from "./EditorialReview";
+import { StudioLibrary } from "./StudioLibrary";
+import { Moodboard } from "./Moodboard";
+import {
+  approaches,
+  guideline,
+  readStyle,
+  typePairs,
+  typeStyle,
+} from "../lib/brandKit";
+import craft from "./Craft.module.css";
 import { EditorialTools } from "./EditorialTools";
 import {
   adjustInk,
@@ -76,7 +88,10 @@ function palette(i: number, ink: string, colours: Colours = directions[i]) {
     "--on-ink": contrast(ink) >= 4.5 ? "white" : "black",
   } as CSSProperties;
 }
-function BrandBoard({ desk: { p, team, busy }, text, write, step }: Props) {
+function BrandBoard({ desk, text, write, step }: Props) {
+  const { p, team, busy } = desk;
+  const [notes, setNotes] = useState<Record<number, Partial<Territory>>>({});
+  const [mood, showMood] = useState(false);
   const brand =
     step === "creative"
       ? specialistContext(team, p, step).approved.find(
@@ -121,15 +136,85 @@ function BrandBoard({ desk: { p, team, busy }, text, write, step }: Props) {
   }
   const colours = getPalette(idx);
   const { ink, paper, accent } = colours;
+  const [print, setPrint] = useState(false);
+  const [photo, choosePhoto] = useState<number>();
+  const [wide, enlarge] = useState(false);
   const ratio = contrast(ink, paper);
+  function details(spec: string | undefined, i: number) {
+    const parts = spec?.split(" · ");
+    return {
+      typography: readStyle(spec, i),
+      voice: parts?.[5] || directions[i].voice,
+      positioning:
+        parts?.[6] === "Positioning"
+          ? parts[7] || approaches[i]
+          : approaches[i],
+    };
+  }
+  function attributes(i: number) {
+    return {
+      ...details(
+        stored?.startsWith(directions[i].name + " direction")
+          ? stored
+          : undefined,
+        i,
+      ),
+      ...notes[i],
+    };
+  }
+  const adjust = (patch: Partial<Territory>) =>
+    setNotes({ ...notes, [idx]: { ...notes[idx], ...patch } });
+  const { voice, positioning, typography } = attributes(idx);
+  const concept: Territory = {
+    style: d.name,
+    photo: photos[photo ?? idx],
+    headline: sample.trim(),
+    ink,
+    paper,
+    accent,
+    voice: voice.trim() || d.voice,
+    positioning: positioning.trim() || approaches[idx],
+    typography,
+  };
+  function downloadGuide() {
+    const a = document.createElement("a");
+    const url = URL.createObjectURL(
+      new Blob([guideline(p.name, concept)], { type: "text/html" }),
+    );
+    a.href = url;
+    a.download = "monolith-" + d.name.toLowerCase() + "-guidelines.html";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
+  }
+  function load(v: Territory) {
+    const i = directions.findIndex((x) => x.name === v.style);
+    if (i < 0) return;
+    pick(i);
+    tint({ ...custom, [i]: { ink: v.ink, paper: v.paper, accent: v.accent } });
+    setNotes({
+      ...notes,
+      [i]: {
+        typography: v.typography,
+        voice: v.voice,
+        positioning: v.positioning,
+      },
+    });
+    change(v.headline);
+    choosePhoto(photos.indexOf(v.photo));
+    enlarge(false);
+    setCompare(false);
+    showMood(true);
+  }
   const update = (patch: Partial<Colours>) =>
     tint({ ...custom, [idx]: { ...colours, ...patch } });
   function exportTokens() {
     const tokens = {
       direction: d.name,
       colours: { ink, paper, accent },
-      type: d.type,
-      voice: d.voice,
+      type: typography + " / Sans",
+      voice: concept.voice,
+      positioning: concept.positioning,
+      photo: concept.photo,
       headline: sample.trim(),
       status: "Concept",
     };
@@ -149,8 +234,10 @@ function BrandBoard({ desk: { p, team, busy }, text, write, step }: Props) {
       ink + " primary",
       paper + " background",
       accent + " accent",
-      d.type,
-      d.voice,
+      typography + " / Sans",
+      concept.voice,
+      "Positioning",
+      concept.positioning,
       sample.trim() && "Headline · " + sample.trim(),
     ]
       .filter(Boolean)
@@ -160,14 +247,12 @@ function BrandBoard({ desk: { p, team, busy }, text, write, step }: Props) {
       step === "creative" ? current.replace(colourPattern, ink) : current;
     write?.(base + "\nVisual direction · " + specification);
   };
-  const [print, setPrint] = useState(false);
-  const [photo, choosePhoto] = useState<number>();
-  const [wide, enlarge] = useState(false);
+
   return (
     <section
       className={s.studio}
       aria-label="Brand studio"
-      style={palette(idx, ink, colours)}
+      style={{ ...palette(idx, ink, colours), ...typeStyle(typography) }}
     >
       <header>
         <h3>
@@ -179,6 +264,7 @@ function BrandBoard({ desk: { p, team, busy }, text, write, step }: Props) {
               type="button"
               onClick={() => {
                 pick(baseStyle);
+                setNotes({ ...notes, [baseStyle]: details(signed, baseStyle) });
                 tint({
                   ...custom,
                   [baseStyle]: readColours(signed) ?? directions[baseStyle],
@@ -220,10 +306,12 @@ function BrandBoard({ desk: { p, team, busy }, text, write, step }: Props) {
               key={choice.name}
               aria-pressed={i === idx}
               aria-label={"Preview " + choice.name}
-              style={palette(i, getPalette(i).ink, getPalette(i))}
+              style={{
+                ...palette(i, getPalette(i).ink, getPalette(i)),
+                ...typeStyle(attributes(i).typography),
+              }}
               onClick={() => {
                 pick(i);
-
                 choosePhoto(undefined);
               }}
             >
@@ -232,7 +320,7 @@ function BrandBoard({ desk: { p, team, busy }, text, write, step }: Props) {
                 <b>
                   0{i + 1}　{choice.name}
                 </b>
-                {choice.voice}
+                {attributes(i).voice}
               </div>
             </button>
           ))}
@@ -240,20 +328,43 @@ function BrandBoard({ desk: { p, team, busy }, text, write, step }: Props) {
       ) : (
         <div className={s.board} data-wide={wide}>
           <div className={s.canvas}>
-            <StudioProof
-              index={idx}
-              name={p.name}
-              headline={line}
-              print={print}
-              photo={photo ?? idx}
-            />
+            {mood ? (
+              <Moodboard name={p.name} index={idx} concept={concept} />
+            ) : (
+              <StudioProof
+                index={idx}
+                name={p.name}
+                headline={line}
+                print={print}
+                photo={photo ?? idx}
+              />
+            )}
             <div className={s.toolbar}>
               <div className={s.devices}>
-                <button aria-pressed={!print} onClick={() => setPrint(false)}>
+                <button
+                  type="button"
+                  aria-pressed={mood}
+                  onClick={() => showMood(true)}
+                >
+                  <Palette size={16} /> Moodboard
+                </button>
+                <button
+                  aria-pressed={!print && !mood}
+                  onClick={() => {
+                    setPrint(false);
+                    showMood(false);
+                  }}
+                >
                   <Monitor size={16} />
                   Website
                 </button>
-                <button aria-pressed={print} onClick={() => setPrint(true)}>
+                <button
+                  aria-pressed={print && !mood}
+                  onClick={() => {
+                    setPrint(true);
+                    showMood(false);
+                  }}
+                >
                   <Layers size={16} />
                   Stationery
                 </button>
@@ -288,11 +399,13 @@ function BrandBoard({ desk: { p, team, busy }, text, write, step }: Props) {
                     key={choice.name}
                     onClick={() => {
                       pick(i);
-
                       choosePhoto(undefined);
                     }}
                     aria-pressed={i === idx}
-                    style={palette(i, getPalette(i).ink, getPalette(i))}
+                    style={{
+                      ...palette(i, getPalette(i).ink, getPalette(i)),
+                      ...typeStyle(attributes(i).typography),
+                    }}
                   >
                     <Mark index={i} />
                     {choice.name}
@@ -302,8 +415,8 @@ function BrandBoard({ desk: { p, team, busy }, text, write, step }: Props) {
               <div className={s.specimen}>
                 <span>Aa</span>
                 <div>
-                  <b>{d.type}</b>
-                  <p>{d.voice}</p>
+                  <b>{typography} headlines</b>
+                  <p>{concept.voice}</p>
                 </div>
               </div>
               <div className={s.swatches}>
@@ -363,6 +476,9 @@ function BrandBoard({ desk: { p, team, busy }, text, write, step }: Props) {
                 <button type="button" onClick={exportTokens}>
                   Export concept
                 </button>
+                <button type="button" onClick={downloadGuide}>
+                  Brand guidelines
+                </button>
               </div>
               <label>
                 Try a headline
@@ -371,9 +487,53 @@ function BrandBoard({ desk: { p, team, busy }, text, write, step }: Props) {
                   maxLength={140}
                   placeholder={p.name}
                   value={sample}
-                  onChange={(e) => change(e.target.value)}
+                  onChange={(e) => change(e.target.value.replaceAll("·", " "))}
                 />
               </label>
+              <details className={craft.expand}>
+                <summary>Type, voice & positioning</summary>
+                <label>
+                  Type pairing
+                  <select
+                    value={typography}
+                    onChange={(e) => adjust({ typography: e.target.value })}
+                  >
+                    {typePairs.map((t) => (
+                      <option key={t} value={t}>
+                        {t} + Sans
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Voice direction
+                  <textarea
+                    rows={2}
+                    maxLength={220}
+                    value={voice}
+                    onChange={(e) =>
+                      adjust({ voice: e.target.value.replace(/[·\r\n]/g, " ") })
+                    }
+                  />
+                </label>
+                <label>
+                  Positioning hypothesis
+                  <textarea
+                    rows={3}
+                    maxLength={220}
+                    value={positioning}
+                    onChange={(e) =>
+                      adjust({
+                        positioning: e.target.value.replace(/[·\r\n]/g, " "),
+                      })
+                    }
+                  />
+                </label>
+                <small>
+                  Compare the audience and promise with your brief. Validate any
+                  claim to be different before sign-off.
+                </small>
+              </details>
               {write && (
                 <button
                   type="button"
@@ -388,6 +548,20 @@ function BrandBoard({ desk: { p, team, busy }, text, write, step }: Props) {
           )}
         </div>
       )}
+      <VoiceLens
+        desk={desk}
+        step={step}
+        text={[concept.headline, concept.positioning].join(" ")}
+      />
+      <StudioLibrary
+        desk={desk}
+        step={step}
+        editable={!!write}
+        concept={concept}
+        load={(v) => {
+          if (typeof v !== "string") load(v);
+        }}
+      />
       <small>
         {step === "brand"
           ? "Save for review. The approved identity can be loaded in Creative direction."
@@ -403,6 +577,7 @@ type EditorialProps = Pick<Props, "text" | "write" | "step"> & {
   approved: ReturnType<typeof specialistContext>["approved"];
   busy: boolean;
   sample?: boolean;
+  desk?: Desk;
 };
 
 // A disconnected exercise for a locked demo. It receives no project, identity,
@@ -436,8 +611,10 @@ function Editorial({
   text,
   write,
   sample,
+  desk,
 }: EditorialProps) {
   const [index, select] = useState(0);
+  const [selection, mark] = useState("");
   const [session, resetSession] = useState(0);
   const [phone, resize] = useState(false);
   const [compare, showOriginal] = useState(false);
@@ -501,6 +678,7 @@ function Editorial({
         ]),
   ] as const;
   function replace(line: string) {
+    mark("");
     const next = Array.from(
       { length: Math.max(p.pages.length, lines.length) },
       (_, i) =>
@@ -525,6 +703,7 @@ function Editorial({
   function locate(phrase: string) {
     const from = current.indexOf(phrase, seo ? current.indexOf("|") + 1 : 0);
     if (from < 0 || !field.current) return;
+    if (!seo) mark(phrase);
     field.current.focus();
     field.current.setSelectionRange(from, from + phrase.length);
   }
@@ -532,11 +711,14 @@ function Editorial({
     <section
       className={s.studio}
       aria-label="Editorial desk"
-      style={palette(
-        direction,
-        approvedColour ?? directions[direction].ink,
-        readColours(approvedDirection),
-      )}
+      style={{
+        ...palette(
+          direction,
+          approvedColour ?? directions[direction].ink,
+          readColours(approvedDirection),
+        ),
+        ...typeStyle(readStyle(approvedDirection, direction)),
+      }}
     >
       <header>
         <h3>
@@ -572,7 +754,10 @@ function Editorial({
           <button
             key={i}
             type="button"
-            onClick={() => select(i)}
+            onClick={() => {
+              select(i);
+              mark("");
+            }}
             aria-pressed={i === index}
           >
             <span aria-hidden="true">{String(i + 1).padStart(2, "0")}</span>
@@ -581,6 +766,17 @@ function Editorial({
           </button>
         ))}
       </div>
+      <EditorialReview
+        pages={p.pages}
+        lines={lines}
+        index={index}
+        select={(i) => {
+          select(i);
+          mark("");
+        }}
+        locate={locate}
+        seo={seo}
+      />
       <div className={s.spread}>
         <div className={s.manuscript}>
           <header>
@@ -603,6 +799,13 @@ function Editorial({
               {seo ? "Page title | Description" : "Page copy"}
               <textarea
                 ref={field}
+                onSelect={(e) => {
+                  const el = e.currentTarget;
+                  if (!seo)
+                    mark(
+                      el.value.slice(el.selectionStart, el.selectionEnd).trim(),
+                    );
+                }}
                 aria-label={"Edit page " + (index + 1)}
                 value={current}
                 readOnly={busy || !write}
@@ -631,6 +834,20 @@ function Editorial({
               write={write}
               seo={seo}
               busy={busy}
+            />
+          )}
+          {desk && (
+            <StudioLibrary
+              key={index}
+              desk={desk}
+              step={step}
+              editable={!!write}
+              page={index}
+              wording={current}
+              selection={selection}
+              load={(value) => {
+                if (typeof value === "string") replace(value);
+              }}
             />
           )}
           {reference && compare && (
@@ -740,6 +957,7 @@ function Editorial({
           )}
         </div>
       </div>
+      {desk && <VoiceLens desk={desk} step={step} text={text} />}
       {(source || (brand && voice)) && (
         <div className={s.sources}>
           {brand && voice && (
@@ -792,6 +1010,7 @@ export function CreativeStudio(props: Props) {
     return (
       <Editorial
         p={p}
+        desk={props.desk}
         versions={p.nodes[step].versions}
         approved={specialistContext(team, p, step).approved}
         busy={busy}

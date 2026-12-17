@@ -118,6 +118,27 @@ try {
   assert.equal(concept.status, "Concept");
   await click("Reset palette");
   await capture("identity", "Brand studio");
+  await click("Moodboard");
+  await page.getByText("Type, voice & positioning", { exact: true }).click();
+  await page.getByLabel("Type pairing").selectOption("Italic");
+  await page
+    .getByLabel("Positioning hypothesis")
+    .fill(
+      "Weekend workshops for families who want to make something together.",
+    );
+  await page.getByLabel("Try a headline").fill("Make a little room for art.");
+  await page
+    .getByLabel("Voice direction")
+    .fill("A warm invitation. Use plain words and short sentences.");
+  await page.getByText("Type, voice & positioning", { exact: true }).click();
+  await capture("moodboard", "Brand studio");
+  const guide = page.waitForEvent("download");
+  await click("Brand guidelines");
+  const html = await readFile(await (await guide).path(), "utf8");
+  assert.match(html, /Make a little room for art/);
+  assert.match(html, /Weekend workshops/);
+  assert.match(html, /Italic headlines/);
+  assert.doesNotMatch(html, /<script/i);
   await click("Stationery");
   await capture("stationery", "Brand studio", [1440, 320]);
   await click("Compare directions");
@@ -133,6 +154,19 @@ try {
     ),
     "always",
   );
+  const audit = page.getByRole("button", { name: /Review all pages/ });
+  await audit.click();
+  await capture("page-review", "Editorial desk");
+  await page
+    .getByRole("button", { name: /Our advisers always find a solution/ })
+    .click();
+  assert.equal(
+    await field.evaluate((el) =>
+      el.value.slice(el.selectionStart, el.selectionEnd),
+    ),
+    "Our advisers always find a solution.",
+  );
+  await audit.click();
   await click("Pin variant");
   const original = await field.inputValue();
   await field.fill("Speak to an adviser about the choices ahead.");

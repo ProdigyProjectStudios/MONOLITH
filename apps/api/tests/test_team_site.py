@@ -47,3 +47,12 @@ def test_only_structured_colours_and_escaped_headlines_reach_the_build():
     assert "A &amp; B" in html and "&lt;Home&gt;" in html
     assert direction("Use #163E39 for mastheads.")[1] == "#163E39"
     assert direction(spec.replace("#FEFEFE", "url(bad)"))[0] == "Editorial"
+
+
+def test_only_allowlisted_type_pairings_change_the_rendered_website():
+    from monolith.team_site import typography, render
+    spec = "Visual direction · Modern direction · #112233 primary · #FAFAFA background · #AA7733 accent · Italic / Sans · Clear"
+    def build(value):
+        return render("Name", ["About"], ["Page | Words"], ["Body"], direction(spec), typography(value))["index.html"]
+    assert "font-family:Georgia,serif;font-style:italic" in build(spec)
+    assert "url(bad)" not in build(spec.replace("Italic / Sans", "url(bad)"))

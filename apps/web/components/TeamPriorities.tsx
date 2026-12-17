@@ -27,6 +27,7 @@ import {
 import { type Lens, byPriority, metric } from "../lib/decisionMetrics";
 import dv from "./DecisionViews.module.css";
 import { DeliveryStack } from "./DeliveryStack";
+import { ReviewMap } from "./ReviewMap";
 
 function plansAtRisk(team: Team, p: Project) {
   const plan = team.schedule.plans[p.id];
@@ -461,6 +462,7 @@ export function Priorities({
           </>
         )}
       </section>
+      {executive&&<ReviewMap team={team} projects={all} visit={visit}/>}
     </div>
   );
 }

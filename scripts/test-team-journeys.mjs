@@ -286,6 +286,18 @@ try {
   await click(ops, "Modern");
   await ops.getByLabel("Background colour").fill("#fff8ed");
   await ops.getByLabel("Accent colour").fill("#bda5ef");
+  await ops.getByText("Type, voice & positioning", { exact: true }).click();
+  await ops.getByLabel("Type pairing").selectOption("Italic");
+  await click(ops, "Save concept");
+  await notice(ops, "Project library updated");
+  await ops.reload();
+  await click(ops, "Project library · 1");
+  await click(ops, "Preview concept");
+  await ops.getByRole("group", { name: "Identity moodboard" }).waitFor();
+  assert.equal(
+    await ops.getByLabel("Try a headline").inputValue(),
+    "Advice you can act on",
+  );
   await click(ops, "Use direction in draft");
   await click(ops, "Save new version");
   await notice(ops, "New version saved");
@@ -354,7 +366,10 @@ try {
   assert.ok(await draft(ops).evaluate((el) => el === document.activeElement));
   await click(ops, "Undo edits");
   await click(ops, "Load approved brand v2");
-  assert.equal(await ops.getByLabel("Background colour").inputValue(), "#fff8ed");
+  assert.equal(
+    await ops.getByLabel("Background colour").inputValue(),
+    "#fff8ed",
+  );
   assert.equal(await ops.getByLabel("Accent colour").inputValue(), "#bda5ef");
   assert.equal(
     await ops.getByLabel("Try a headline").inputValue(),
@@ -399,6 +414,18 @@ try {
     await draft(ops).inputValue(),
     originalCopy.split("\n")[0] + "\nBook an appointment today.",
   );
+  await click(ops, "Save page option");
+  await notice(ops, "Project library updated");
+  assert.equal(
+    await ops.getByLabel("Edit page 2").inputValue(),
+    "Book an appointment today.",
+  );
+  await ops.getByLabel("Edit page 2").fill("An alternate second page.");
+  await click(ops, "Use this wording");
+  assert.equal(
+    await ops.getByLabel("Edit page 2").inputValue(),
+    "Book an appointment today.",
+  );
   await click(ops, "Compare v1");
   await ops
     .getByRole("heading", { name: "Page studio" })
@@ -430,6 +457,21 @@ try {
     .getByText("ops · Add a clear invitation.", { exact: true })
     .first()
     .waitFor();
+  await ops
+    .locator("summary")
+    .filter({ hasText: /^Expert guidance/ })
+    .click();
+  await ops
+    .locator("summary")
+    .filter({ hasText: /Review signals/ })
+    .click();
+  await ops
+    .getByLabel("Proposed correction")
+    .fill("Lead with an invitation to get in touch.");
+  await click(ops, "Propose correction");
+  await notice(ops, "Guidance submitted");
+  await click(ops, "Expert memory");
+  await ops.getByText(/reviewer feedback v1/).waitFor();
   await save(ops, "Find local advice today.\nGet in touch today.");
   await approve(ops, "Page copy", 2);
   await inbox(ops, "Website development", "Website production");
@@ -442,6 +484,7 @@ try {
   await notice(ops, "Run finished");
   const preview = await download(ops, "preview");
   assert.match(preview, /Find local advice today/);
+  assert.match(preview, /font-family:Georgia,serif;font-style:italic/);
   assert.match(preview, /--paper:#FFF8ED;--accent:#BDA5EF/i);
   assert.match(preview, /<h1>Advice you can act on<\/h1>/);
   const proof = ops.frameLocator('iframe[title="Website proof · Home"]');

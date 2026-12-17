@@ -390,3 +390,30 @@ def test_reviewer_defined_checks_apply_to_system_work(client):
         question="Which quality checks?",
     )
     assert "Confirmed · Confirm revision allowance" in result["turns"][0]["answer"]
+
+
+def test_review_signals_and_correction_lineage(client):
+    pid = create(client)
+    post(client,pid,"run")
+    post(client,pid,"review",role="approver",step="brand",decision="reject",version=1,
+         note="Use direct language and name the audience.")
+    correction = dict(step="brand",kind="correction",share=True,
+                      text="Name the audience in plain language.")
+    post(client,pid,"expert/propose",422,feedback_version=3,**correction)
+    post(client,pid,"expert/propose",feedback_version=1,**correction)
+    post(client,pid,"expert/propose",409,feedback_version=1,**correction)
+    post(client,pid,"expert/decide",role="approver",id=1,action="approve")
+    post(client,pid,"edit",step="brand",text="Renters looking for local advice")
+    def signals(step):
+        url = f"{ROOT}/projects/{pid}/expert/{step}?revision={load(client,pid)['revision']}"
+        assert client.get(url, headers=OTHER).status_code == 404
+        return client.get(url,headers=ADMIN).json()["signals"]
+    summary = signals("brand")
+    assert summary["first_pass"] == 0 and summary["reviewed"] == 1
+    assert summary["comparable"] == 1 and not summary["changes"][0]["passed"]
+    assert summary["downstream"][0]["step"] == "position"
+    assert signals("position")["basis"] == "Awaiting signed inputs"
+    approve(client,pid,"brand")
+    pos = signals("position")
+    assert any(r["kind"]=="memory" and r["step"]=="brand" for r in pos["records"])
+    assert any(d["step"]=="brand" and d["signed"] for d in pos["inputs"])

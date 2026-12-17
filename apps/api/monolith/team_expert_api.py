@@ -18,9 +18,10 @@ from .team_expertise import (
     guidance,
     local_answer,
     retrieve,
+    review_signals,
 )
 from .team_planning import STEPS, Strict
-from .team_store import get, named, now, project, put, record
+from .team_store import all_of, get, named, now, project, put, record
 
 router = APIRouter(prefix="/api/team/projects/{pid}/expert")
 TEXT_STEPS = (*agents.INSTRUCTIONS, "review")
@@ -33,6 +34,7 @@ class Proposal(Strict):
     kind: Literal["method", "preference", "correction", "standard"]
     text: str = Field(min_length=1, max_length=600)
     share: bool = False
+    feedback_version: int | None = Field(default=None,ge=1)
     rule: Literal["", "include", "exclude", "each", "length", "confirm"] = ""
     value: str = Field(default="", max_length=120)
 
@@ -70,6 +72,14 @@ def propose(pid: str, req: Proposal, t: str = Depends(tenant)):
         p = project(c, t, pid, req.revision)
         editable(p)
         items = p.setdefault("knowledge", [])
+        if req.feedback_version:
+            versions = p["nodes"][req.step]["versions"]
+            if (req.kind != "correction" or req.feedback_version > len(versions)
+                    or versions[req.feedback_version-1].get("decision") != "rejected"):
+                raise HTTPException(422, "Choose an existing reviewer correction.")
+            if any(m["step"] == req.step and m.get("feedback_version") == req.feedback_version
+                   and m["status"] in ("pending","approved") for m in items):
+                raise HTTPException(409, "Feedback already proposed or approved.")
         if sum(m["status"] in ("pending", "approved") for m in items) >= 60:
             raise HTTPException(
                 409, "Retire or decline older guidance before adding more."
@@ -146,12 +156,14 @@ def inspect(pid: str, step: str, revision: int, t: str = Depends(tenant)):
                 "Wait for the prerequisite project release. Check the schedule.",
                 "schedule",
             )
+        rows = evidence(p, step)
         return dict(
             **history,
+            signals=review_signals(p, step, rows, all_of(c,t,"project")),
             method=METHOD[step],
             recommendation=tip,
             target=target,
-            references=len(evidence(p, step)),
+            references=len(rows),
             targets=descendants(step),
         )
 

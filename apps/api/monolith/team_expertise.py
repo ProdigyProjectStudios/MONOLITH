@@ -60,6 +60,10 @@ def quality(p, step, text, report):
                 not pages,
             )
     elif step == "copy":
+        openings = [" ".join(line.casefold().split()[:5]) for line in lines]
+        check("Distinct page openings", len(set(openings)) == len(openings))
+        check("Check absolute promises", not re.search(
+            r"\b(always|guaranteed?|never|fastest|best)\b", text, re.I))
         for page, line in zip(p["pages"], lines, strict=True):
             check(
                 f"{page} · recognisable next action",
@@ -101,6 +105,15 @@ def quality(p, step, text, report):
         }
         label, pattern = cues[step]
         check(label, bool(re.search(pattern, text, re.IGNORECASE | re.DOTALL)))
+    if step in ("brand", "creative") and "Visual direction · " in text:
+        from .team_site import SPEC, foreground
+        match = SPEC.search(text)
+        check("Recognised visual specification", bool(match))
+        if match:
+            check("Palette separates light and dark surfaces",
+                  foreground(match[2]) != foreground(match[3]))
+            check("Accent differs from both surfaces",
+                  len({colour.lower() for colour in match.group(2,3,4)}) == 3)
     for item in active(p, step):
         if (
             item["kind"] != "standard"
@@ -404,3 +417,65 @@ def local_answer(p, step, question, ranked):
         "recommendation": tip,
         "target": target,
     }
+
+
+def review_signals(p, step, rows, projects):
+    """Report observable coverage and outcomes. Never infer a probability of success."""
+    node = p["nodes"][step]
+    versions = node["versions"]
+    current = versions[-1] if versions and node["state"] in {
+        "approved", "review", "rejected", "blocked"
+    } else None
+    direct = STEPS[step][3]
+    signed = {row["step"] for row in rows if row["kind"] == "decision"}
+    inputs = [
+        {"step": key, "version": len(p["nodes"][key]["versions"]), "signed": key in signed}
+        for key in direct
+    ]
+    downstream = []
+    for key, (title, department, _, deps) in STEPS.items():
+        if step not in deps or p["nodes"][key]["state"] == "approved":
+            continue
+        remaining = [STEPS[k][0] for k in deps if k != step and p["nodes"][k]["state"] != "approved"]
+        if key == "build" and p["after"] and not any(
+            x["id"] == p["after"] and x["nodes"]["launch"]["state"] == "approved" for x in projects
+        ):
+            remaining.append("prerequisite release")
+        downstream.append({"step":key, "remaining":remaining, "department":department})
+
+    def results(v):
+        return {(r["rule"],r["label"]):r["passed"] for r in v.get("quality", [])}
+
+    latest = results(current) if current else {}
+    previous = results(versions[-2]) if current and len(versions)>1 else {}
+    shared = latest.keys() & previous.keys()
+    checks = [
+        {"label":label,"passed":latest[key,label],"was":previous[key,label]}
+        for key,label in sorted(shared, key=lambda x:x[1])
+        if latest[key,label] != previous[key,label]
+    ]
+    decisions = []
+    for candidate in projects:
+        first = next((v for v in candidate["nodes"][step]["versions"]
+                      if v.get("decision") in {"approved","rejected"}), None)
+        if first:
+            decisions.append(first["decision"])
+    support = [row for row in rows if row["kind"] in {"source","decision","memory"}]
+    if any(not x["signed"] for x in inputs):
+        basis = "Awaiting signed inputs"
+    elif inputs:
+        basis = "Direct inputs signed"
+    elif not support:
+        basis = "No supporting records"
+    elif all(row["kind"] == "source" for row in support):
+        basis = "Source material only"
+    else:
+        basis = "Reviewed guidance available"
+    return dict(
+        basis=basis, inputs=inputs, downstream=downstream, records=[
+            {"title":r["title"],"kind":r["kind"],"step":r["step"]} for r in support
+        ][:12],
+        version=current["version"] if current else None,
+        comparable=len(shared), changes=checks,
+        first_pass=decisions.count("approved"), reviewed=len(decisions),
+    )

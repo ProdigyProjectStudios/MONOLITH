@@ -14,6 +14,7 @@ from . import (
     agency_model,
     store,
     team_api,
+    team_studio,
     team_connectors,
     team_demo,
     team_expert_api,
@@ -83,6 +84,7 @@ app.add_middleware(
 
 
 app.include_router(team_api.router)
+app.include_router(team_studio.router)
 app.include_router(team_demo.router)
 app.include_router(team_expert_api.router)
 app.include_router(team_connectors.router)

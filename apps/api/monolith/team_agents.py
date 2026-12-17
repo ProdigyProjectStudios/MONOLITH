@@ -90,6 +90,8 @@ def context(p, step):
         k: p["sources"][k][-1]["text"][:6000] for k in source if p["sources"].get(k)
     }
     deps = {d: p["nodes"][d]["versions"][-1]["text"] for d in STEPS[step][3]}
+    if step in ("creative", "copy") and p["nodes"]["brand"]["state"] == "approved":
+        deps["brand"] = p["nodes"]["brand"]["versions"][-1]["text"]
     return {
         "client": p["name"],
         "pages": p["pages"],
@@ -175,6 +177,7 @@ def site(p):
         value("seo").splitlines(),
         value("copy").splitlines(),
         team_site.direction(value("creative")),
+        team_site.typography(value("creative")),
     )
 
 

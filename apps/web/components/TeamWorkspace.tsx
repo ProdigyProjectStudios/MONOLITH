@@ -608,6 +608,8 @@ export function TeamWorkspace({
       const messages: Record<string, string> = {
         projects:
           "Project created. Check the intake and start the first draft.",
+        alternatives:
+          "Project library updated. Review an option before using it.",
         propose: "Guidance submitted for human review.",
         decide:
           "Guidance decision saved. Check the affected work and updated forecast." +

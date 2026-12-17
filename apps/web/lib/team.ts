@@ -13,6 +13,7 @@ type Source = {
   }[];
 };
 export type Guidance = {
+  feedback_version?: number;
   id: number;
   kind: string;
   step: string;
@@ -50,7 +51,28 @@ type Draft = {
   inputs: Record<string, number>;
   sources: Record<string, number>;
 };
+export type Territory = {
+  style: string;
+  typography: string;
+  photo: string;
+  ink: string;
+  paper: string;
+  accent: string;
+  voice: string;
+  positioning: string;
+  headline: string;
+};
+export type Alternative = {
+  id: string;
+  actor: string;
+  version: number;
+  page: number;
+  at: string;
+  origin: string;
+  value: string | Territory;
+};
 type Node = {
+  alternatives?: Alternative[];
   assignee?: string;
   state: string;
   versions: Draft[];
