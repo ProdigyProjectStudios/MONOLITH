@@ -1,5 +1,25 @@
 # Implementation progress
 
+## Six operations dashboards after 2133f88
+
+The [operations walkthrough](docs/operations-intelligence/README.md) includes the refreshed desktop and phone captures. The branch now has separate views for diagnosing frequent or slow work, ranking and comparing transitions, reading original records, modelling costs, inspecting a proposed design and recording its review. Dashboard work runs through `476938e`. No agency or backend contracts changed.
+
+- Pulse compares elapsed time with occurrence share. Opportunities shows eight selectable peaks per page and the selected share. The effort matrix and case overlap remain available.
+- Evidence maps a time range to a contiguous slice of the existing longest-first trace. The last page is bounded to that interval. Pin an observation to compare across pages. A case search clears the duration filter.
+- Economics supports monthly inspection and a five-year break-even control. It tests whole adoption percentages against the existing cash forecast. It reports when even full adoption falls short. Estimates remain separate by intervention.
+- Solution exposes a four-layer architecture and proposed exception handling. Decisions separates the working proposal from recorded approvals, surfaces the rationale at each stage and compares reported effort with the projection for a matched volume.
+
+### Verification for this pass
+
+- Clean dependency install, TypeScript, production build, 263 API tests and 34 Node checks passed. The new calculation check covers the first qualifying adoption rate, no costs and unattainable break-even.
+- The connected browser suite passed at 320, 390, 768, 1024, 1280 and 1440 px. It exercised the flow, rankings, filters, overlap, interval boundaries, case pinning, monthly sensitivity, design exceptions, approval, both exports, pilot reporting and register recovery against a disposable fictional database.
+- The offline worker and history suite and the local gateway reload and expiry suite passed. A Chromium check over the preview host’s network address reached all six screens and the mobile menu. The automated accessibility scan reported no WCAG 2 A/AA or 2.1 A/AA violations in the six main content areas. This was a targeted check.
+- Team permissions, guest authentication, revocation, expert guidance and re-review passed in a separate disposable instance. A mobile Chromium smoke check rendered Executive Intelligence with software WebGL2 and opened the Solution exception view.
+- The existing agency regression passed at 1440, 390, 1024 and 320 px with its 2D renderer. A separate touch-enabled Chromium run with motion enabled followed an opportunity into Evidence, selected month 30 on the cash chart, rehearsed a missed review and opened the approval requirements. No submission was made in the owner preview.
+- The original Intelligence Studio browser regression passed in 2D at desktop and mobile widths. It covered the six-stage investigation, guided walkthrough, architecture explorer, case study, Observatory, replay, approval, export, reload and digital twin.
+
+Owner review, physical-device testing, representative operator trials, live provider and OAuth verification, independent financial validation and production infrastructure remain open. No paid calls, deployment, external delivery or merge to main.
+
 ## Investigation depth and financial review after 861c0e8
 
 The [operations walkthrough and fresh captures](docs/operations-intelligence/README.md) show the current feature branch. Commit `5ee3668` added the case trace, prior period comparison, shared cohorts and aggregate-only specialist advice. The integrated workspace now has selectable ranked stacks, a matrix, search, department and signal filters, paged case inspection and neighbouring source events. The first 100 links receive detailed data immediately. Later links are inspectable on demand.
