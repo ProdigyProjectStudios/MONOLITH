@@ -84,6 +84,7 @@ def service(tmp_path, monkeypatch):
 
         result = call().json()
         yield (
+            client,
             call,
             dict(
                 signal=result["signals"][0]["id"],
@@ -100,7 +101,7 @@ def service(tmp_path, monkeypatch):
 
 
 def test_lifecycle(service):
-    call, proposal = service
+    _, call, proposal = service
     key = proposal["signal"]
     path = "/" + key
     export = path + "/blueprint?revision="
@@ -147,7 +148,7 @@ def test_lifecycle(service):
 
 
 def test_changed_evidence(service):
-    call, p = service
+    _, call, p = service
     assert call("/propose", p).status_code == 200
     with store.locked("northstar") as c:
         row = store.dataset("northstar", c)["events"][0]
@@ -160,5 +161,54 @@ def test_changed_evidence(service):
             ),
             "approver",
         ).status_code
+        == 409
+    )
+
+
+def test_unseen_workflow_import_and_review(service):
+    """A synthetic conservation log exercises the normal user-upload path."""
+    client, call, template = service
+    csv = b"""case_id,activity,timestamp,system,department
+G-1,Print catalogued,2026-03-01T10:00:00Z,Collection,Curators
+G-1,Frame specified,2026-03-01T11:00:00Z,Workbench,Conservation
+G-1,Print catalogued,2026-03-01T12:00:00Z,Collection,Curators
+G-1,Frame specified,2026-03-01T15:00:00Z,Workbench,Conservation
+G-2,Print catalogued,2026-03-02T10:00:00Z,Collection,Curators
+G-2,Frame specified,2026-03-02T12:00:00Z,Workbench,Conservation
+"""
+    response = client.post(
+        "/api/upload",
+        files={"file": ("conservation.csv", csv, "text/csv")},
+        headers={"Authorization": "Bearer test-separate-analyst"},
+    )
+    assert response.status_code == 200
+    report = call(tenant="separate").json()
+    assert report["cases"] == 2 and report["variants"] == 2
+    s = report["signals"][0]
+    assert (s["start"], s["end"]) == ("Print catalogued", "Frame specified")
+    assert s["count"] == 3 and s["cases"] == 2 and s["repeats"] == 1
+    assert (s["elapsed"], s["median"], s["p90"]) == (6, 2, 3)
+    assert s["departments"] == ["Curators", "Conservation"]
+    assert s["proof"][0]["end"]["file"] == "conservation.csv"
+    assert s["support"] == "Limited"
+    req = {**template, "signal": s["id"], "fingerprint": report["fingerprint"]}
+    assert call("/propose", req, tenant="separate").status_code == 200
+    assert call("/register").json() == []
+    assert (
+        call(
+            "/review",
+            dict(
+                signal=s["id"],
+                revision=1,
+                note="Need a larger sample",
+                decision="rejected",
+            ),
+            "approver",
+            "separate",
+        ).status_code
+        == 200
+    )
+    assert (
+        call("/" + s["id"] + "/blueprint?revision=2", tenant="separate").status_code
         == 409
     )

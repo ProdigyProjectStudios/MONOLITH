@@ -8,6 +8,10 @@ The portable workflow discovers direct transitions in current records and four i
 
 Verification includes two passing runs of 258 API tests, 33 Node checks, TypeScript, production build and the offline worker. Chromium exercised Pulse, Opportunities, Evidence, Economics, Solution and Decisions at 1440, 1280, 1024, 768, 390 and 320 px. The connected test checked practice isolation, a custom software proposal, approval, JSON export, reported pilot outcome, reload and opening the saved assumptions from another analysis window. The gateway session simulation, team, expert, temporary guest, executive and creative studio suites passed. An initial operations Back assertion timed out. A separate history trace verified both navigation targets and the remaining handoff checks.
 
+Final checks after `dc47d09` included an unchanged passing rerun of the operations suite and desktop and mobile Studio journeys through investigation, replay, human approval, blueprint, reload and twin. Agency passed at 1440, 390, 1024 and 320 px in 2D and WebGL. The WebGL wrapper reached its time limit after the first two widths. The same test body passed for the remaining two in a separate run. The server network address loaded all six new views and the mobile menu. Axe found no WCAG 2 A/AA or 2.1 A/AA violations in the six main content areas in the desktop run. This was an automated smoke check.
+
+An additional API test uploaded a fictional conservation log into an independent tenant, checked both paths, the revisit, source rows, elapsed time and department boundaries, then confirmed that a rejection blocks export. All five tests in test_solutions.py passed after this addition. The 258-test full-suite count above predates this last test.
+
 The observed sample is bounded and labels only flag potential review or manual work. Proposed software interfaces require discovery with a system owner. No provider, OAuth or deployment was exercised. The private gateway requires the owner's session. No savings were verified and no real implementation was launched.
 
 

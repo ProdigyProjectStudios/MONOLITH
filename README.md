@@ -16,6 +16,10 @@ MONOLITH reconstructs business processes from the records that systems leave beh
 
 > Northstar Commerce is synthetic. Its elapsed times are measured from source events. Routing outcomes are simulations. The six-stage staging investigation used deterministic analysis and made zero model calls. Refund authorisation and dispute decisions stay with people.
 
+## Feature branch walkthrough
+
+Open **Discover → Operations intelligence** in a local feature build to investigate unfamiliar workflows. Trace a transition to individual event pairs, test active effort and adoption, compare five interventions and prepare a versioned blueprint for review. The [workflow guide and six screenshots](docs/operations-intelligence/README.md) cover the portable demo, decision register, pilot reporting and verification limits. These changes have not been deployed.
+
 ## What makes the system substantive
 
 | Engineering problem | Implemented approach |
