@@ -197,7 +197,7 @@
 .cover strong,
 .business {
   display: block;
-  font: var(--slant) 400 clamp(44px, 11cqw, 130px)/0.98 var(--face);
+  font: var(--slant) 400 clamp(44px, 11cqw, 130px) / 0.98 var(--face);
   letter-spacing: -0.036em;
   text-wrap: balance;
   max-width: 16ch;
@@ -457,25 +457,109 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 14px;
 }
-.samples button {
-  display: flex;
-  flex-direction: column;
+.comparison,
+.study {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+.study {
+  grid-template-rows: auto 1fr auto;
+}
+.study:not(:has(select)) {
+  grid-template-rows: 1fr auto;
+}
+.study select {
+  width: 100%;
+  min-width: 0;
+  font-size: 14px;
+}
+.chooseStudy {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  align-content: start;
   text-align: left;
+  color: #e7f8f1;
+  background: linear-gradient(145deg, #102c27, #071512);
   border: 1px solid var(--rim);
   border-radius: 14px;
   overflow: hidden;
 }
-.samples button > div + div {
-  font-size: 14px;
-  color: #c4d6ce;
-  line-height: 1.6;
-  padding: 16px;
+.art {
+  display: flex;
+  min-width: 0;
 }
-.samples b {
-  display: block;
-  font-size: 17px;
-  margin-bottom: 2px;
-  color: var(--accent);
+.art > div {
+  width: 100%;
+}
+.art .proof,
+.art > div {
+  border-radius: 0;
+}
+.studyNote,
+.words {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  padding: 15px;
+  line-height: 1.45;
+  font-size: 14px;
+}
+.studyNote b {
+  font-weight: 550;
+  color: var(--lit);
+  font-size: 15px;
+}
+.studyNote > span {
+  font: var(--slant) 400 clamp(19px, 1.55vw, 26px) / 1.18 var(--face);
+  letter-spacing: -0.02em;
+}
+.proofKey {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 9px;
+  font-size: 12px;
+  color: #c7e1d7;
+  align-self: end;
+}
+.proofKey i {
+  width: 72px;
+  height: 13px;
+  border-radius: 4px;
+  background: linear-gradient(
+    90deg,
+    var(--ink) 33%,
+    var(--paper) 33% 66%,
+    var(--accent) 66%
+  );
+  border: 1px solid #ffffff38;
+}
+.words {
+  padding-block: 3px;
+  align-content: start;
+  gap: 4px;
+}
+.words small {
+  font: 11px/1.5 var(--mono);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.words span + small {
+  margin-top: 7px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .art {
+    animation: appear 0.38s ease-out both;
+  }
+  .chooseStudy:hover .proofKey i {
+    width: 100px;
+  }
+  .proofKey i {
+    transition: width 0.25s ease;
+  }
 }
 .samples .site {
   min-height: 355px;
@@ -522,7 +606,7 @@
   width: 100%;
   min-width: 0;
   font:
-    400 clamp(23px, 2vw, 34px)/1.44 "Instrument Serif",
+    400 clamp(23px, 2vw, 34px) / 1.44 "Instrument Serif",
     Georgia,
     serif;
   letter-spacing: 0;

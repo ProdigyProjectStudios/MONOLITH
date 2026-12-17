@@ -4,13 +4,43 @@ const claim =
   /\b(?:always|every time|fastest|guarantee(?:d|s)?|never|number one|only|proven|best)\b|\d+(?:\.\d+)?%/i;
 const generic =
   /\b(?:cutting.edge|world.class|best in class|game.chang(?:er|ing)|innovative solutions|state.of.the.art|seamless|unparalleled|market.leading|industry.leading)\b/i;
+const segmenter = new Intl.Segmenter("en", { granularity: "sentence" });
+export function sentenceSpans(text: string) {
+  return Array.from(segmenter.segment(text), ({ segment, index }) => ({
+    text: segment.trim(),
+    start: index + segment.length - segment.trimStart().length,
+  })).filter((s) => s.text);
+}
 export function sentences(text: string) {
+  return sentenceSpans(text).map((span) => span.text);
+}
+export type Passage = { text: string; start: number };
+export function revisePassage(line: string, range: Passage, wording: string) {
+  const { start, text } = range;
+  if (
+    !text ||
+    start < 0 ||
+    line.slice(start, start + text.length) !== text ||
+    !wording.trim() ||
+    /[\r\n\u2028\u2029]/.test(wording)
+  )
+    return;
   return (
-    text
-      .match(/[^.!?]+(?:[.!?]+|$)/g)
-      ?.map((s) => s.trim())
-      .filter(Boolean) ?? []
+    line.slice(0, start) + wording.trim() + line.slice(start + text.length)
   );
+}
+export function voiceProfile(text: string) {
+  const parts = sentences(text);
+  const words = text.trim().split(/\s+/).filter(Boolean).length;
+  return {
+    words,
+    average: parts.length ? Math.round(words / parts.length) : 0,
+    addressed: parts.filter((line) => /\b(?:you|your|yours)\b/i.test(line))
+      .length,
+    invitations: parts.filter((line) => action.test(line)).length,
+    claims: parts.filter((line) => claim.test(line)).length,
+    total: parts.length,
+  };
 }
 export function reviewPages(lines: string[], pages: string[], seo: boolean) {
   const values = pages.map((_, i) => lines[i]?.trim() || "");
@@ -19,7 +49,10 @@ export function reviewPages(lines: string[], pages: string[], seo: boolean) {
   );
   return values.map((line, i) => {
     const text = seo ? line.slice(line.indexOf("|") + 1).trim() : line;
-    const parts = sentences(text);
+    const spans = sentenceSpans(text);
+    const parts = spans.map((s) => s.text);
+    const raw = lines[i] ?? "";
+    const offset = raw.indexOf(text, seo ? raw.indexOf("|") + 1 : 0);
     const words = text.split(/\s+/).filter(Boolean).length;
     const issues: string[] = [];
     if (!line) issues.push("Add copy");
@@ -42,6 +75,7 @@ export function reviewPages(lines: string[], pages: string[], seo: boolean) {
       words,
       average: Math.round(words / Math.max(1, parts.length)),
       parts,
+      starts: spans.map((s) => offset + s.start),
     };
   });
 }

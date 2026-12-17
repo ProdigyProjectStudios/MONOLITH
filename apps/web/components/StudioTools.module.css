@@ -107,3 +107,46 @@
   color: #bdcdc7;
   line-height: 1.5;
 }
+.passage {
+  min-width: 0;
+  display: grid;
+  gap: 12px;
+  padding: 15px;
+  background: linear-gradient(130deg, #13362d, #0c201d);
+  border: 1px solid #97ffca4f;
+  border-radius: 14px;
+}
+.passage textarea {
+  width: 100%;
+  min-width: 0;
+  resize: vertical;
+  margin-top: 7px;
+  color: #f4fffb;
+  background: #061712;
+  border: 1px solid #bbf5d834;
+  border-radius: 9px;
+  font-size: 16px;
+  line-height: 1.55;
+  padding: 12px;
+}
+.passage .redline {
+  font:
+    400 clamp(21px, 1.8vw, 30px) / 1.32 "Instrument Serif",
+    Georgia,
+    serif;
+  color: #e4ede8;
+  overflow-wrap: anywhere;
+}
+.redline del {
+  color: #ffd2af;
+  text-decoration-color: #ffb378;
+}
+.redline ins {
+  color: #b4ffdc;
+  background: #91fbb51c;
+  text-decoration: none;
+}
+.passage button:first-child:not(:disabled) {
+  background: #a6f7d8;
+  color: #072821;
+}

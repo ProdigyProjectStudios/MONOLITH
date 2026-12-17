@@ -1,6 +1,11 @@
 "use client";
 import { useState } from "react";
 import { BookmarkPlus, Replace, Undo2 } from "lucide-react";
+import {
+  type Passage,
+  revisePassage,
+  voiceProfile,
+} from "../lib/editorialReview";
 import { previewEdits } from "../lib/studioTools";
 import s from "./StudioTools.module.css";
 
@@ -12,7 +17,11 @@ export function EditorialTools({
   replace,
   seo,
   busy,
+  passage,
+  clear,
 }: {
+  passage?: Passage;
+  clear: () => void;
   text: string;
   write: (t: string) => void;
   pages: string[];
@@ -21,6 +30,11 @@ export function EditorialTools({
   seo: boolean;
   busy: boolean;
 }) {
+  const [last, remember] = useState<{
+    before: string;
+    after: string;
+    index: number;
+  }>();
   const [library, pin] = useState<Record<number, string[]>>({});
   const [find, search] = useState("");
   const [replacement, substitute] = useState("");
@@ -41,6 +55,41 @@ export function EditorialTools({
   );
   return (
     <div className={s.tools}>
+      {passage &&
+      !seo &&
+      line.slice(passage.start, passage.start + passage.text.length) ===
+        passage.text ? (
+        <PassageEditor
+          key={JSON.stringify([index, passage])}
+          range={passage}
+          line={line}
+          available={16000 - text.length + line.length}
+          cancel={clear}
+          busy={busy}
+          apply={(next) => {
+            remember({ before: line, after: next, index });
+            replace(next);
+          }}
+        />
+      ) : (
+        !seo && (
+          <small>Select a sentence or phrase to try an edit in context.</small>
+        )
+      )}
+      {last && last.index === index && line === last.after && (
+        <div className={s.actions}>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => {
+              replace(last.before);
+              remember(undefined);
+            }}
+          >
+            <Undo2 size={14} /> Undo passage edit
+          </button>
+        </div>
+      )}
       <div className={s.actions}>
         <button
           type="button"
@@ -138,6 +187,7 @@ export function EditorialTools({
             disabled={busy || !edits.length || invalid || merged.length > 16000}
             onClick={() => {
               setUndo({ before: text, after: merged });
+              clear();
               write(merged);
               search("");
               substitute("");
@@ -150,6 +200,7 @@ export function EditorialTools({
               type="button"
               disabled={busy}
               onClick={() => {
+                clear();
                 write(undo.before);
                 setUndo(undefined);
               }}
@@ -160,5 +211,78 @@ export function EditorialTools({
         </div>
       </details>
     </div>
+  );
+}
+
+function PassageEditor({
+  range,
+  line,
+  available,
+  apply,
+  cancel,
+  busy,
+}: {
+  range: Passage;
+  line: string;
+  available: number;
+  apply: (v: string) => void;
+  cancel: () => void;
+  busy: boolean;
+}) {
+  const [edit, revise] = useState(range.text);
+  const result = revisePassage(line, range, edit);
+  const changed = result && result !== line;
+  const before = voiceProfile(line),
+    after = voiceProfile(result ?? line);
+  return (
+    <section className={s.passage} aria-label="Passage refinement">
+      <label>
+        Refine selection
+        <textarea
+          rows={2}
+          value={edit}
+          onChange={(e) => revise(e.target.value)}
+        />
+      </label>
+      {changed && (
+        <div className={s.redline}>
+          {line.slice(0, range.start)}
+          <del>{range.text}</del> <ins>{edit.trim()}</ins>
+          {line.slice(range.start + range.text.length)}
+        </div>
+      )}
+      <small aria-live="polite">
+        {!result
+          ? "Enter one line of wording."
+          : result.length > available
+            ? "Draft exceeds 16,000 characters."
+            : changed
+              ? "Page words " +
+                before.words +
+                " → " +
+                after.words +
+                " · Sentences with claims " +
+                before.claims +
+                " → " +
+                after.claims +
+                " · Invitations " +
+                before.invitations +
+                " → " +
+                after.invitations
+              : "Only the selected text will change."}
+      </small>
+      <div className={s.actions}>
+        <button
+          type="button"
+          disabled={busy || !changed || !result || result.length > available}
+          onClick={() => result && apply(result)}
+        >
+          Apply to draft
+        </button>
+        <button type="button" onClick={cancel}>
+          Cancel edit
+        </button>
+      </div>
+    </section>
   );
 }

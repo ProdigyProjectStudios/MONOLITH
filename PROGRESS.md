@@ -1,6 +1,10 @@
 # Implementation progress
 
-## Resume here · creative pass 6c48522 after da6b353
+## Studio comparison and editorial work after 906794e
+
+Rebuilt the verified checkpoint using npm ci and frozen API dependencies. Its 252 API tests and 29 Node checks passed. Added comparison of current and saved directions on website, stationery and moodboard proofs. New editor checks cover repeated sentences, exact replacement offsets, change previews, undo, voice comparisons and keyboard selection. The first signed-package run caught loss of a typed headline on a new direction. Preserving that headline until the direction gets its own edit fixed the regression. The four-role test passed including cross-project return, stale edits, QA repair and ZIP integrity. The updated logic suite passed 31 checks. Mocked three-option generation covers cancellation, selected passage, returned options and explicit application. No provider, external delivery, paid services or deployment.
+
+## Earlier · creative pass 6c48522 after da6b353
 
 Continue from latest feature/executive-agency-v96 tip, verify 6c48522 ancestry. Preserve v9.6, approval gates and existing work. Feature branch only. No main merge, paid calls, live accounts or deployments. Read AGENTS.md, HANDOVER.md, PROGRESS.md, ROADMAP.md and docs/agency-usability/BRIEF.md. Earlier notes below are historical.
 

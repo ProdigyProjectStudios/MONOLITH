@@ -65,3 +65,49 @@ test("SEO analysis uses the description and keeps a missing title visible", () =
   assert.deepEqual(home.issues, []);
   assert.ok(contact.issues.includes("Check metadata"));
 });
+
+import {
+  compareLanguage,
+  voiceProfile,
+  revisePassage,
+  sentenceSpans,
+} from "../apps/web/lib/editorialReview.ts";
+test("Passage edits preserve literal punctuation and target the exact occurrence", () => {
+  const text = "  Ask us. Ask us. A £2.50 fee.";
+  const spans = sentenceSpans(text);
+  assert.deepEqual(
+    spans.map((x) => x.start),
+    [2, 10, 18],
+  );
+  assert.equal(
+    revisePassage(text, spans[1], "Call $&."),
+    "  Ask us. Call $&. A £2.50 fee.",
+  );
+  assert.equal(revisePassage(text, spans[1], "wrong\nline"), undefined);
+  assert.equal(revisePassage("edited", spans[1], "Apply"), undefined);
+  const [meta] = reviewPages(
+    ["  Find us. |   Find us. Find us."],
+    ["Home"],
+    true,
+  );
+  assert.deepEqual(meta.starts, [15, 24]);
+});
+test("Voice signals count affected sentences, keeping references separate", () => {
+  assert.deepEqual(voiceProfile("Always your best option. Call us."), {
+    total: 2,
+    words: 6,
+    average: 3,
+    addressed: 1,
+    claims: 1,
+    invitations: 1,
+  });
+  assert.equal(voiceProfile("").total, 0);
+  const terms = compareLanguage(
+    "Visit the FAMILY workshop",
+    "Family law",
+    "Workshop weekend",
+  );
+  assert.deepEqual(terms.matches, ["family"]);
+  assert.deepEqual(terms.repeated, ["workshop"]);
+  assert.deepEqual(terms.separate, ["visit", "family"]);
+});

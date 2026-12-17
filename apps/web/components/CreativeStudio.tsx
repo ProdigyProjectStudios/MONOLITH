@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { specialistContext } from "../lib/teamWork";
 import type { Desk, Territory } from "../lib/team";
+import { compareLanguage, type Passage } from "../lib/editorialReview";
 import { VoiceLens } from "./VoiceLens";
 import { EditorialReview } from "./EditorialReview";
 import { StudioLibrary } from "./StudioLibrary";
@@ -88,6 +89,166 @@ function palette(i: number, ink: string, colours: Colours = directions[i]) {
     "--on-ink": contrast(ink) >= 4.5 ? "white" : "black",
   } as CSSProperties;
 }
+function DirectionComparison({
+  desk,
+  step,
+  studies,
+  chosen,
+  pick,
+  load,
+}: {
+  desk: Desk;
+  step: string;
+  studies: Territory[];
+  chosen: number;
+  pick: (i: number) => void;
+  load: (v: Territory) => void;
+}) {
+  const { p, team } = desk;
+  const [mode, show] = useState("Website");
+  const [selected, select] = useState<Record<number, string>>({});
+  const options = (p.nodes[step].alternatives ?? [])
+    .filter((opt) => typeof opt.value !== "string")
+    .reverse();
+  const reference = specialistContext(team, p, step).approved.find(
+    (x) => x.step === "position",
+  );
+  const evidence = reference?.text || p.sources.brief?.at(-1)?.text || "";
+  const boards = studies.map((working, i) => {
+    const option = options.find((opt) => opt.id === selected[i]);
+    return {
+      option,
+      value:
+        option && typeof option.value !== "string" ? option.value : working,
+    };
+  });
+  const language = boards.map(
+    ({ value: v }) => v.headline + " " + v.positioning,
+  );
+  return (
+    <div className={s.comparison}>
+      <div className={s.toolbar}>
+        <div className={s.devices} role="group" aria-label="Comparison format">
+          {["Website", "Stationery", "Moodboard"].map((view) => (
+            <button
+              type="button"
+              key={view}
+              onClick={() => show(view)}
+              aria-pressed={mode === view}
+            >
+              {view}
+            </button>
+          ))}
+        </div>
+        <small>
+          {options.length
+            ? "Compare the working directions with saved options."
+            : "Each direction keeps its own headline, imagery and palette."}
+        </small>
+      </div>
+      <div className={s.samples}>
+        {boards.map(({ option, value: v }, slot) => {
+          const i = directions.findIndex((d) => d.name === v.style);
+          const ratio = contrast(v.ink, v.paper);
+          const analysis = compareLanguage(
+            language[slot],
+            evidence,
+            language.filter((_, k) => k !== slot).join(" "),
+          );
+          return (
+            <div
+              key={slot}
+              className={s.study}
+              style={{ ...palette(i, v.ink, v), ...typeStyle(v.typography) }}
+            >
+              {options.length > 0 && (
+                <select
+                  aria-label={"Source for direction " + (slot + 1)}
+                  value={option?.id ?? ""}
+                  onChange={(e) =>
+                    select({ ...selected, [slot]: e.target.value })
+                  }
+                >
+                  <option value="">Working · {studies[slot].style}</option>
+                  {options.map((opt, n) => (
+                    <option key={opt.id} value={opt.id}>
+                      #{options.length - n} · {(opt.value as Territory).style} ·{" "}
+                      {(opt.value as Territory).headline || "v" + opt.version}
+                    </option>
+                  ))}
+                </select>
+              )}
+              <button
+                type="button"
+                className={s.chooseStudy}
+                aria-pressed={!option && slot === chosen}
+                aria-label={
+                  option
+                    ? "Preview saved direction " + (slot + 1)
+                    : "Preview " + v.style
+                }
+                onClick={() => (option ? load(v) : pick(slot))}
+              >
+                <div className={s.art} key={mode + (option?.id ?? i)}>
+                  {mode === "Moodboard" ? (
+                    <Moodboard name={p.name} index={i} concept={v} />
+                  ) : (
+                    <StudioProof
+                      index={i}
+                      name={p.name}
+                      headline={v.headline || p.name}
+                      photo={photos.indexOf(v.photo)}
+                      print={mode === "Stationery"}
+                    />
+                  )}
+                </div>
+                <div className={s.studyNote}>
+                  <b>
+                    0{slot + 1}　{v.style}{" "}
+                    {option
+                      ? "· v" + option.version
+                      : slot === chosen
+                        ? "· Selected"
+                        : ""}
+                  </b>
+                  <span>{v.positioning}</span>
+                  <small>{v.voice}</small>
+                  <div className={s.proofKey}>
+                    <i />
+                    {v.typography} · {ratio.toFixed(2)}∶1 ·{" "}
+                    {ratio >= 4.5 ? "AA" : "Check contrast"}
+                  </div>
+                </div>
+              </button>
+              <div className={s.words}>
+                <small>Only in this direction</small>
+                <span>
+                  {analysis.separate.slice(0, 5).join(" · ") ||
+                    "No distinct terms"}
+                </span>
+                <small>
+                  {reference ? "In signed positioning" : "In the intake brief"}
+                </small>
+                <span>
+                  {!evidence
+                    ? "No reference supplied"
+                    : analysis.matches.slice(0, 5).join(" · ") ||
+                      "No exact matches"}
+                </span>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      <small>
+        Wording compares headline and positioning terms across the three
+        studies. Confirm any market claim with evidence. Contrast is measured
+        for ink on paper.
+      </small>
+    </div>
+  );
+}
+
 function BrandBoard({ desk, text, write, step }: Props) {
   const { p, team, busy } = desk;
   const [notes, setNotes] = useState<Record<number, Partial<Territory>>>({});
@@ -105,8 +266,7 @@ function BrandBoard({ desk, text, write, step }: Props) {
   const [chosen, pick] = useState<number>();
   const [compare, setCompare] = useState(false);
   const stored = text.match(/^Visual direction · (.*)$/m)?.[1];
-  const [headline, change] = useState<string>();
-  const sample = headline ?? stored?.split(" · Headline · ")[1] ?? "";
+
   const [custom, tint] = useState<Record<number, Colours>>({});
   const match = (stored ?? text).match(colourPattern)?.[0];
   const idx =
@@ -137,7 +297,7 @@ function BrandBoard({ desk, text, write, step }: Props) {
   const colours = getPalette(idx);
   const { ink, paper, accent } = colours;
   const [print, setPrint] = useState(false);
-  const [photo, choosePhoto] = useState<number>();
+
   const [wide, enlarge] = useState(false);
   const ratio = contrast(ink, paper);
   function details(spec: string | undefined, i: number) {
@@ -165,17 +325,42 @@ function BrandBoard({ desk, text, write, step }: Props) {
   const adjust = (patch: Partial<Territory>) =>
     setNotes({ ...notes, [idx]: { ...notes[idx], ...patch } });
   const { voice, positioning, typography } = attributes(idx);
-  const concept: Territory = {
-    style: d.name,
-    photo: photos[photo ?? idx],
-    headline: sample.trim(),
-    ink,
-    paper,
-    accent,
-    voice: voice.trim() || d.voice,
-    positioning: positioning.trim() || approaches[idx],
-    typography,
-  };
+  // Unedited studies audition the same headline. Each edited study retains
+  // its own words, including an intentional empty headline.
+  function study(i: number): Territory {
+    const attrs = attributes(i);
+    const original = stored?.startsWith(directions[i].name + " direction")
+      ? stored
+      : undefined;
+    return {
+      style: directions[i].name,
+      photo: attrs.photo ?? photos[i],
+      headline: (
+        attrs.headline ??
+        original?.split(" · Headline · ")[1] ??
+        notes[idx]?.headline ??
+        stored?.split(" · Headline · ")[1] ??
+        ""
+      ).trim(),
+      ...getPalette(i),
+      voice: attrs.voice.trim() || directions[i].voice,
+      positioning: attrs.positioning.trim() || approaches[i],
+      typography: attrs.typography,
+    };
+  }
+  const concept = study(idx);
+  const sample = notes[idx]?.headline ?? concept.headline;
+  const photo = photos.indexOf(concept.photo);
+  function chooseStudy(i: number) {
+    if (
+      notes[i]?.headline === undefined &&
+      sample &&
+      !stored?.startsWith(directions[i].name + " direction")
+    ) {
+      setNotes({ ...notes, [i]: { ...notes[i], headline: sample } });
+    }
+    pick(i);
+  }
   function downloadGuide() {
     const a = document.createElement("a");
     const url = URL.createObjectURL(
@@ -197,10 +382,10 @@ function BrandBoard({ desk, text, write, step }: Props) {
         typography: v.typography,
         voice: v.voice,
         positioning: v.positioning,
+        headline: v.headline,
+        photo: v.photo,
       },
     });
-    change(v.headline);
-    choosePhoto(photos.indexOf(v.photo));
     enlarge(false);
     setCompare(false);
     showMood(true);
@@ -264,13 +449,18 @@ function BrandBoard({ desk, text, write, step }: Props) {
               type="button"
               onClick={() => {
                 pick(baseStyle);
-                setNotes({ ...notes, [baseStyle]: details(signed, baseStyle) });
+                setNotes({
+                  ...notes,
+                  [baseStyle]: {
+                    ...details(signed, baseStyle),
+                    headline: signed.split(" · Headline · ")[1] ?? "",
+                  },
+                });
                 tint({
                   ...custom,
                   [baseStyle]: readColours(signed) ?? directions[baseStyle],
                 });
-                change(signed.split(" · Headline · ")[1] ?? "");
-                choosePhoto(undefined);
+
                 enlarge(false);
                 setCompare(false);
               }}
@@ -299,32 +489,14 @@ function BrandBoard({ desk, text, write, step }: Props) {
         </div>
       </header>
       {compare ? (
-        <div className={s.samples}>
-          {directions.map((choice, i) => (
-            <button
-              type="button"
-              key={choice.name}
-              aria-pressed={i === idx}
-              aria-label={"Preview " + choice.name}
-              style={{
-                ...palette(i, getPalette(i).ink, getPalette(i)),
-                ...typeStyle(attributes(i).typography),
-              }}
-              onClick={() => {
-                pick(i);
-                choosePhoto(undefined);
-              }}
-            >
-              <StudioProof index={i} name={p.name} headline={line} photo={i} />
-              <div>
-                <b>
-                  0{i + 1}　{choice.name}
-                </b>
-                {attributes(i).voice}
-              </div>
-            </button>
-          ))}
-        </div>
+        <DirectionComparison
+          desk={desk}
+          step={step}
+          chosen={idx}
+          studies={directions.map((_, i) => study(i))}
+          pick={chooseStudy}
+          load={load}
+        />
       ) : (
         <div className={s.board} data-wide={wide}>
           <div className={s.canvas}>
@@ -336,7 +508,7 @@ function BrandBoard({ desk, text, write, step }: Props) {
                 name={p.name}
                 headline={line}
                 print={print}
-                photo={photo ?? idx}
+                photo={photo}
               />
             )}
             <div className={s.toolbar}>
@@ -378,9 +550,9 @@ function BrandBoard({ desk, text, write, step }: Props) {
                   <button
                     key={pic}
                     aria-label={"Use " + pic + " photograph"}
-                    aria-pressed={(photo ?? idx) === i}
+                    aria-pressed={photo === i}
                     style={{ backgroundImage: `url(/studies/${pic}.jpg)` }}
-                    onClick={() => choosePhoto(i)}
+                    onClick={() => adjust({ photo: pic })}
                   />
                 ))}
               </div>
@@ -397,10 +569,7 @@ function BrandBoard({ desk, text, write, step }: Props) {
                 {directions.map((choice, i) => (
                   <button
                     key={choice.name}
-                    onClick={() => {
-                      pick(i);
-                      choosePhoto(undefined);
-                    }}
+                    onClick={() => chooseStudy(i)}
                     aria-pressed={i === idx}
                     style={{
                       ...palette(i, getPalette(i).ink, getPalette(i)),
@@ -487,7 +656,9 @@ function BrandBoard({ desk, text, write, step }: Props) {
                   maxLength={140}
                   placeholder={p.name}
                   value={sample}
-                  onChange={(e) => change(e.target.value.replaceAll("·", " "))}
+                  onChange={(e) =>
+                    adjust({ headline: e.target.value.replaceAll("·", " ") })
+                  }
                 />
               </label>
               <details className={craft.expand}>
@@ -614,7 +785,7 @@ function Editorial({
   desk,
 }: EditorialProps) {
   const [index, select] = useState(0);
-  const [selection, mark] = useState("");
+  const [passage, mark] = useState<Passage>();
   const [session, resetSession] = useState(0);
   const [phone, resize] = useState(false);
   const [compare, showOriginal] = useState(false);
@@ -678,7 +849,7 @@ function Editorial({
         ]),
   ] as const;
   function replace(line: string) {
-    mark("");
+    mark(undefined);
     const next = Array.from(
       { length: Math.max(p.pages.length, lines.length) },
       (_, i) =>
@@ -700,10 +871,11 @@ function Editorial({
   const populated = lines
     .slice(0, p.pages.length)
     .filter((x) => x.trim()).length;
-  function locate(phrase: string) {
-    const from = current.indexOf(phrase, seo ? current.indexOf("|") + 1 : 0);
+  function locate(phrase: string, start?: number) {
+    const from =
+      start ?? current.indexOf(phrase, seo ? current.indexOf("|") + 1 : 0);
     if (from < 0 || !field.current) return;
-    if (!seo) mark(phrase);
+    if (!seo) mark({ text: phrase, start: from });
     field.current.focus();
     field.current.setSelectionRange(from, from + phrase.length);
   }
@@ -741,6 +913,7 @@ function Editorial({
           <button
             className={s.quiet}
             onClick={() => {
+              mark(undefined);
               write?.(practice);
               resetSession(session + 1);
             }}
@@ -756,7 +929,7 @@ function Editorial({
             type="button"
             onClick={() => {
               select(i);
-              mark("");
+              mark(undefined);
             }}
             aria-pressed={i === index}
           >
@@ -772,7 +945,7 @@ function Editorial({
         index={index}
         select={(i) => {
           select(i);
-          mark("");
+          mark(undefined);
         }}
         locate={locate}
         seo={seo}
@@ -801,10 +974,22 @@ function Editorial({
                 ref={field}
                 onSelect={(e) => {
                   const el = e.currentTarget;
-                  if (!seo)
-                    mark(
-                      el.value.slice(el.selectionStart, el.selectionEnd).trim(),
-                    );
+                  if (seo) return;
+                  const raw = el.value.slice(
+                    el.selectionStart,
+                    el.selectionEnd,
+                  );
+                  mark(
+                    raw.trim()
+                      ? {
+                          text: raw.trim(),
+                          start:
+                            el.selectionStart +
+                            raw.length -
+                            raw.trimStart().length,
+                        }
+                      : undefined,
+                  );
                 }}
                 aria-label={"Edit page " + (index + 1)}
                 value={current}
@@ -827,6 +1012,8 @@ function Editorial({
           {write && (
             <EditorialTools
               key={session}
+              passage={passage}
+              clear={() => mark(undefined)}
               text={text}
               pages={p.pages}
               index={index}
@@ -844,7 +1031,7 @@ function Editorial({
               editable={!!write}
               page={index}
               wording={current}
-              selection={selection}
+              selection={passage?.text}
               load={(value) => {
                 if (typeof value === "string") replace(value);
               }}
@@ -957,7 +1144,14 @@ function Editorial({
           )}
         </div>
       </div>
-      {desk && <VoiceLens desk={desk} step={step} text={text} />}
+      <VoiceLens
+        key={session}
+        desk={desk}
+        step={step}
+        text={text}
+        page={page}
+        current={target}
+      />
       {(source || (brand && voice)) && (
         <div className={s.sources}>
           {brand && voice && (

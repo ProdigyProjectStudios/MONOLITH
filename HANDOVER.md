@@ -1,6 +1,12 @@
 # Executive Intelligence and Agency Operations
 
-## Resume here · creative pass 6c48522 after da6b353
+## Resume here · creative studios after 906794e
+
+Verify the tip of `feature/executive-agency-v96` and preserve newer work. The studio pass extends the existing proof renderer into a multi-format comparison. Each edited direction can keep its own headline. A fresh direction auditions the current headline. Select a saved option above any comparison column to inspect its artwork, voice, positioning and contrast. In Page copy, select a sentence bar or highlight wording. Preview the replacement in context and undo it. Voice & evidence compares the page or site with a local sample. Provider tests intercept all team writes and simulate responses. Never connect real accounts or enable a paid provider for these checks.
+
+Next, complete the Expert correction trace, owner tour captures and final regressions. Use the private preview commands below with a new isolated demo. Birch & Reed Law has the brand draft in the fresh fixture. Keep practice copy and concept photography separate from real project approvals and signed packages. See PROGRESS.md for results. Older notes below are historical.
+
+## Earlier · creative pass 6c48522 after da6b353
 
 Continue from latest feature/executive-agency-v96 tip, verify 6c48522 ancestry. Preserve v9.6, approval gates and existing work. Feature branch only. No main merge, paid calls, live accounts or deployments. Read AGENTS.md, HANDOVER.md, PROGRESS.md, ROADMAP.md and docs/agency-usability/BRIEF.md. Earlier notes below are historical.
 

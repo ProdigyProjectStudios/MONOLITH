@@ -124,9 +124,9 @@ try {
   await page
     .getByLabel("Positioning hypothesis")
     .fill(
-      "Weekend workshops for families who want to make something together.",
+      "Clear costs and a first conversation for families comparing legal services.",
     );
-  await page.getByLabel("Try a headline").fill("Make a little room for art.");
+  await page.getByLabel("Try a headline").fill("Start with a clear answer.");
   await page
     .getByLabel("Voice direction")
     .fill("A warm invitation. Use plain words and short sentences.");
@@ -135,14 +135,43 @@ try {
   const guide = page.waitForEvent("download");
   await click("Brand guidelines");
   const html = await readFile(await (await guide).path(), "utf8");
-  assert.match(html, /Make a little room for art/);
-  assert.match(html, /Weekend workshops/);
+  assert.match(html, /Start with a clear answer/);
+  assert.match(html, /Clear costs/);
   assert.match(html, /Italic headlines/);
   assert.doesNotMatch(html, /<script/i);
   await click("Stationery");
   await capture("stationery", "Brand studio", [1440, 320]);
+  await page
+    .locator("summary")
+    .filter({ hasText: "Positioning comparison" })
+    .click();
+  await page
+    .getByLabel("Compare with another positioning statement")
+    .fill("Clear answers about legal services.");
+  await page.getByText("clear · legal · services", { exact: true }).waitFor();
+  await page
+    .locator("summary")
+    .filter({ hasText: "Positioning comparison" })
+    .click();
+  await click("Modern");
+  await page.getByLabel("Try a headline").fill("Know the cost upfront.");
+  await click("Organic");
+  await page.getByLabel("Try a headline").fill("We start by listening.");
+  await click("Editorial");
+  assert.equal(
+    await page.getByLabel("Try a headline").inputValue(),
+    "Start with a clear answer.",
+  );
   await click("Compare directions");
-  await capture("directions", "Brand studio", [1440, 390]);
+  await capture("directions", "Brand studio");
+  await click("Moodboard");
+  assert.equal(
+    await page.getByRole("group", { name: "Identity moodboard" }).count(),
+    3,
+  );
+  await capture("boards", "Brand studio", [1440, 320]);
+  await click("Stationery");
+  await capture("stationery-comparison", "Brand studio", [1440, 390]);
   await page.goto("about:blank");
   await page.goto(url("copy"));
   await click("About");
@@ -167,6 +196,37 @@ try {
     "Our advisers always find a solution.",
   );
   await audit.click();
+  const baseline = await field.inputValue();
+  const phrase = page.getByLabel("Refine selection");
+  await phrase.fill("We can talk through your choices.");
+  await capture("passage", "Editorial desk", [1440, 768, 390, 320]);
+  await click("Apply to draft");
+  assert.equal(
+    await field.inputValue(),
+    baseline.replace(
+      "Our advisers always find a solution.",
+      "We can talk through your choices.",
+    ),
+  );
+  await click("Undo passage edit");
+  assert.equal(await field.inputValue(), baseline);
+  await field.fill("Ask us. Ask us.");
+  await audit.click();
+  await click("Edit sentence 2 · 2 words");
+  assert.equal(await field.evaluate((el) => el.selectionStart), 8);
+  await phrase.fill("Book a call.");
+  await click("Apply to draft");
+  assert.equal(await field.inputValue(), "Ask us. Book a call.");
+  await audit.click();
+  await field.fill(baseline);
+  await page.locator("summary").filter({ hasText: "Voice & evidence" }).click();
+  await page
+    .getByLabel("Compare with a voice sample")
+    .fill("Speak to your adviser. Book a meeting.");
+  await page.getByText(/Draft · 2 sentences/).waitFor();
+  await click("All pages");
+  await page.getByText(/Draft · 6 sentences/).waitFor();
+  await page.locator("summary").filter({ hasText: "Voice & evidence" }).click();
   await click("Pin variant");
   const original = await field.inputValue();
   await field.fill("Speak to an adviser about the choices ahead.");

@@ -15,7 +15,7 @@ export function EditorialReview({
   lines: string[];
   index: number;
   select: (i: number) => void;
-  locate: (v: string) => void;
+  locate: (v: string, start: number) => void;
   seo: boolean;
 }) {
   const [expanded, show] = useState(false);
@@ -74,21 +74,34 @@ export function EditorialReview({
                 {selected.parts.map((sentence, i) => {
                   const count = sentence.split(/\s+/).length;
                   return (
-                    <i
+                    <button
+                      type="button"
                       key={i}
+                      onClick={() => locate(sentence, selected.starts[i])}
+                      aria-label={
+                        "Edit sentence " + (i + 1) + " · " + count + " words"
+                      }
                       title={count + " words"}
                       data-alert={count > 25}
-                      style={{ height: Math.min(100, count * 3 + 5) + "%" }}
+                      style={
+                        {
+                          "--length": Math.min(100, count * 3 + 5) + "%",
+                        } as React.CSSProperties
+                      }
                     />
                   );
                 })}
               </div>
               <p>
                 Each bar is one sentence. Amber marks over 25 words. Select a
-                line to edit it.
+                bar or sentence to edit it.
               </p>
               {selected.parts.map((sentence, i) => (
-                <button type="button" key={i} onClick={() => locate(sentence)}>
+                <button
+                  type="button"
+                  key={i}
+                  onClick={() => locate(sentence, selected.starts[i])}
+                >
                   <span>
                     {sentence} <ArrowUpRight size={13} />
                   </span>

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { type Desk } from "../lib/team";
-import { compareLanguage } from "../lib/editorialReview";
+import { compareLanguage, voiceProfile } from "../lib/editorialReview";
 import { specialistContext } from "../lib/teamWork";
 import s from "./Craft.module.css";
 
@@ -8,17 +8,22 @@ export function VoiceLens({
   desk,
   step,
   text,
+  current,
+  page,
 }: {
-  desk: Desk;
+  desk?: Desk;
+  page?: string;
+  current?: string;
   step: string;
   text: string;
 }) {
-  const { team, p } = desk;
+  const p = desk?.p;
+  const [whole, setWhole] = useState(false);
   const [reference, compare] = useState("");
   const visual = step === "creative" || step === "brand";
-  const context = specialistContext(team, p, step);
-  const position = context.approved.find((r) => r.step === "position");
-  const source = p.sources[step === "seo" ? "seo" : "brief"]?.at(-1);
+  const context = desk && specialistContext(desk.team, desk.p, step);
+  const position = context?.approved.find((r) => r.step === "position");
+  const source = p?.sources[step === "seo" ? "seo" : "brief"]?.at(-1);
   const basis = position?.text || source?.text || "";
   const caption = position
     ? "Signed positioning v" + position.version
@@ -28,11 +33,20 @@ export function VoiceLens({
         source.version +
         " · source only"
       : "No project wording to compare";
-  const result = compareLanguage(text, basis, reference);
-  const draft = p.nodes[step].versions.at(-1);
+  const selected = whole || current === undefined ? text : current;
+  const result = compareLanguage(selected, basis, reference);
+  const a = voiceProfile(selected),
+    b = voiceProfile(reference);
+  const traits = [
+    ["Words per sentence", a.average, b.average],
+    ["Reader address", a.addressed, b.addressed],
+    ["Invitations", a.invitations, b.invitations],
+    ["Claims to check", a.claims, b.claims],
+  ] as const;
+  const draft = p?.nodes[step].versions.at(-1);
   const brief = draft?.creative_brief;
   const controls =
-    p.knowledge?.filter(
+    p?.knowledge?.filter(
       (g) => g.status === "approved" && g.targets.includes(step),
     ) || [];
   const flags = [...new Set([...result.generic, ...result.claims])];
@@ -46,15 +60,77 @@ export function VoiceLens({
           {flags.length ? flags.length + " phrases to review" : caption}
         </small>
       </summary>
+      {page && (
+        <div
+          className={s.scope}
+          role="group"
+          aria-label="Voice comparison scope"
+        >
+          <button
+            type="button"
+            aria-pressed={!whole}
+            onClick={() => setWhole(false)}
+          >
+            {page}
+          </button>
+          <button
+            type="button"
+            aria-pressed={whole}
+            onClick={() => setWhole(true)}
+          >
+            All pages
+          </button>
+        </div>
+      )}
       <div className={s.lensBody}>
         <div>
-          <b>{caption}</b>
+          <b>{desk ? caption : "Willow Advisory · Practice"}</b>
           <p>
             {basis.slice(0, 400)}
             {basis.length > 400 ? "…" : ""}
           </p>
-          <small>Shared terms</small>
-          <p>{words(result.matches)}</p>
+          {basis && (
+            <>
+              <small>Shared terms</small>
+              <p>{words(result.matches)}</p>
+            </>
+          )}
+          {page && (
+            <div className={s.voice}>
+              <small>
+                Draft · {a.total} sentences{" "}
+                {reference.trim() && <em>Sample · {b.total}</em>}
+              </small>
+              {traits.map(([label, left, right]) => (
+                <div key={label}>
+                  <span>
+                    {label}{" "}
+                    <b>
+                      {left}
+                      {reference.trim() && <em> / {right}</em>}
+                    </b>
+                  </span>
+                  <i
+                    style={{
+                      width: (100 * left) / Math.max(1, left, right) + "%",
+                    }}
+                  />
+                  {reference.trim() && (
+                    <i
+                      style={{
+                        width: (100 * right) / Math.max(1, left, right) + "%",
+                      }}
+                    />
+                  )}
+                </div>
+              ))}
+              <small>
+                Each pair compares counts on its own scale. The last three rows
+                count sentences with a matching phrase. Check the context by
+                reading the copy.
+              </small>
+            </div>
+          )}
           {flags.length > 0 && (
             <>
               <small>Check for proof or replace with specific language</small>
