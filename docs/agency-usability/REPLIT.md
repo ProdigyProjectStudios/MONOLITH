@@ -1,25 +1,12 @@
 # MONOLITH v9.6 · Replit handoff
 
-Replit has two tasks on `feature/executive-agency-v96` — connect the existing model provider and refine the existing interface. Fetch the latest branch before starting. Keep the current Next.js workspace, FastAPI service, approvals, schedules, commercial calculations, authentication and private preview behaviour. Keep main separate. Leave deployment and live provider tests to the owner.
+## Current operator instructions
 
-## Connect the existing AI path
+Use the verified feature revision and [the private launch guide](../REPLIT-LAUNCH.md). Codex maintains the interface, engineering and test suites. Replit's operator imports the verified source, sets private configuration and checks readiness. The manual path uses no Agent. Keep all external services and inference disabled pending separate authorisation. Check the [application allowance](../AI-BOUNDARY.md) and the independent EUR 20 platform constraint.
 
-1. Use [the shared workspace instructions](../../HANDOVER.md#named-users) with a disposable test tenant and named administrator. Keep the public rehearsal and server demo deterministic. A ChatGPT or Cloud sign-in grants no model API access.
-2. Follow `apps/api/monolith/runtime_config.py` and `team_agents.py`. Configure server secrets for `OPENAI_MODEL` and either `OPENAI_API_KEY` or `OPENAI_API_KEY_FILE`. Leave `OPENAI_BASE_URL` unset for the standard endpoint. Keep `MONOLITH_TEAM_AI` and `MONOLITH_MODEL_CALLS_ENABLED` off until the owner authorises a controlled model test. The second switch affects other model paths too. Never expose a key to Next.js, logs, screenshots or Git.
-3. Exercise the existing provider boundary with a mock first. The administrator’s **Use configured model** action runs the ready batch after confirmation. A single **Prepare** uses the local template. The model path supports discovery, brand, positioning, creative, search and copy. Verify that every generated draft remains unapproved and that a failed attempt is recoverable. Preserve the one-call limit per model draft, tool and tracing restrictions, and opt-in handling.
-4. Retain the separate Studio investigation path and the loopback-only rehearsal suggestion path. Keep Gmail, Drive, Asana, client accounts and external delivery outside this assignment.
+## Historical record
 
-## Refine the existing visuals
-
-Work in the current components and CSS modules. Preserve the typography, mint accents, navigation, motion, particle fields, Handoff Atlas, topology and text alternatives. Keep decisions and actions legible before field exploration. Use [the captures](README.md#acceptance-captures) and repeat the [browser checks](../../HANDOVER.md#verification-and-code-map) with desktop, tablet and phone widths. Verify keyboard focus, expanded fields, 2D fallback, long names, validation messages and review feedback.
-
-## Existing Expert Intelligence implementation
-
-The [expert workflow](EXPERT.md) is implemented. Both the draft and discussion paths use `AgentProvider` in `team_agents.py`. Credentials, feature switches and the existing call budget apply to both. Keep the one-call limit, disabled tool access and tracing controls. **Ask configured model** is visible only to a named administrator with a configured provider. The response contract is a JSON object with a plain-text `answer` and a nonempty `refs` array drawn from the request records. Preserve the server's checks for unexpected references, stale revisions and newer messages.
-
-Check the disabled path with local project search first. Run the synthetic provider tests in `apps/api/tests/test_team_expert.py` before an owner-authorised live check. Verify that only approved guidance reaches the draft adapter, that a model answer stays in the discussion, and that no guest or public demo can invoke the provider.
-
-Codex owns the product workflows, expert memory, evidence retrieval, recommendations, evaluations, guest access, permissions and release logic. Keep changes confined to the provider connection and visual refinement. Do not send invitations, add accounts, enable paid inference or deploy during this handoff.
+Earlier notes below record the finished Replit pass. Their role assignments, setup commands, credentials, test counts and activation guidance have been superseded. Keep the current branch and use the launch guide above.
 
 ## Replit pass · results
 

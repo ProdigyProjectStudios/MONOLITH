@@ -1,5 +1,15 @@
 # MONOLITH · operations intelligence
 
+## Current handoff · provider-off release candidate after b5e63ed
+
+Use the remote feature tip containing this entry. Original baseline d13309e → 5f9767a independent Opportunity stacks → a4e84c9 shared inference allowance → b5e63ed evidence and specialist checks → private host packaging. The model selector is deferred. Main is untouched.
+
+Start with [REPLIT-LAUNCH](docs/REPLIT-LAUNCH.md) and [AI-BOUNDARY](docs/AI-BOUNDARY.md). No paid tests, deployment, live accounts or external client actions were performed. Hosting is blocked until the owner can verify all incremental charges through first launch within EUR 20, including taxes and FX, plus enforceable limits and separate approval. The historical combined 20-call ceiling is independent. Never reset or infer the balance.
+
+Both profiles passed local PostgreSQL, TLS gateway, authenticated browser and deterministic stream checks. Use the manual commands in the runbook. Preflight is provider-off. The normal static build remains a showcase. Do not use a demo server or local database for launch.
+
+Next operator step is cost and service eligibility. Next Codex work is to address any target-host compatibility findings, test operational limits, independently validate provider behaviour and assess factual accuracy and voice with authorised evidence. Release, connector access and any inference activation require separate approval. No dashboard engineering is assigned to Replit. Ignore earlier activation directions where they conflict with this entry.
+
 ## Evidence, pilot checks and specialist constraints after a4e84c9
 
 Open Solution to compare a matched control and a downside case. Proposed checks travel with new approved JSON and text exports. Use Test approval windows → Explain on a shared project. See docs/AI-BOUNDARY.md for evaluation v1. Next finish the provider-off Replit packaging and isolated PostgreSQL, Redis and worker rehearsal.

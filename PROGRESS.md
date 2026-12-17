@@ -1,5 +1,12 @@
 # Implementation progress
 
+## Private runtime rehearsal and final verification after b5e63ed
+
+- Frozen npm and uv installs, portable refresh, TypeScript, ordinary build and a clean provider-off production build passed. The final API run passed 305 tests, including launch checks. The seven Node test files passed 34 checks. The focused 21-test decision evaluation overlaps the API total.
+- Chromium passed the six Operations screens at 320, 390, 768, 1024, 1280 and 1440 px, the separate Opportunities selection and comparison tests, offline discovery, session expiry, named-team review and sandbox, guest expert and revocation, creative briefs and studios, and Executive decisions. Agency passed in 2D and Chromium software WebGL at 320, 390, 1024 and 1440 px. Original Studio passed desktop and phone in 2D. Rehearsals used separate disposable servers for team roles and proposals. Extra creative tests were rerun after seeding their three synthetic projects.
+- A clean production export served with the existing API passed both in-process and Redis/RQ profiles. Local PostgreSQL 17, pgvector, four migrations, restart, backup and separate restore, Caddy test TLS, role switching and zero third-party requests, SSE completion and cursor resume, named Executive entry and PostgreSQL reservation contention passed. Local native packages replaced the failed space-constrained Docker rehearsal. Full Docker, real Replit, hardware GPU, independent security, paid model quality and real savings remain unverified.
+- See docs/REPLIT-LAUNCH.md for precise prerequisites, failed gates, prices still needing account evidence, operator steps and rollback. No live validation or deployment. No changes to the selector.
+
 ## Evidence, pilot checks and specialist constraints after a4e84c9
 
 npm ci, portable refresh, TypeScript, build, 34 Node tests, the API rerun (291 before removing five manifest-only checks and adding one real visual check), and the revised 21-test evaluation passed. Six-width Operations and Opportunities, offline worker, gateway expiry, named roles, guest expert, 2D Agency and original Studio, seeded Executive and intercepted mobile creative tests passed. The first run exposed obsolete shared-identity fixtures, a literal newline in test data and a disk limit during Docker setup. Tests now use named admins for live-mode permission checks, keep legacy denial and use fresh loopback ports. No model or external actions.

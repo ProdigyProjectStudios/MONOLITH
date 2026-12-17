@@ -1,5 +1,9 @@
 # MONOLITH · process intelligence and intervention design
 
+## Private host validation
+
+The provider-off [operator guide](docs/REPLIT-LAUNCH.md) and [capability map](docs/AI-BOUNDARY.md) cover the pilot and queue-backed profiles. Before a paid launch verify the idle and launch costs with account evidence, restore a backup in the target environment, repeat role and stream checks through its private gateway and validate host resource limits. Leave provider selection deferred. Reconcile the global historical allowance before any authorised synthetic test and separately evaluate quality, costs and real outcomes before expansion.
+
 ## General operations
 
 The [operations workspace](docs/operations-intelligence/README.md) connects discovery to traceable decisions, engineering proposals and reported pilot effort. Keep agency work as a specialist workspace. Preserve the existing Northstar investigation, monitoring and technical dossier.

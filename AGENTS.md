@@ -1,5 +1,9 @@
 # MONOLITH development rules
 
+## Private runtime and spending
+
+Preserve the ordinary showcase build and the separate authenticated production build. Keep launch checks provider-off. Use synthetic fixtures and a dedicated loopback database for write tests. Every Responses operation uses the shared reservation guard in monolith.inference and live_receipts. Never clear historical receipts or assume remaining usage. No paid actions, live logins, publishing or connector activation during development. See [the launch guide](docs/REPLIT-LAUNCH.md).
+
 - Extend the Next.js workspace in apps/web. Keep hash navigation, WorkspaceNav, WorkspaceMotion, the field, typography and responsive controls. Keep the Northstar investigation, monitoring and blueprint contracts backwards compatible.
 - Portable Python analysis in apps/api/monolith runs in both FastAPI and the browser worker. Run npm run prepare:runtime after changes to portable modules. Do not edit generated runtime or export files.
 - Keep fictional agency fixtures and browser ledgers isolated by tenant, actor and project. Never feed fictional agency records into real connections or mix them with the current report. Use synthetic data only in tests and demos.

@@ -9,6 +9,7 @@
     "typecheck": "npm run typecheck -w apps/web",
     "dev:web": "npm run dev -w apps/web",
     "prepare:runtime": "node scripts/prepare.mjs",
+    "replit": "sh scripts/replit.sh",
     "test:browser": "node scripts/test-studio-browser.mjs"
   },
   "devDependencies": {

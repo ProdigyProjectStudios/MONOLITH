@@ -4,9 +4,13 @@ The API and RQ worker run on the server. The browser sends a workspace bearer to
 
 Model calls are disabled by default on both the API and worker. Keep `MONOLITH_MODEL_CALLS_ENABLED=0` for continuous monitoring, including deployments that already have a mounted key. `provider.calls_enabled` in the readiness response reports the API setting. A future funded live run requires an explicit opt-in on both services and a working provider credential.
 
-## Start with a mounted provider key
+### Current inference guard
 
-1. Set a random database password, a unique strong bearer token for each workspace in `TENANT_TOKENS`, `MONOLITH_ENV=production`, and the exact studio origin in `WEB_ORIGINS`. Keep the environment file outside version control with mode 0600. The seeded example workspace is `northstar`.
+Follow [the shared validation budget](AI-BOUNDARY.md) before any paid test. The provider flag and key alone are insufficient. Each dispatch needs a named administrator, an approved workflow, a known priced allowance and the shared SQL ledger. Expensive multi-turn Studio work is outside the two-call smoke scope. For the private Replit profile follow [the operator guide](REPLIT-LAUNCH.md).
+
+## Compose with a mounted provider key
+
+1. Set a random database password, named actors with unique strong tokens in `TENANT_IDENTITIES`, `MONOLITH_ENV=production`, and the exact studio origin in `WEB_ORIGINS`. Keep the environment file outside version control with mode 0600. The seeded example workspace is `northstar`.
 2. Have your secret manager write the OpenAI project key to a read-only file outside the repository. Set `MONOLITH_OPENAI_SECRET_PATH` to its absolute host path. The key must be one printable ASCII value. Restrict the host file and its parent directory to the deployment identity.
 3. Start the services from the repository root.
 
