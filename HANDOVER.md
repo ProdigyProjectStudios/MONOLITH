@@ -1,6 +1,17 @@
-# Executive Intelligence and Agency Operations
+# MONOLITH · operations intelligence
 
-## Resume here · creative studios, expert decisions and owner review
+## Resume here · process discovery and solution design
+
+Continue only on `feature/executive-agency-v96` from its latest verified GitHub tip. Preserve the agency work through `3774bcc`, portable discovery and governance in `63a83d8`, the integrated flow in `a07736a`, and subsequent register and verification changes. Read AGENTS.md, PROGRESS.md, ROADMAP.md, docs/agency-usability/BRIEF.md and [the new workflow guide](docs/operations-intelligence/README.md). No main merge, live accounts, paid model calls or deployment.
+
+Start the owner review at `#operations-intelligence` via Discover. The prior executive and specialist URLs still work. For a general business walkthrough, open the fictional Northstar approval interval and trace a source pair. Edit adoption and cashable share, compare rules with a custom case service and inspect the human gate. Switch to freight or manufacturing to demonstrate discovery without commerce-specific labels. Practice examples cannot write proposals. For a connected review use the current workspace in an isolated demo. Use the existing fresh preview instructions below, separate from the disposable automated test on port 9017. Do not copy a preview URL, credentials or generated database into Git.
+
+Code starts in `apps/api/monolith/discovery.py` and `solutions.py`, `apps/web/components/Operations.tsx` and `SolutionStudio.tsx`. The current-window register is independent of the legacy recommendation and approval APIs. Approval is bound to an exact proposal and evidence fingerprint. Store versions in tenant-scoped solution records. The implementation packet documents recommendations and acceptance criteria. No real systems are changed. Current limitations and priorities are in ROADMAP.md.
+
+## Earlier agency handover
+
+
+## Creative studios, expert decisions and owner review
 
 Continue on `feature/executive-agency-v96`. Verify the remote tip and preserve newer work. The previous account checkpoint `906794e` is an ancestor. Read AGENTS.md, PROGRESS.md, ROADMAP.md and docs/agency-usability/BRIEF.md. Keep the v9.6 workspaces, approval gates, tenant boundaries and existing data contracts. No merge to main, deployment, paid calls or live accounts during this work.
 

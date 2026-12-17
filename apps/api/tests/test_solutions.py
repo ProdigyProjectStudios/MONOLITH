@@ -109,6 +109,9 @@ def test_lifecycle(service):
     assert call("/propose", {**proposal, "fingerprint": "0" * 16}).status_code == 409
     assert call("/propose", proposal).json()[0]["forecast"]["net"] == 1290
     assert call(path, tenant="separate").json() == []
+    assert call("/register", tenant="separate").json() == []
+    assert call("/register", role="approver").json()[0]["kind"] == "proposed"
+    assert "inputs" not in call("/register").json()[0]
     assert call(export + "1").status_code == 409
     base = dict(signal=key, revision=1, note="Checked against queue")
     review = {**base, "decision": "approved"}
@@ -121,6 +124,9 @@ def test_lifecycle(service):
             )
         ) == [200, 409]
     assert call(export + "2").json()["proposal"]["synthetic"]
+    p = call(export + "2").json()["proposal"]
+    assert len(p["alternatives"]) == 4 and len(p["architecture"]) == 4
+    assert p["architecture"][0]["event"] == p["signal"]["start"]
     assert (
         call("/progress", {**base, "stage": "pilot", "revision": 2}).status_code == 200
     )

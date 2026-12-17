@@ -1,4 +1,15 @@
-# Executive Intelligence and Agency Operations
+# MONOLITH · process intelligence and intervention design
+
+## General operations
+
+The [operations workspace](docs/operations-intelligence/README.md) connects discovery to traceable decisions, engineering proposals and reported pilot effort. Keep agency work as a specialist workspace. Preserve the existing Northstar investigation, monitoring and technical dossier.
+
+1. Test the ranking and intervention advice against independently labelled, authorised datasets. Check case boundaries, time zones, parallel steps, missing events and label ambiguity. Compare against operator interviews. Extend language coverage and support large registers beyond the current 100-link interactive view.
+2. Validate real active effort, recurring expense, cashable capacity and error cost with an owner and finance reviewer. Reconcile pilot records to measured baselines. Confirm overlap and confidence before any aggregate savings claim. Current outcomes are operator reports.
+3. Validate each proposed contract against the actual source schema and permissions. Add provider-assisted investigation only through the existing opt-in provider boundary with evidence and evaluation checks. Require separate release authority, safeguards and production infrastructure verification. No external build, writeback or deployment is authorised by a blueprint.
+4. Test physical devices and assistive technology with process analysts, finance reviewers and engineers. Preserve direct links and explicit approval gates during refinements.
+
+## Executive Intelligence and Agency Operations
 
 ## Specialist delivery and usability
 

@@ -1,5 +1,16 @@
 # Implementation progress
 
+## Operations intelligence after 3774bcc
+
+The general operations workflow is available in Discover → Operations intelligence. See the [walkthrough, scope and six synthetic captures](docs/operations-intelligence/README.md). Portable discovery and decision controls shipped in `63a83d8`. The workspace, flow visualisation, economics, architecture and review interaction followed in `a07736a`. The next changes grouped overlapping chart points, added the decision register and expanded the engineering packet. Existing Northstar, agency and guest routes remain available.
+
+The portable workflow discovers direct transitions in current records and four independent practice streams. It keeps elapsed intervals separate from active effort and cash. Editable adoption scenarios, staged solution alternatives and the engineering export use one transition at a time. Named roles and server-side version checks protect proposals, human reviews and pilot reporting. No decisions were seeded in the owner preview. The new browser test uses a separate database.
+
+Verification includes two passing runs of 258 API tests, 33 Node checks, TypeScript, production build and the offline worker. Chromium exercised Pulse, Opportunities, Evidence, Economics, Solution and Decisions at 1440, 1280, 1024, 768, 390 and 320 px. The connected test checked practice isolation, a custom software proposal, approval, JSON export, reported pilot outcome, reload and opening the saved assumptions from another analysis window. The gateway session simulation, team, expert, temporary guest, executive and creative studio suites passed. An initial operations Back assertion timed out. A separate history trace verified both navigation targets and the remaining handoff checks.
+
+The observed sample is bounded and labels only flag potential review or manual work. Proposed software interfaces require discovery with a system owner. No provider, OAuth or deployment was exercised. The private gateway requires the owner's session. No savings were verified and no real implementation was launched.
+
+
 ## Owner review and handoff verification after 280f8bf
 
 The WebGL test caught overlapping labels when the tablet handoff map reopened. Collapsed maps now discard their label positions until the visible dimensions match the projection. Desktop, tablet and phone checks passed in WebGL and 2D. The four-role repeat verified the Content simulation, recovery, feedback, QA repair and signed ZIP. Bringing the proof tab forward fixed the blank capture and avoided a stalled wait inside the sandbox. Updated the nine-scene tour with product captures, pause and resume, timed narration and a local MP4 encoder.

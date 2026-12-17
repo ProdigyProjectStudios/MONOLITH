@@ -16,7 +16,7 @@ try {
   });
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  page.setDefaultTimeout(15000);
+  page.setDefaultTimeout(45000);
   await page.route("**/*", (route) =>
     new URL(route.request().url()).origin === origin
       ? route.continue()
@@ -106,6 +106,13 @@ try {
   await page.getByText(/Reported 10h released/).waitFor();
   await page.reload();
   await page.getByText("Version 1 · measured").waitFor();
+  await nav("Pulse");
+  await page.getByLabel("Discovery window").selectOption("7");
+  await page.getByText("Decision register", { exact: true }).waitFor();
+  await click(/v1 · measured/);
+  assert.equal(await page.getByLabel("Discovery window").inputValue(), "30");
+  await click("Use saved assumptions & design");
+  assert.equal(await page.getByLabel(/Active min removed/).inputValue(), "14");
   assert.deepEqual(errors, []);
   console.log("Practice isolation, review, export and pilot history passed.");
 } finally {

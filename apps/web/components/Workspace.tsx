@@ -175,7 +175,7 @@ function FullWorkspace() {
     const fn = () => {
       const next = initialPage();
       const url = new URL(location.href);
-      if (next !== "Operations intelligence") for (const k of ["stage","sample","signal"]) url.searchParams.delete(k);
+      if (next !== "Operations intelligence") for (const k of ["stage","sample","signal","window"]) url.searchParams.delete(k);
       if (next !== "Agency operations") writeTarget(url);
       if (next === "Business map") {
         setMapMode(mapViews.find(v => v.mode === url.searchParams.get("map"))?.mode ?? "atlas");

@@ -50,6 +50,7 @@ ROUTES = {
             "team/projects/{pid}/files/{key}",
             "workspace",
             "solutions",
+            "solutions/register",
             "solutions/{signal}",
             "solutions/{signal}/blueprint",
             "records",

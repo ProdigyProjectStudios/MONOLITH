@@ -184,6 +184,7 @@ export type Proposal = Entry & {
   option: number;
   plan: Plan;
   controls: string[];
+  acceptance?: { phase: string; owner: string; check: string }[];
   days: number;
   asof: string;
   fingerprint: string;

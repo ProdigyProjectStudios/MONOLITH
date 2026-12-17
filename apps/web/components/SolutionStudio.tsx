@@ -38,6 +38,7 @@ export function Economics({
   next,
 }: Case & { edit: (a: Inputs) => void; next: () => void }) {
   const f = forecast(a);
+  const spend = a.build + 5 * f.annual;
   const base = scenario(s.count, r.days, r.synthetic && !r.mixed);
   const presets = [
     ["Conservative", 50],
@@ -64,6 +65,12 @@ export function Economics({
         <div className={c.facts}>
           <span>
             Three-year net<b>{money(f.years[3])}</b>
+          </span>
+          <span>
+            Five-year ROI
+            <b>
+              {spend ? fmt((100 * f.years[5]) / spend, 1) + "%" : "No costs"}
+            </b>
           </span>
           <span>
             Payback
@@ -153,12 +160,13 @@ export function Economics({
         <details>
           <summary>Calculation & limits</summary>
           <p>
-            Annual volume × eligibility × adoption gives affected occurrences.
-            Multiply by active minutes removed and divide by 60 for hours. Apply
-            loaded cost and the cashable share, add prevented errors ×
-            non-labour loss, then subtract recurring costs. Build cost is
-            charged once. Flat annual cash flows exclude discounting, tax and
-            ramp-up. Never sum overlapping handoffs.
+            Five-year ROI divides five-year net cash by total build and
+            five-year running costs. Annual volume × eligibility × adoption
+            gives affected occurrences. Multiply by active minutes removed and
+            divide by 60 for hours. Apply loaded cost and the cashable share,
+            add prevented errors × non-labour loss, then subtract recurring
+            costs. Build cost is charged once. Flat annual cash flows exclude
+            discounting, tax and ramp-up. Never sum overlapping handoffs.
           </p>
         </details>
       </section>
@@ -383,11 +391,15 @@ export function Decisions({
   workspace,
   edited,
   back,
+  updated,
+  restore,
 }: Case & {
   workspace: State;
   option: number;
   edited: boolean;
   back: () => void;
+  updated: () => void;
+  restore: (a: Inputs, option: number) => void;
 }) {
   const [history, show] = useState<Entry[]>([]),
     [busy, wait] = useState(false),
@@ -436,6 +448,7 @@ export function Decisions({
         note,
       });
       show(rows);
+      updated();
       write("");
     } catch (e) {
       fail((e as Error).message);
@@ -580,6 +593,12 @@ export function Decisions({
             </h3>
             <p>{proposed.plan.action}</p>
             <p>{proposed.note}</p>
+            <button
+              className={c.link}
+              onClick={() => restore(proposed.inputs, proposed.option)}
+            >
+              Use saved assumptions & design <ArrowRight size={14} />
+            </button>
             <div className={c.facts}>
               <span>
                 Projected capacity / year
@@ -726,7 +745,20 @@ function Snapshot({ p }: { p: Proposal }) {
         {p.days} days through {p.asof.slice(0, 10)} ·{" "}
         {p.synthetic ? "Fictional or mixed" : "Workspace"}
       </p>
+      <h3>
+        {p.plan.title} · {p.owner}
+      </h3>
+      <p>{p.plan.action}</p>
       <code>{p.plan.contract}</code>
+      {p.acceptance?.map((m) => (
+        <p key={m.phase}>
+          <b>
+            {m.phase} · {m.owner}
+          </b>
+          <br />
+          {m.check}
+        </p>
+      ))}
       <p>{p.plan.risk}</p>
       {p.controls.map((t) => (
         <p key={t}>{t}</p>
@@ -743,5 +775,107 @@ function Snapshot({ p }: { p: Proposal }) {
         </small>
       ))}
     </>
+  );
+}
+
+type Summary = {
+  id: string;
+  start: string;
+  end: string;
+  title: string;
+  owner: string;
+  version: number;
+  kind: Entry["kind"];
+  days: number;
+  net: number;
+  synthetic: boolean;
+  hours: number | null;
+  expected: number | null;
+};
+export function Register({
+  open,
+  revision,
+}: {
+  open: (id: string, days: number) => void;
+  revision: number;
+}) {
+  const [rows, load] = useState<Summary[]>([]),
+    [error, fail] = useState(""),
+    [status, filter] = useState("");
+  useEffect(() => {
+    let live = true;
+    fail("");
+    request("solutions/register")
+      .then((x) => {
+        if (live) load(x);
+      })
+      .catch((e) => {
+        if (live) fail(e.message);
+      });
+    return () => {
+      live = false;
+    };
+  }, [revision]);
+  if (error) return <p role="alert">Decision register unavailable. {error}</p>;
+  if (!rows.length) return null;
+  return (
+    <section className={c.panel}>
+      <div className={c.row}>
+        <span className={c.kicker}>Implementation tracking · all windows</span>
+        <select
+          aria-label="Decision status"
+          value={status}
+          onChange={(e) => filter(e.target.value)}
+        >
+          <option value="">All decisions</option>
+          {["proposed", "approved", "rejected", "pilot", "measured"].map(
+            (k) => (
+              <option key={k}>{k}</option>
+            ),
+          )}
+        </select>
+      </div>
+      <h2>Decision register</h2>
+      <p>
+        Open a proposal in its original analysis window. Projections may overlap
+        across transitions. Pilot hours are self-reported.
+      </p>
+      {rows
+        .filter((x) => !status || x.kind === status)
+        .map((x) => (
+          <button
+            key={x.id}
+            className={c.register}
+            onClick={() => open(x.id, x.days)}
+          >
+            <span>
+              {x.start} → {x.end}
+              <small>
+                {x.title} · {x.days} days ·{" "}
+                {x.synthetic ? "Fictional or mixed" : "Workspace"}
+              </small>
+            </span>
+            <span>
+              <b>
+                v{x.version} · {x.kind}
+              </b>
+              <small>{x.owner}</small>
+            </span>
+            <span>
+              {money(x.net)}
+              <small>Projected annual net</small>
+            </span>
+            <span>
+              {x.hours === null
+                ? "Pending"
+                : fmt(x.hours, 1) + "h vs " + fmt(x.expected!, 1) + "h"}
+              <small>Reported vs projected</small>
+            </span>
+          </button>
+        ))}
+      {status && !rows.some((x) => x.kind === status) && (
+        <p>No records at this stage.</p>
+      )}
+    </section>
   );
 }

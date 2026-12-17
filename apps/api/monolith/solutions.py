@@ -104,6 +104,39 @@ def analyse(
     )
 
 
+@router.get("/register")
+def register(t: str = Depends(tenant)):
+    """Compact summaries across all analysis windows. No cross-case totals."""
+    r = store.records.c
+    result = []
+    with store.engine.connect() as c:
+        for payload in c.scalars(
+            select(r.payload).where(r.tenant == t, r.kind == "solution")
+        ):
+            rows = json.loads(payload)
+            latest = rows[-1]
+            p = next(x for x in reversed(rows) if x["kind"] == "proposed")
+            signal = p["signal"]
+            result.append(
+                dict(
+                    id=signal["id"],
+                    start=signal["start"],
+                    end=signal["end"],
+                    title=p["plan"]["title"],
+                    owner=p["owner"],
+                    days=p["days"],
+                    version=p["version"],
+                    at=latest["at"],
+                    kind=latest["kind"],
+                    synthetic=p["synthetic"],
+                    net=p["forecast"]["net"],
+                    hours=latest.get("hours"),
+                    expected=latest.get("expected"),
+                )
+            )
+    return sorted(result, key=lambda x: x["at"], reverse=True)
+
+
 def history(c, t, key):
     r = store.records.c
     result = c.scalar(
@@ -176,6 +209,62 @@ def propose(req: Proposal, t: str = Depends(tenant)):
             forecast=forecast(req.inputs),
             option=req.option,
             plan=plan,
+            alternatives=[o for i, o in enumerate(options(signal)) if i != req.option],
+            architecture=[
+                dict(
+                    stage="Observe",
+                    system=signal["systems"][0],
+                    event=signal["start"],
+                    fields=[
+                        "tenant_id",
+                        "case_id",
+                        "source_event_id",
+                        "occurred_at",
+                        "source_version",
+                    ],
+                ),
+                dict(
+                    stage="Prepare",
+                    component=plan["component"],
+                    interface=plan["contract"],
+                    failure=plan["risk"],
+                ),
+                dict(
+                    stage="Review",
+                    owner=req.owner,
+                    fields=[
+                        "reviewer_id",
+                        "decision",
+                        "evidence_refs",
+                        "reason",
+                        "version",
+                        "decided_at",
+                    ],
+                ),
+                dict(
+                    stage="Reconcile",
+                    system=signal["systems"][1],
+                    event=signal["end"],
+                    unique_key=["tenant_id", "source_event_id", "version"],
+                ),
+            ],
+            acceptance=[
+                dict(
+                    phase="Baseline",
+                    owner=req.owner,
+                    check=f"Confirm the order and completeness of {signal['count']} transitions in {signal['cases']} cases. Measure active minutes separately from queue time.",
+                ),
+                dict(
+                    phase="Shadow",
+                    owner="Process owner and QA",
+                    check="Replay each evidence pair without downstream writes. Reject duplicate, stale and cross-tenant inputs. Match every output to a source ID.",
+                ),
+                dict(
+                    phase="Pilot",
+                    owner="Operations and finance",
+                    check="Reconcile matched volumes and active minutes, compare exceptions, and document an explicit decision before expansion.",
+                ),
+            ],
             controls=[
                 "Read only the scoped tenant and case. Validate source ID, timestamp and version. Keep sensitive fields out of logs.",
                 "Persist a tenant-scoped unique event key, case ID, decision, actor, policy version and review time. Enforce least privilege and retention.",

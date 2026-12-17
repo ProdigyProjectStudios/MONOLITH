@@ -27,13 +27,16 @@ import {
   scenario,
   forecast,
 } from "../lib/solutions";
-import { Economics, Design, Decisions } from "./SolutionStudio";
+import { Economics, Design, Decisions, Register } from "./SolutionStudio";
 import c from "./Discovery.module.css";
 
-function route() {
+function route(fallback: number) {
   const q = new URLSearchParams(location.search);
   const key = q.get("sample") as keyof typeof samples;
   return {
+    days: [7, 14, 30, 90].includes(Number(q.get("window")))
+      ? Number(q.get("window"))
+      : fallback,
     stage: stages.find((x) => x === q.get("stage")) || stages[0],
     sample: Object.hasOwn(samples, key) ? key : ("workspace" as const),
     signal: q.get("signal") || "",
@@ -46,17 +49,16 @@ export function Operations({
   s: State;
   navigate: (page: Page) => void;
 }) {
-  const [state, set] = useState(route),
-    [days, period] = useState(s.report.days),
+  const [state, set] = useState(() => route(s.report.days)),
     [data, load] = useState<Discovery>(),
     [error, fail] = useState(""),
     [attempt, retry] = useState(0);
-  const { sample, signal, stage } = state;
+  const { sample, signal, stage, days } = state;
   useEffect(() => {
-    const sync = () => set(route());
+    const sync = () => set(route(s.report.days));
     window.addEventListener("popstate", sync);
     return () => window.removeEventListener("popstate", sync);
-  }, []);
+  }, [s.report.days]);
   useEffect(() => {
     let live = true;
     load(undefined);
@@ -82,7 +84,7 @@ export function Operations({
   function change(next: typeof state, replace = false) {
     const url = new URL(location.href);
     for (const [k, v] of Object.entries(next))
-      if (v) url.searchParams.set(k, v);
+      if (v) url.searchParams.set(k === "days" ? "window" : k, String(v));
       else url.searchParams.delete(k);
     history[replace ? "replaceState" : "pushState"](null, "", url);
     set(next);
@@ -106,6 +108,7 @@ export function Operations({
   function go(next: Stage, id = item?.id || "") {
     change({ ...state, stage: next, signal: id }, next === stage);
   }
+  const [updates, bump] = useState(0);
   const invalid = !!signal && !!item && item.id !== signal;
   return (
     <div className={c.root}>
@@ -128,6 +131,7 @@ export function Operations({
             value={sample}
             onChange={(e) =>
               change({
+                days,
                 stage: "Pulse",
                 sample: e.target.value as typeof sample,
                 signal: "",
@@ -149,8 +153,12 @@ export function Operations({
             aria-label="Discovery window"
             value={days}
             onChange={(e) => {
-              period(+e.target.value);
-              change({ ...state, stage: "Pulse", signal: "" });
+              change({
+                ...state,
+                days: +e.target.value,
+                stage: "Pulse",
+                signal: "",
+              });
             }}
           >
             {[7, 14, 30, 90].map((d) => (
@@ -247,11 +255,27 @@ export function Operations({
               s={item}
               r={r}
               {...draft}
+              updated={() => bump((n) => n + 1)}
+              restore={(inputs, option) => {
+                save({ ...drafts, [key]: { a: inputs, option, edited: true } });
+                go("Economics");
+              }}
               back={() => go("Economics")}
             />
           )}
         </>
       )}
+      {server &&
+        sample === "workspace" &&
+        (stage === "Pulse" || stage === "Decisions" || invalid) && (
+          <Register
+            revision={updates}
+            open={(id, days) => {
+              change({ ...state, stage: "Decisions", signal: id, days });
+              window.scrollTo(0, 0);
+            }}
+          />
+        )}
     </div>
   );
 }
@@ -284,7 +308,7 @@ function Pulse({
         <div className={c.field}>
           <div className={c.row}>
             <span className={c.kicker}>
-              <Network size={15} /> Handoff currents
+              <Network size={15} /> Process flow
             </span>
             <small>Width by frequency</small>
           </div>
@@ -515,6 +539,14 @@ function Landscape({ r, s, go }: Props) {
     .filter((x) => !tag || x.tags.includes(tag))
     .sort((a, b) => b[sort] - a[sort]);
   const active = list.includes(s) ? s : list[0];
+  const high = Math.max(...list.map((x) => x.elapsed));
+  const limits = [0.5, 0.2, 0.08, 0.02, 0].map((n) => n * high);
+  const bands = limits.map((limit, i) => ({
+    label: i === 4 ? "Rest" : "≥ " + duration(limit),
+    items: list.filter(
+      (x) => x.elapsed >= limit && (i === 0 || x.elapsed < limits[i - 1]),
+    ),
+  }));
   return (
     <div className={c.grid}>
       <section className={c.panel}>
@@ -540,37 +572,54 @@ function Landscape({ r, s, go }: Props) {
         </div>
         <h2>Elapsed time vs complexity</h2>
         <small>
-          Higher means more total time. Larger circles mean more cases.
+          Each circle counts transitions. Select it again to cycle through the
+          group.
         </small>
         <div className={c.plot}>
-          {list.map((x, i) => {
-            const size = 14 + 34 * Math.sqrt(x.cases / r.cases);
-            return (
-              <button
-                key={x.id}
-                aria-label={x.start + " to " + x.end}
-                title={x.start + " → " + x.end}
-                aria-pressed={x === active}
-                onClick={() => go("Opportunities", x.id)}
-                style={{
-                  width: size,
-                  height: size,
-                  left: (x.complexity - 1) * 21 + 8 + ((i % 3) - 1) * 3 + "%",
-                  bottom:
-                    10 +
-                    78 *
-                      Math.sqrt(
-                        x.elapsed / Math.max(0.001, r.signals[0].elapsed),
-                      ) +
-                    "%",
-                }}
-              />
-            );
-          })}
-        </div>
-        <div className={c.context}>
-          <span>Lower complexity</span>
-          <span>Higher complexity</span>
+          {bands.map(({ label, items }, band) => (
+            <div className={c.band} key={band}>
+              <small>{label}</small>
+              {[1, 2, 3, 4, 5].map((level) => {
+                const group = items.filter((x) => x.complexity === level);
+                if (!group.length)
+                  return (
+                    <span key={level} aria-hidden="true">
+                      ·
+                    </span>
+                  );
+                const pos = group.indexOf(active);
+                const next = group[(pos + 1) % group.length];
+                return (
+                  <button
+                    key={level}
+                    aria-label={
+                      label +
+                      " elapsed, complexity " +
+                      level +
+                      ", " +
+                      group.length +
+                      " links, show " +
+                      next.start +
+                      " to " +
+                      next.end
+                    }
+                    title={next.start + " → " + next.end}
+                    aria-pressed={pos >= 0}
+                    style={{ width: Math.min(46, 27 + group.length * 3) }}
+                    onClick={() => go("Opportunities", next.id)}
+                  >
+                    {group.length}
+                  </button>
+                );
+              })}
+            </div>
+          ))}
+          <div className={c.band}>
+            <small>Score</small>
+            {[1, 2, 3, 4, 5].map((n) => (
+              <small key={n}>{n}</small>
+            ))}
+          </div>
         </div>
         <h3>
           {active.start} → {active.end}
@@ -586,11 +635,11 @@ function Landscape({ r, s, go }: Props) {
         <details>
           <summary>How to read this chart</summary>
           <p>
-            Axes show square-root elapsed time and a screening score. Start at
-            one and add one each for a system change, department change,
-            possible review or repeat. Scores are offset slightly for
-            visibility. Confirm complexity with engineering. Elapsed hours
-            include waits and can overlap across cases.
+            Rows group total elapsed hours by descending thresholds. Columns
+            show a screening score. Start at one and add one each for a system
+            change, department change, possible review or repeat. Confirm
+            complexity with engineering. Elapsed hours include waits and can
+            overlap across cases.
           </p>
         </details>
       </section>
