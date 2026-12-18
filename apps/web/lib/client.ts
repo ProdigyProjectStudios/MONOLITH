@@ -33,10 +33,47 @@ export function endGuestSession() {
 export function setAccessToken(value: string) {
   sessionStorage.setItem(credentialKey, value);
 }
+export async function login(username: string, password: string) {
+  const res = await fetch(server + "/api/auth/login", {
+    method: "POST",
+    credentials: "same-origin",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ username, password }),
+  });
+  if (!res.ok) {
+    const msg = await res.json().catch(() => null);
+    throw new Error(
+      typeof msg?.detail === "string"
+        ? msg.detail
+        : "Sign-in failed (" + res.status + ")",
+    );
+  }
+  return res.json();
+}
+export async function demoLogin() {
+  const res = await fetch(server + "/api/auth/demo", {
+    method: "POST",
+    credentials: "same-origin",
+  });
+  if (!res.ok) {
+    const msg = await res.json().catch(() => null);
+    throw new Error(
+      typeof msg?.detail === "string"
+        ? msg.detail
+        : "Demo sign-in failed (" + res.status + ")",
+    );
+  }
+  return res.json();
+}
 export function signOut() {
   sessionStorage.removeItem(credentialKey);
   sessionStorage.removeItem("monolith-token");
-  location.reload();
+  fetch(server + "/api/auth/logout", {
+    method: "POST",
+    credentials: "same-origin",
+  })
+    .catch(() => null)
+    .finally(() => location.reload());
 }
 export function useBrowserRuntime() {
   if (productionRuntime) return;

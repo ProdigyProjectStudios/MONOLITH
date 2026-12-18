@@ -10,7 +10,7 @@ from datetime import datetime, timedelta, timezone
 from .core import parse_csv, document, merge
 
 
-def make_seed():
+def make_seed(synthetic=True):
     data = {"events": [], "docs": [], "sources": []}
     rng = random.Random(731)
     systems = defaultdict(list)
@@ -67,11 +67,11 @@ def make_seed():
         w.writerow(["case_id", "activity", "timestamp", "system", "event_id"])
         w.writerows(rows)
         source, events = parse_csv(
-            buf.getvalue(), f"northstar-{system.lower()}.csv", True
+            buf.getvalue(), f"northstar-{system.lower()}.csv", synthetic
         )
         merge(data, source, events)
     policy = Path(__file__).with_name("fixtures") / "northstar-controls.pdf"
     source, docs = document(
-        [page.extract_text() for page in PdfReader(policy).pages], policy.name, True
+        [page.extract_text() for page in PdfReader(policy).pages], policy.name, synthetic
     )
     return merge(data, source, docs)

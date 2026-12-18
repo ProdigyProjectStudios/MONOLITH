@@ -191,19 +191,38 @@ def save_batch(tenant, parts, action, connection=None):
 
 def seed_demo():
     from .seed import make_seed
+    from .settings import identity_registry
 
-    with engine.connect() as c:
-        erased = c.execute(select(records.c.id).where(records.c.tenant=="northstar",records.c.kind=="lifecycle",records.c.id=="erased")).first()
-    if erased or os.getenv("MONOLITH_SEED_DEMO","1")=="0":
+    load_default = os.getenv("MONOLITH_LOAD_DEFAULT_SOURCE") == "1"
+    seed_enabled = load_default or os.getenv("MONOLITH_SEED_DEMO", "1") != "0"
+    if not seed_enabled:
         return
-    if dataset("northstar")["sources"]:
-        return
-    data = make_seed()
-    save_batch(
-        "northstar",
-        [
-            (s, [r for r in data["docs"] + data["events"] if r["source"] == s["id"]])
-            for s in data["sources"]
-        ],
-        "Synthetic workspace seeded",
+
+    tenants = (
+        sorted({row[0] for row in identity_registry().values()})
+        if load_default and identity_registry()
+        else ["northstar"]
     )
+    synthetic = not load_default
+    data = None
+    for tenant in tenants:
+        with engine.connect() as c:
+            erased = c.execute(
+                select(records.c.id).where(
+                    records.c.tenant == tenant,
+                    records.c.kind == "lifecycle",
+                    records.c.id == "erased",
+                )
+            ).first()
+        if erased or dataset(tenant)["sources"]:
+            continue
+        if data is None:
+            data = make_seed(synthetic=synthetic)
+        save_batch(
+            tenant,
+            [
+                (s, [r for r in data["docs"] + data["events"] if r["source"] == s["id"]])
+                for s in data["sources"]
+            ],
+            "Workspace sources loaded" if not synthetic else "Synthetic workspace seeded",
+        )

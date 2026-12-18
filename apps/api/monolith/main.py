@@ -4,7 +4,7 @@ import os
 from contextlib import asynccontextmanager
 from typing import Literal
 
-from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
+from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from sqlalchemy import select
@@ -52,6 +52,8 @@ async def lifespan(app):
     redact_oauth_access_logs()
     store.init()
     store.seed_demo()
+    from .team_seed import seed_default_team_projects
+    await seed_default_team_projects()
     telemetry.configure()
     async def retention_loop():
         while True:
@@ -64,11 +66,13 @@ async def lifespan(app):
     retention = asyncio.create_task(retention_loop())
     monitor = Scheduler()
     monitor.thread.start()
+    warm = asyncio.create_task(asyncio.to_thread(_warm_default_reports))
     try:
         yield
     finally:
+        warm.cancel()
         retention.cancel()
-        await asyncio.gather(retention,return_exceptions=True)
+        await asyncio.gather(warm, retention, return_exceptions=True)
         monitor.close()
         await telemetry.shutdown()
 
@@ -103,11 +107,95 @@ class Analysis(BaseModel):
     use_ai: bool = False
 
 
+class LoginRequest(BaseModel):
+    username: str
+    password: str
+
+
 class Review(BaseModel):
     opportunity: Literal["refund", "entry", "handoff", "review"]
     decision: Literal["Approve shadow pilot", "Keep in review"]
 
 
+@app.post("/api/auth/login")
+def auth_login(req: LoginRequest, response: Response):
+    import hmac
+    from .access import Principal, SESSION_COOKIE, SESSION_TTL_SECONDS, sign_session
+    from .settings import identity_registry
+
+    admin_user = os.getenv("AUTH_USERNAME", "admin").strip()
+    admin_pass = os.getenv("AUTH_PASSWORD", "")
+    viewer_user = os.getenv("VIEWER_USERNAME", "viewer").strip()
+    viewer_pass = os.getenv("VIEWER_PASSWORD", "")
+
+    if not admin_pass and not viewer_pass:
+        raise HTTPException(503, "Username and password sign-in is not configured.")
+
+    target_role = None
+    if admin_pass and hmac.compare_digest(req.username.strip(), admin_user) and hmac.compare_digest(req.password, admin_pass):
+        target_role = "admin"
+    elif viewer_pass and hmac.compare_digest(req.username.strip(), viewer_user) and hmac.compare_digest(req.password, viewer_pass):
+        target_role = "viewer"
+    else:
+        raise HTTPException(401, "Invalid username or password")
+
+    registry = list(identity_registry().values())
+    if not registry:
+        who = Principal("northstar", "development-demo", "demo")
+    elif target_role == "admin":
+        row = next((r for r in registry if r[2] == "admin"), None)
+        who = Principal(*row) if row else None
+    else:
+        row = next((r for r in registry if r[2] != "admin"), None)
+        who = Principal(*row) if row else None
+
+    if who is None:
+        raise HTTPException(503, "No matching workspace identity is configured.")
+
+    cookie_val = sign_session(who)
+    response.set_cookie(
+        key=SESSION_COOKIE,
+        value=cookie_val,
+        max_age=SESSION_TTL_SECONDS,
+        httponly=True,
+        samesite="lax",
+        secure=os.getenv("MONOLITH_ENV") == "production",
+        path="/",
+    )
+    return {"ok": True, "identity": who.public()}
+
+
+@app.post("/api/auth/demo")
+def auth_demo(response: Response):
+    from .access import Principal, SESSION_COOKIE, SESSION_TTL_SECONDS, sign_session
+    from .settings import identity_registry
+
+    registry = list(identity_registry().values())
+    tenant_id = registry[0][0] if registry else "northstar"
+    who = Principal(tenant_id, "demo-visitor", "showcase")
+
+    cookie_val = sign_session(who)
+    response.set_cookie(
+        key=SESSION_COOKIE,
+        value=cookie_val,
+        max_age=SESSION_TTL_SECONDS,
+        httponly=True,
+        samesite="lax",
+        secure=os.getenv("MONOLITH_ENV") == "production",
+        path="/",
+    )
+    return {"ok": True, "identity": who.public()}
+
+
+@app.post("/api/auth/logout")
+def auth_logout(response: Response):
+    from .access import SESSION_COOKIE
+
+    response.delete_cookie(key=SESSION_COOKIE, path="/")
+    return {"ok": True}
+
+
+@app.get("/api", include_in_schema=False)
 @app.get("/api/health")
 def health():
     return {"status": "ok"}
@@ -162,12 +250,41 @@ def records_page(
             "next_cursor":rows[limit - 1].id if len(rows) > limit else None, "revision":current}
 
 
+_REPORT_CACHE: dict[tuple[str, int, int], dict] = {}
+
+
+def _cached_report(t: str, days: int):
+    with consistent_read() as c:
+        rev = monitor_state(c, t)["revision"]
+        key = (t, days, rev)
+        hit = _REPORT_CACHE.get(key)
+        if hit is not None:
+            return hit
+        data = store.dataset(t, c)
+    report = mine(data, analyse(data, days))
+    if len(_REPORT_CACHE) > 32:
+        _REPORT_CACHE.clear()
+    _REPORT_CACHE[key] = report
+    return report
+
+
+def _warm_default_reports():
+    from .settings import identity_registry
+
+    try:
+        tenants = sorted({row[0] for row in identity_registry().values()}) or ["northstar"]
+        for t in tenants:
+            if store.dataset(t)["sources"]:
+                _cached_report(t, 30)
+    except Exception:
+        pass
+
+
 @app.get("/api/report")
 def read_report(days: int = 30, t: str = Depends(tenant)):
     if days not in (7, 14, 30, 90):
         raise HTTPException(422, "Choose a 7, 14, 30 or 90 day window")
-    data = store.dataset(t)
-    return {"report": mine(data, analyse(data, days))}
+    return {"report": _cached_report(t, days)}
 
 
 @app.post("/api/analysis")

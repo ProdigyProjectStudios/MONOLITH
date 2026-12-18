@@ -1,9 +1,15 @@
 """Authenticate the bearer, select its tenant and enforce server-owned permissions."""
 
+import base64
 import hashlib
+import hmac
+import json
+import os
+import time
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass
+from http.cookies import SimpleCookie
 from typing import Annotated
 
 from fastapi import Depends, HTTPException, Request
@@ -31,6 +37,7 @@ PERMISSIONS = {
     "analyst": ANALYZE,
     "approver": APPROVE,
     "demo": ANALYZE | APPROVE,
+    "showcase": ANALYZE | APPROVE,
     "admin": ANALYZE
     | APPROVE
     | {"models:run", "connectors:manage", "operations:manage"},
@@ -179,6 +186,9 @@ GUEST_ROUTES = [
     )
 ]
 PUBLIC = {
+    ("POST", "/api/auth/login"),
+    ("POST", "/api/auth/demo"),
+    ("POST", "/api/auth/logout"),
     ("POST", "/api/team/demo/redeem"),
     ("GET", "/api/team/oauth/callback"),
     ("GET", "/api/health"),
@@ -187,6 +197,79 @@ PUBLIC = {
     ("POST", "/api/connectors/hubspot/oauth/launch"),
     ("GET", "/api/connectors/hubspot/oauth/callback"),
 }
+
+SESSION_COOKIE = "monolith_session"
+SESSION_TTL_SECONDS = 7 * 24 * 60 * 60
+
+
+def _session_key():
+    raw = os.getenv("SESSION_SECRET", "").strip()
+    if not raw:
+        raw = os.getenv("TENANT_IDENTITIES", "").strip()
+    return hashlib.sha256(raw.encode("utf-8")).digest() if raw else b""
+
+
+def sign_session(who: "Principal", ttl: int = SESSION_TTL_SECONDS) -> str:
+    key = _session_key()
+    if not key:
+        raise RuntimeError("SESSION_SECRET is required to sign workspace sessions")
+    payload = json.dumps(
+        {
+            "tenant": who.tenant,
+            "actor": who.actor,
+            "role": who.role,
+            "exp": int(time.time()) + ttl,
+        },
+        separators=(",", ":"),
+    ).encode("utf-8")
+    body = base64.urlsafe_b64encode(payload).decode("ascii").rstrip("=")
+    sig = base64.urlsafe_b64encode(
+        hmac.new(key, body.encode("ascii"), hashlib.sha256).digest()
+    ).decode("ascii").rstrip("=")
+    return f"{body}.{sig}"
+
+
+def verify_session(token: str):
+    key = _session_key()
+    if not key or not token or "." not in token:
+        return None
+    body, _, sig = token.partition(".")
+    expected = base64.urlsafe_b64encode(
+        hmac.new(key, body.encode("ascii"), hashlib.sha256).digest()
+    ).decode("ascii").rstrip("=")
+    if not hmac.compare_digest(sig, expected):
+        return None
+    try:
+        padded = body + "=" * (-len(body) % 4)
+        data = json.loads(base64.urlsafe_b64decode(padded.encode("ascii")).decode("utf-8"))
+        if int(data.get("exp", 0)) <= int(time.time()):
+            return None
+        who = configured_actor(data.get("tenant"), data.get("actor"))
+        if who and who.role == data.get("role"):
+            return who
+        if (data.get("actor"), data.get("role")) in (
+            ("demo-analyst", "analyst"),
+            ("demo-visitor", "showcase"),
+        ):
+            reg = identity_registry()
+            valid_tenants = {row[0] for row in reg.values()} if reg else {"northstar"}
+            if data.get("tenant") in valid_tenants:
+                return Principal(data["tenant"], data["actor"], data["role"])
+    except Exception:
+        return None
+    return None
+
+
+def resolve_cookie_identity(cookie_header: str):
+    if not cookie_header:
+        return None
+    jar = SimpleCookie()
+    try:
+        jar.load(cookie_header)
+    except Exception:
+        return None
+    morsel = jar.get(SESSION_COOKIE)
+    return verify_session(morsel.value) if morsel else None
 
 
 @dataclass(frozen=True)
@@ -284,14 +367,21 @@ def require_capability(permission, who=None):
 
 
 def admitted(scope):
-    credentials = Headers(scope=scope).getlist("authorization")
+    headers = Headers(scope=scope)
+    credentials = headers.getlist("authorization")
     if len(credentials) > 1:
         raise HTTPException(
             401,
             "Provide one workspace bearer credential",
             headers={"WWW-Authenticate": "Bearer"},
         )
-    who = resolve_identity(credentials[0] if credentials else "")
+    who = None
+    if credentials:
+        who = resolve_identity(credentials[0])
+    else:
+        who = resolve_cookie_identity(headers.get("cookie", ""))
+        if who is None:
+            who = resolve_identity("")
     path = get_route_path(scope).rstrip("/")
     capability = policy(scope["method"], path)
     if capability is None:

@@ -30,6 +30,7 @@ import HandoffAtlas from "./HandoffAtlas";
 import { Overview, OverviewBackdrop } from "./Overview";
 import { menu } from "./UI";
 import { TopBar, WorkspaceSwitcher } from "./WorkspaceNav";
+import { LoginScreen } from "./LoginScreen";
 import { useInvestigation } from "../lib/useInvestigation";
 import Continuous from "./Continuous";
 import { CheckpointTimeline } from "./ContinuousTimeline";
@@ -344,6 +345,9 @@ function FullWorkspace() {
       : sources.some((source) => source.synthetic)
         ? "Mixed sources"
         : "Imported data";
+  if (!s && api.server && err && err.includes("access token")) {
+    return <LoginScreen onAuthenticated={reload} />;
+  }
   return (
     <div className="shell" data-workspace={page} data-field-skin={atmosphere}>
       <OverviewBackdrop
@@ -368,7 +372,7 @@ function FullWorkspace() {
           }}
           recs={agency ? [] : s?.report.recommendations ?? []}
           openRec={(r) => { setSearch(false); setDrawer(r); }}
-          datasetLabel={agency ? shared ? "Team workspace" : "Synthetic portfolio" : s ? datasetLabel : undefined}
+          datasetLabel={agency ? shared ? "Team workspace" : "Agency portfolio" : s ? datasetLabel : undefined}
           org={org}
           openSearch={openSearch}
         />
@@ -500,29 +504,46 @@ function FullWorkspace() {
             )}
           {err && (
             <section className="error" role="alert">
-              <span>{err}</span>
-              {!s && api.server && err.includes("access token") && (
+              <span>{!s && api.server && err.includes("access token") ? "Sign in to open MONOLITH." : err}</span>
+              {!s && api.server && (err.includes("access token") || err.includes("Invalid username") || err.includes("Sign-in")) && (
                 <form
                   className="auth"
-                  onSubmit={(e) => {
+                  onSubmit={async (e) => {
                     e.preventDefault();
                     const f = e.currentTarget;
-                    api.setAccessToken(
-                      String(new FormData(f).get("token") || ""),
-                    );
-                    f.reset();
-                    reload();
+                    const data = new FormData(f);
+                    const username = String(data.get("username") || "").trim();
+                    const password = String(data.get("password") || "");
+                    try {
+                      await api.login(username, password);
+                      f.reset();
+                      reload();
+                    } catch (loginErr) {
+                      setErr(
+                        loginErr instanceof Error
+                          ? loginErr.message
+                          : "Sign-in failed.",
+                      );
+                    }
                   }}
                 >
                   <input
-                    autoComplete="off"
-                    aria-label="Workspace access token"
-                    name="token"
+                    autoComplete="username"
+                    aria-label="Username"
+                    name="username"
+                    type="text"
+                    required
+                    placeholder="Username"
+                  />
+                  <input
+                    autoComplete="current-password"
+                    aria-label="Password"
+                    name="password"
                     type="password"
                     required
-                    placeholder="Workspace access token"
+                    placeholder="Password"
                   />
-                  <button>Connect</button>
+                  <button type="submit">Sign in</button>
                 </form>
               )}
               {!s && api.server && !api.productionRuntime && (
@@ -714,7 +735,7 @@ function FullWorkspace() {
             <footer className="page-foot">
               <div>
                 <FlaskConical size={13} />
-                {agency ? shared ? "Team workspace" : "Synthetic portfolio" : datasetLabel}
+                {agency ? shared ? "Team workspace" : "Agency portfolio" : datasetLabel}
                 <i> / </i>
                 {agency ? shared ? "Team workspace" : "Local sandbox" : s.report.engine === "Deterministic"
                   ? (api.server ? "Core Intelligence API" : "Core Intelligence Engine")

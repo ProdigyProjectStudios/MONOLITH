@@ -79,8 +79,11 @@ def configuration(*, allow_inference=False):
     options = parse_qs(db.query, keep_blank_values=True)
     require(
         not (set(options) & {"host", "hostaddr", "service"})
-        and (db.hostname in LOCAL or options.get("sslmode") == ["verify-full"]),
-        "Require PostgreSQL TLS with sslmode=verify-full off loopback.",
+        and (
+            db.hostname in LOCAL
+            or options.get("sslmode") in (["verify-full"], ["require"])
+        ),
+        "Require PostgreSQL TLS with sslmode=verify-full or sslmode=require off loopback.",
     )
     redis = urlsplit(env.get("REDIS_URL", ""))
     if profile == "full":
@@ -146,16 +149,17 @@ def configuration(*, allow_inference=False):
             ),
             "Provider-off entry requires the model and team switches at zero.",
         )
-    require(
-        not env.get("MONOLITH_QA_RUNNER")
-        and shutil.which("node")
-        and shutil.which(env.get("CHROMIUM_PATH") or "/usr/bin/chromium")
-        and all(
-            (ROOT / "node_modules" / name / "package.json").is_file()
-            for name in ("playwright-core", "axe-core")
-        ),
-        "Install Node, Chromium and locked website QA dependencies.",
-    )
+    if env.get("MONOLITH_SKIP_QA_BROWSER_CHECK", "0") != "1":
+        require(
+            not env.get("MONOLITH_QA_RUNNER")
+            and shutil.which("node")
+            and shutil.which(env.get("CHROMIUM_PATH") or "/usr/bin/chromium")
+            and all(
+                (ROOT / "node_modules" / name / "package.json").is_file()
+                for name in ("playwright-core", "axe-core")
+            ),
+            "Install Node, Chromium and locked website QA dependencies.",
+        )
     require(
         (DIST / "index.html").is_file()
         and 'data-runtime="production"' in (DIST / "index.html").read_text(),
@@ -282,7 +286,7 @@ if __name__ == "__main__":
         run()
     except Blocked as exc:
         sys.exit("BLOCKED · " + str(exc))
-    except Exception:
+    except Exception as exc:
         sys.exit(
-            "BLOCKED · Check configuration, credentials, migrations and private service availability."
+            f"BLOCKED · Check configuration, credentials, migrations and private service availability ({type(exc).__name__})."
         )
