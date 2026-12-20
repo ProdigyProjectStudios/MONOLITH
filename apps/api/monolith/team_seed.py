@@ -209,64 +209,63 @@ async def _seed_walkthrough_project(t: str):
 
 
 async def seed_default_team_projects():
+    from .access import SHOWCASE_ACTOR, SHOWCASE_TENANT
+
     if os.getenv("MONOLITH_LOAD_DEFAULT_SOURCE") != "1":
         return
 
-    reg = identity_registry()
-    tenants = sorted({row[0] for row in reg.values()}) if reg else ["northstar"]
+    t = SHOWCASE_TENANT
+    with store.engine.connect() as c:
+        existing = all_of(c, t, "project")
+    existing_names = {p["name"] for p in existing}
 
-    for t in tenants:
-        with store.engine.connect() as c:
-            existing = all_of(c, t, "project")
-        existing_names = {p["name"] for p in existing}
-
-        if not existing:
-            who = Principal(t, "demo-visitor", "showcase")
-            with as_principal(who):
-                for name, owner, days, pages, text, fee, cost, hours in FIXTURES:
-                    deadline = datetime.now(UTC).date() + timedelta(days=days)
-                    with store.locked(t) as c:
-                        pid = team_api.create_project(
-                            c,
-                            t,
-                            who,
-                            name,
-                            owner,
-                            pages,
-                            deadline,
-                            [("client-brief.txt", text.encode("utf-8"), text)],
-                        )
-                        p = project(c, t, pid)
-                    budget = dict(p["budget"])
-                    budget.update(
-                        fee=fee,
-                        extras=200,
-                        baseline_cost=cost,
-                        baseline=dict(zip(sorted(budget["rates"]), hours, strict=True)),
+    if not existing:
+        who = Principal(t, SHOWCASE_ACTOR, "showcase")
+        with as_principal(who):
+            for name, owner, days, pages, text, fee, cost, hours in FIXTURES:
+                deadline = datetime.now(UTC).date() + timedelta(days=days)
+                with store.locked(t) as c:
+                    pid = team_api.create_project(
+                        c,
+                        t,
+                        who,
+                        name,
+                        owner,
+                        pages,
+                        deadline,
+                        [("client-brief.txt", text.encode("utf-8"), text)],
                     )
-                    team_api.budget(
+                    p = project(c, t, pid)
+                budget = dict(p["budget"])
+                budget.update(
+                    fee=fee,
+                    extras=200,
+                    baseline_cost=cost,
+                    baseline=dict(zip(sorted(budget["rates"]), hours, strict=True)),
+                )
+                team_api.budget(
+                    pid,
+                    team_api.Budget(**budget, revision=p["revision"]),
+                    t=t,
+                )
+                if name == "Birch & Reed Law":
+                    await team_api.run(
                         pid,
-                        team_api.Budget(**budget, revision=p["revision"]),
+                        team_api.Run(revision=p["revision"] + 1),
                         t=t,
                     )
-                    if name == "Birch & Reed Law":
-                        await team_api.run(
+                    for concept in STUDIES:
+                        with store.engine.connect() as c:
+                            latest = project(c, t, pid)
+                        await team_studio.alternatives(
                             pid,
-                            team_api.Run(revision=p["revision"] + 1),
+                            team_studio.Alternative(
+                                revision=latest["revision"],
+                                step="brand",
+                                concept=concept,
+                            ),
                             t=t,
                         )
-                        for concept in STUDIES:
-                            with store.engine.connect() as c:
-                                latest = project(c, t, pid)
-                            await team_studio.alternatives(
-                                pid,
-                                team_studio.Alternative(
-                                    revision=latest["revision"],
-                                    step="brand",
-                                    concept=concept,
-                                ),
-                                t=t,
-                            )
 
-        if WALKTHROUGH_PROJECT[0] not in existing_names:
-            await _seed_walkthrough_project(t)
+    if WALKTHROUGH_PROJECT[0] not in existing_names:
+        await _seed_walkthrough_project(t)

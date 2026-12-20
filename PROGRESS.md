@@ -1,5 +1,12 @@
 # Implementation progress
 
+## Demo tenant isolation, auth hardening & Replit pilot prep after 407cd61
+
+- **Security isolation:** Reserved `demo:` tenant namespace and `demo-visitor` actor in `settings.py`; isolated `POST /api/auth/demo` and all `MONOLITH_LOAD_DEFAULT_SOURCE=1` seeding (`store.py`, `team_seed.py`) strictly to `demo:showcase`; hardened `verify_session()` to require `SESSION_SECRET` in production and reject forged showcase cookies on private tenants; added `POST /api/auth/demo/reset` (strictly scoped to `demo:showcase`) and per-IP login brute-force rate limiting (`429` after 10 failures / 5 min) in `main.py`; mapped `demo:showcase` to friendly workspace labels in `Workspace.tsx`.
+- **Tests:** `tsc --noEmit` and `NEXT_PUBLIC_MONOLITH_RUNTIME=production npm run build` passed. Full API suite passed **308/308** tests (including `tests/test_showcase_isolation.py` and `tests/test_role_access.py`). Node unit suite passed **39/40** checks (`scripts/test-graph-history.mjs` skipped because `apps/api/.venv/bin/python` is not created under Replit's shared `.pythonlibs`).
+- **Visual & runtime checks:** Verified running preview in Chromium at 1440×900, 768×1024, and 390×844, plus live `demo:showcase` API boundary check (5 Northstar sources, 328 cases, 4 showcase projects: Alder & Cove Architecture, Birch & Reed Law, Eastmere Arts, Moss & Field; `/api/report` cached ~78 ms).
+- **Open items:** `dashboard-polish.patch` (`f6e161b`) was not present in `attached_assets/` and remains unapplied. Paid AI remains disabled (`MONOLITH_MODEL_CALLS_ENABLED=0`). Stopped before billable provisioning or publishing pending owner approval of Replit cost estimates.
+
 ## Private runtime rehearsal and final verification after b5e63ed
 
 - Frozen npm and uv installs, portable refresh, TypeScript, ordinary build and a clean provider-off production build passed. The final API run passed 305 tests, including launch checks. The seven Node test files passed 34 checks. The focused 21-test decision evaluation overlaps the API total.

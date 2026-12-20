@@ -190,22 +190,21 @@ def save_batch(tenant, parts, action, connection=None):
 
 
 def seed_demo():
+    from .access import SHOWCASE_TENANT
     from .seed import make_seed
-    from .settings import identity_registry
 
     load_default = os.getenv("MONOLITH_LOAD_DEFAULT_SOURCE") == "1"
     seed_enabled = load_default or os.getenv("MONOLITH_SEED_DEMO", "1") != "0"
     if not seed_enabled:
         return
 
-    tenants = (
-        sorted({row[0] for row in identity_registry().values()})
-        if load_default and identity_registry()
-        else ["northstar"]
-    )
-    synthetic = not load_default
-    data = None
-    for tenant in tenants:
+    targets = []
+    if load_default:
+        targets.append((SHOWCASE_TENANT, False))
+    if os.getenv("MONOLITH_SEED_DEMO", "1") != "0":
+        targets.append(("northstar", True))
+
+    for tenant, synthetic in targets:
         with engine.connect() as c:
             erased = c.execute(
                 select(records.c.id).where(
@@ -216,8 +215,7 @@ def seed_demo():
             ).first()
         if erased or dataset(tenant)["sources"]:
             continue
-        if data is None:
-            data = make_seed(synthetic=synthetic)
+        data = make_seed(synthetic=synthetic)
         save_batch(
             tenant,
             [

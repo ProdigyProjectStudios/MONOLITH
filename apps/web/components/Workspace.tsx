@@ -336,7 +336,16 @@ function FullWorkspace() {
     navigate("Agency operations");
   };
   const agency = page === "Agency operations";
-  const org = agency ? shared ? s?.tenant || "Team workspace" : "Studio Meridian" : s && s.tenant !== "northstar" ? s.tenant : "Northstar Commerce";
+  const isShowcase = s?.tenant === "demo:showcase";
+  const org = agency
+    ? shared
+      ? isShowcase
+        ? "Demo workspace"
+        : s?.tenant || "Team workspace"
+      : "Studio Meridian"
+    : s && s.tenant !== "northstar" && !isShowcase
+      ? s.tenant
+      : "Northstar Commerce";
   const sources = s?.data.sources ?? [];
   const datasetLabel = !sources.length
     ? "No sources"

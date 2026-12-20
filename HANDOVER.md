@@ -1,6 +1,15 @@
 # MONOLITH · operations intelligence
 
-## Current handoff · provider-off release candidate after b5e63ed
+## Current handoff · isolated showcase demo & Replit pilot prep after 407cd61
+
+Stay on `feature/executive-agency-v96`. Main is untouched. No paid AI calls, external integrations, or permanent deployment changes were triggered during this pass.
+
+- **Critical security fix (demo tenant isolation):** `POST /api/auth/demo` now binds exclusively to the reserved `demo:showcase` tenant (`Principal("demo:showcase", "demo-visitor", "showcase")`). `settings.py` reserves the `demo:` tenant namespace and `demo-visitor` actor ID alongside `guest:`. `verify_session()` rejects any `demo-visitor`/`showcase` cookie targeting a private tenant and requires `SESSION_SECRET` in production. `MONOLITH_LOAD_DEFAULT_SOURCE=1` seeds Northstar and the four fictional showcase projects (**Alder & Cove Architecture**, **Birch & Reed Law**, **Eastmere Arts**, **Moss & Field**) into `demo:showcase` only — private tenants in `TENANT_IDENTITIES` stay completely clean. Added `POST /api/auth/demo/reset` (scoped strictly to `demo:showcase`) and per-IP brute-force rate limiting (10 failed attempts per 5 minutes -> `429`) on `POST /api/auth/login`.
+- **Verification:** `tsc --noEmit`, `NEXT_PUBLIC_MONOLITH_RUNTIME=production npm run build`, `308/308` backend API tests (including 3 new isolation/rate-limit tests in `apps/api/tests/test_showcase_isolation.py`), `39/40` Node unit tests (`test-graph-history.mjs` expects a local `apps/api/.venv/bin/python` symlink), and desktop/tablet/mobile Chromium visual checks (1440, 768, 390 px) passed.
+- **Pending patch:** `dashboard-polish.patch` (Codex checkpoint `f6e161b`) was not attached in `attached_assets/` during this pass; attach it to apply and reconcile cleanly on top of this commit.
+- **Deployment gate:** Stopped before publishing pending owner approval of the Replit Autoscale + PostgreSQL cost breakdown against the EUR 20/month ceiling.
+
+## Earlier handoff · provider-off release candidate after b5e63ed
 
 Use the remote feature tip containing this entry. Original baseline d13309e → 5f9767a independent Opportunity stacks → a4e84c9 shared inference allowance → b5e63ed evidence and specialist checks → private host packaging. The model selector is deferred. Main is untouched.
 

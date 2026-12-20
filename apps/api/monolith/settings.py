@@ -57,8 +57,8 @@ def _registry(legacy_raw, named_raw, production):
     def register(t, actor, role, value, shared):
         if not _principal_id(t) or not _token(value):
             raise RuntimeError("Each workspace requires a valid bearer token")
-        if t.startswith("guest:"):
-            raise RuntimeError("The guest: namespace is reserved for isolated demonstrations")
+        if t.startswith(("guest:", "demo:")):
+            raise RuntimeError("The guest: and demo: namespaces are reserved for isolated demonstrations")
         fingerprint = hashlib.sha256(value.encode("ascii")).digest()
         members.append((fingerprint, t, actor, role, shared))
 
@@ -71,6 +71,7 @@ def _registry(legacy_raw, named_raw, production):
             if not _principal_id(actor) or actor in {
                 "system",
                 "development-demo",
+                "demo-visitor",
                 "shared-workspace-token",
             }:
                 raise RuntimeError("Configure a distinct named actor ID")

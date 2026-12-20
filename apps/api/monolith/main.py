@@ -117,9 +117,22 @@ class Review(BaseModel):
     decision: Literal["Approve shadow pilot", "Keep in review"]
 
 
+_LOGIN_FAILURES: dict[str, list[float]] = {}
+_LOGIN_WINDOW_SECONDS = 300
+_LOGIN_MAX_FAILURES = 10
+
+
+def _client_key(request: Request) -> str:
+    fwd = request.headers.get("x-forwarded-for", "").split(",")[0].strip()
+    if fwd:
+        return fwd
+    return request.client.host if request.client else "unknown"
+
+
 @app.post("/api/auth/login")
-def auth_login(req: LoginRequest, response: Response):
+def auth_login(req: LoginRequest, request: Request, response: Response):
     import hmac
+    import time
     from .access import Principal, SESSION_COOKIE, SESSION_TTL_SECONDS, sign_session
     from .settings import identity_registry
 
@@ -131,16 +144,45 @@ def auth_login(req: LoginRequest, response: Response):
     if not admin_pass and not viewer_pass:
         raise HTTPException(503, "Username and password sign-in is not configured.")
 
+    now_ts = time.monotonic()
+    key = _client_key(request)
+    recent = [t for t in _LOGIN_FAILURES.get(key, []) if now_ts - t < _LOGIN_WINDOW_SECONDS]
+    if len(recent) >= _LOGIN_MAX_FAILURES:
+        _LOGIN_FAILURES[key] = recent
+        raise HTTPException(
+            429,
+            "Too many failed sign-in attempts. Please wait a few minutes and try again.",
+            headers={"Retry-After": str(_LOGIN_WINDOW_SECONDS)},
+        )
+
     target_role = None
-    if admin_pass and hmac.compare_digest(req.username.strip(), admin_user) and hmac.compare_digest(req.password, admin_pass):
+    if (
+        admin_pass
+        and hmac.compare_digest(req.username.strip().encode("utf-8"), admin_user.encode("utf-8"))
+        and hmac.compare_digest(req.password.encode("utf-8"), admin_pass.encode("utf-8"))
+    ):
         target_role = "admin"
-    elif viewer_pass and hmac.compare_digest(req.username.strip(), viewer_user) and hmac.compare_digest(req.password, viewer_pass):
+    elif (
+        viewer_pass
+        and hmac.compare_digest(req.username.strip().encode("utf-8"), viewer_user.encode("utf-8"))
+        and hmac.compare_digest(req.password.encode("utf-8"), viewer_pass.encode("utf-8"))
+    ):
         target_role = "viewer"
     else:
+        recent.append(now_ts)
+        _LOGIN_FAILURES[key] = recent
         raise HTTPException(401, "Invalid username or password")
 
+    _LOGIN_FAILURES.pop(key, None)
+
     registry = list(identity_registry().values())
+    auth_tenant = os.getenv("AUTH_TENANT", "").strip()
+    if auth_tenant:
+        registry = [r for r in registry if r[0] == auth_tenant]
+
     if not registry:
+        if os.getenv("MONOLITH_ENV") == "production":
+            raise HTTPException(503, "No matching workspace identity is configured.")
         who = Principal("northstar", "development-demo", "demo")
     elif target_role == "admin":
         row = next((r for r in registry if r[2] == "admin"), None)
@@ -167,13 +209,16 @@ def auth_login(req: LoginRequest, response: Response):
 
 @app.post("/api/auth/demo")
 def auth_demo(response: Response):
-    from .access import Principal, SESSION_COOKIE, SESSION_TTL_SECONDS, sign_session
-    from .settings import identity_registry
+    from .access import (
+        Principal,
+        SESSION_COOKIE,
+        SESSION_TTL_SECONDS,
+        SHOWCASE_ACTOR,
+        SHOWCASE_TENANT,
+        sign_session,
+    )
 
-    registry = list(identity_registry().values())
-    tenant_id = registry[0][0] if registry else "northstar"
-    who = Principal(tenant_id, "demo-visitor", "showcase")
-
+    who = Principal(SHOWCASE_TENANT, SHOWCASE_ACTOR, "showcase")
     cookie_val = sign_session(who)
     response.set_cookie(
         key=SESSION_COOKIE,
@@ -185,6 +230,31 @@ def auth_demo(response: Response):
         path="/",
     )
     return {"ok": True, "identity": who.public()}
+
+
+@app.post("/api/auth/demo/reset")
+async def auth_demo_reset(t: str = Depends(tenant)):
+    from sqlalchemy import delete, text
+    from .access import SHOWCASE_TENANT
+    from .team_seed import seed_default_team_projects
+
+    who = current_principal()
+    if who is None or (who.tenant != SHOWCASE_TENANT and who.role != "admin"):
+        raise HTTPException(403, "Only the demonstration workspace or an administrator can reset demo data.")
+
+    with store.locked(SHOWCASE_TENANT) as c:
+        c.execute(delete(store.records).where(store.records.c.tenant == SHOWCASE_TENANT))
+        c.execute(delete(store.audit).where(store.audit.c.tenant == SHOWCASE_TENANT))
+        if c.dialect.name == "postgresql":
+            c.execute(
+                text("DELETE FROM document_vectors WHERE tenant=:tenant"),
+                {"tenant": SHOWCASE_TENANT},
+            )
+    for k in [k for k in _REPORT_CACHE if k[0] == SHOWCASE_TENANT]:
+        _REPORT_CACHE.pop(k, None)
+    store.seed_demo()
+    await seed_default_team_projects()
+    return {"ok": True, "tenant": SHOWCASE_TENANT}
 
 
 @app.post("/api/auth/logout")
@@ -269,11 +339,14 @@ def _cached_report(t: str, days: int):
 
 
 def _warm_default_reports():
+    from .access import SHOWCASE_TENANT
     from .settings import identity_registry
 
     try:
-        tenants = sorted({row[0] for row in identity_registry().values()}) or ["northstar"]
-        for t in tenants:
+        tenants = set(row[0] for row in identity_registry().values()) or {"northstar"}
+        if os.getenv("MONOLITH_LOAD_DEFAULT_SOURCE") == "1":
+            tenants.add(SHOWCASE_TENANT)
+        for t in sorted(tenants):
             if store.dataset(t)["sources"]:
                 _cached_report(t, 30)
     except Exception:

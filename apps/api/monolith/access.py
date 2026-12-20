@@ -81,7 +81,7 @@ ROUTES = {
             "continuous/decisions",
             "continuous/investigations/{id}",
         ],
-        "POST": ["evidence/search", "solutions/trace"],
+        "POST": ["evidence/search", "solutions/trace", "auth/demo/reset"],
     },
     "reports:read": {
         "GET": ["report"],
@@ -200,11 +200,13 @@ PUBLIC = {
 
 SESSION_COOKIE = "monolith_session"
 SESSION_TTL_SECONDS = 7 * 24 * 60 * 60
+SHOWCASE_TENANT = "demo:showcase"
+SHOWCASE_ACTOR = "demo-visitor"
 
 
 def _session_key():
     raw = os.getenv("SESSION_SECRET", "").strip()
-    if not raw:
+    if not raw and os.getenv("MONOLITH_ENV") != "production":
         raw = os.getenv("TENANT_IDENTITIES", "").strip()
     return hashlib.sha256(raw.encode("utf-8")).digest() if raw else b""
 
@@ -247,14 +249,12 @@ def verify_session(token: str):
         who = configured_actor(data.get("tenant"), data.get("actor"))
         if who and who.role == data.get("role"):
             return who
-        if (data.get("actor"), data.get("role")) in (
-            ("demo-analyst", "analyst"),
-            ("demo-visitor", "showcase"),
+        if (
+            data.get("tenant") == SHOWCASE_TENANT
+            and data.get("actor") == SHOWCASE_ACTOR
+            and data.get("role") == "showcase"
         ):
-            reg = identity_registry()
-            valid_tenants = {row[0] for row in reg.values()} if reg else {"northstar"}
-            if data.get("tenant") in valid_tenants:
-                return Principal(data["tenant"], data["actor"], data["role"])
+            return Principal(SHOWCASE_TENANT, SHOWCASE_ACTOR, "showcase")
     except Exception:
         return None
     return None
