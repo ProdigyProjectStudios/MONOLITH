@@ -218,7 +218,7 @@ def auth_demo(response: Response):
         sign_session,
     )
 
-    who = Principal(SHOWCASE_TENANT, SHOWCASE_ACTOR, "showcase")
+    who = Principal(SHOWCASE_TENANT, SHOWCASE_ACTOR, "admin")
     cookie_val = sign_session(who)
     response.set_cookie(
         key=SESSION_COOKIE,

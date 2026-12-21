@@ -113,7 +113,7 @@ COPY_ALTERNATIVES = [
 
 
 async def _seed_walkthrough_project(t: str):
-    who = Principal(t, "demo-visitor", "showcase")
+    who = Principal(t, "demo-visitor", "admin")
     name, owner, days, pages, text, fee, cost, hours = WALKTHROUGH_PROJECT
     deadline = datetime.now(UTC).date() + timedelta(days=days)
     with as_principal(who):
@@ -220,7 +220,7 @@ async def seed_default_team_projects():
     existing_names = {p["name"] for p in existing}
 
     if not existing:
-        who = Principal(t, SHOWCASE_ACTOR, "showcase")
+        who = Principal(t, SHOWCASE_ACTOR, "admin")
         with as_principal(who):
             for name, owner, days, pages, text, fee, cost, hours in FIXTURES:
                 deadline = datetime.now(UTC).date() + timedelta(days=days)

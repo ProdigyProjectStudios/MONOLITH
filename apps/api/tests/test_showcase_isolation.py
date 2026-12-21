@@ -88,15 +88,15 @@ def test_showcase_demo_completely_isolated_from_private_tenant(monkeypatch, tmp_
         assert created.status_code == 200, created.text
         private_pid = created.json()["id"]
 
-        # 2. Demo visitor uses One-click Demo Login -> strictly bound to demo:showcase
+        # 2. Demo visitor uses One-click Demo Login -> full admin role strictly inside demo:showcase
         demo = demo_client.post("/api/auth/demo")
         assert demo.status_code == 200, demo.text
         ident = demo.json()["identity"]
         assert ident["actor"] == access.SHOWCASE_ACTOR
-        assert ident["role"] == "showcase"
-        assert "operations:manage" not in ident["permissions"]
-        assert "models:run" not in ident["permissions"]
-        assert "connectors:manage" not in ident["permissions"]
+        assert ident["role"] == "admin"
+        assert "decisions:approve" in ident["permissions"]
+        assert "sources:write" in ident["permissions"]
+        assert "operations:manage" in ident["permissions"]
 
         ws_demo = demo_client.get("/api/workspace?include_data=true").json()
         assert ws_demo["tenant"] == access.SHOWCASE_TENANT
@@ -124,11 +124,10 @@ def test_showcase_demo_completely_isolated_from_private_tenant(monkeypatch, tmp_
         assert demo_client.get(
             f"/api/team/projects/{private_pid}/expert/copy?revision=1"
         ).status_code == 404
-        assert demo_client.get("/api/operations").status_code == 403
 
-        # 4. Forged showcase cookie targeting private tenant is rejected
+        # 4. Forged demo-visitor cookie targeting private tenant is rejected
         forged = access.sign_session(
-            access.Principal("acme-private", access.SHOWCASE_ACTOR, "showcase")
+            access.Principal("acme-private", access.SHOWCASE_ACTOR, "admin")
         )
         assert access.verify_session(forged) is None
 
