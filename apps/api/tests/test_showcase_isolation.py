@@ -124,6 +124,8 @@ def test_showcase_demo_completely_isolated_from_private_tenant(monkeypatch, tmp_
         assert demo_client.get(
             f"/api/team/projects/{private_pid}/expert/copy?revision=1"
         ).status_code == 404
+        # Administrative settings, real integrations, and paid models remain protected (403)
+        assert demo_client.get("/api/operations").status_code == 403
 
         # 4. Forged demo-visitor cookie targeting private tenant is rejected
         forged = access.sign_session(

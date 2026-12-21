@@ -364,6 +364,15 @@ def require_capability(permission, who=None):
         )
     if permission not in who.permissions or (permission == "models:run" and who.legacy):
         raise HTTPException(403, "Your workspace role does not permit this action")
+    if who.tenant == SHOWCASE_TENANT and permission in (
+        "operations:manage",
+        "connectors:manage",
+        "models:run",
+    ):
+        raise HTTPException(
+            403,
+            "Administrative settings, integrations, and paid models are protected in demo mode.",
+        )
 
 
 def admitted(scope):
