@@ -168,7 +168,7 @@ async def _advance_walkthrough_project(t: str, pid: str):
             if all(cur["nodes"][s]["state"] == "approved" for s in wave):
                 continue
 
-            if any(cur["nodes"][s]["state"] in ("pending", "ready") for s in wave):
+            if any(cur["nodes"][s]["state"] in ("pending", "ready", "failed") for s in wave):
                 await team_api.run(pid, team_api.Run(revision=cur["revision"]), t=t)
 
             if "brand" in wave:

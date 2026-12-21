@@ -53,7 +53,10 @@ async def lifespan(app):
     store.init()
     store.seed_demo()
     from .team_seed import seed_default_team_projects
-    await seed_default_team_projects()
+    try:
+        await seed_default_team_projects()
+    except Exception as exc:  # noqa: BLE001 - never crash-loop startup on demo seeding.
+        telemetry.log.error("Demo team seeding failed: %s: %s", type(exc).__name__, exc)
     telemetry.configure()
     async def retention_loop():
         while True:

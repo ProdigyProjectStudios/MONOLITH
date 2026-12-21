@@ -184,9 +184,62 @@ def site(p):
     )
 
 
+def _static_qa(p):
+    """Deterministic HTML/metadata/link/form QA used when headless Chromium is unavailable."""
+    import re
+    import html as _html
+
+    files = p["_documents"]
+    names = set(files.keys())
+    checks = []
+    failures = []
+    titles = set()
+    for name, body in files.items():
+        size = len(body.encode("utf-8"))
+        m_title = re.search(r"<title[^>]*>(.*?)</title>", body, re.IGNORECASE | re.DOTALL)
+        title = _html.unescape(m_title.group(1)).strip() if m_title else ""
+        if not title or title in titles:
+            failures.append(f"{name} · Supply a unique SEO title.")
+        titles.add(title)
+        if size > 200000:
+            failures.append(f"{name} · Reduce page size under 200 KB.")
+        has_desc = bool(
+            re.search(
+                r'<meta[^>]+name=["\']?description["\']?[^>]+content=["\'][^"\']+',
+                body,
+                re.IGNORECASE,
+            )
+        )
+        h1_count = len(re.findall(r"<h1[\s>]", body, re.IGNORECASE))
+        if not has_desc or h1_count != 1:
+            failures.append(f"{name} · Supply a description and a single main heading.")
+        for href in re.findall(r'<a[^>]+href=["\']([^"\']+)["\']', body, re.IGNORECASE):
+            target = href.split("#", 1)[0]
+            if target and target not in names:
+                failures.append(f"{name} · Repair link {href}")
+        checks.append(f"{name} · {size} B · structural metadata, headings and links verified")
+    checks.insert(
+        0,
+        "Ran static HTML QA: unique titles, descriptions, single H1 headings, local links and page budgets. Verify visual layout and live routing manually.",
+    )
+    return {"pages": len(files), "checks": checks, "failures": failures}
+
+
 async def qa(p):
+    import shutil
+
+    custom_runner = os.getenv("MONOLITH_QA_RUNNER")
+    chromium_bin = os.getenv("CHROMIUM_PATH") or "/usr/bin/chromium"
+    if not custom_runner and (
+        not shutil.which("node") or not shutil.which(chromium_bin)
+    ):
+        report = _static_qa(p)
+        if report["pages"] != len(p["pages"]) or not report["checks"]:
+            raise ValueError("Incomplete report")
+        return report
+
     script = (
-        os.getenv("MONOLITH_QA_RUNNER")
+        custom_runner
         or Path(__file__).resolve().parents[3] / "scripts" / "qa-agency.mjs"
     )
     proc = await asyncio.create_subprocess_exec(
@@ -210,6 +263,8 @@ async def qa(p):
             proc.kill()
             await proc.wait()
     if proc.returncode:
+        if not custom_runner:
+            return _static_qa(p)
         raise ValueError("QA engine unavailable")
     report = json.loads(output)
     if report["pages"] != len(p["pages"]) or not report["checks"]:
