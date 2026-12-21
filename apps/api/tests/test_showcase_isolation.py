@@ -107,6 +107,20 @@ def test_showcase_demo_completely_isolated_from_private_tenant(monkeypatch, tmp_
         assert "Alder & Cove Architecture" in demo_names
         assert "Confidential M&A Launch" not in demo_names
 
+        # Alder & Cove Architecture is seeded end-to-end with approved inputs, studios, website build, QA, and launch ready for review
+        alder = next(p for p in demo_projects if p["name"] == "Alder & Cove Architecture")
+        for step in ("scope", "brand", "cost", "position", "map", "creative", "seo", "copy", "build", "qa", "review"):
+            assert alder["nodes"][step]["state"] == "approved", f"{step} not approved"
+        assert alder["nodes"]["launch"]["state"] == "review"
+        assert len(alder["nodes"]["brand"].get("alternatives", [])) >= 3
+        assert len(alder["nodes"]["copy"].get("alternatives", [])) >= 3
+        site_res = demo_client.get(
+            f"/api/team/projects/{alder['id']}/site?revision={alder['revision']}"
+        )
+        assert site_res.status_code == 200
+        assert site_res.content[:2] == b"PK"
+        assert b"index.html" in site_res.content
+
         # 3. Demo visitor cannot access private project by ID (run, review, expert, site)
         assert demo_client.post(
             f"/api/team/projects/{private_pid}/run", json={"revision": 1}
